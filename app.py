@@ -19,6 +19,12 @@ if os.name == 'nt':
         pass
 
 app = Flask(__name__)
+
+@app.after_request
+def _static_cache(resp):
+    if request.path.startswith('/static/'):
+        resp.headers['Cache-Control'] = 'public, max-age=86400'
+    return resp
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -390,11 +396,13 @@ def get_user_path():
     if 'username' not in session: return USERS_ROOT
     path = os.path.join(USERS_ROOT, session['username'])
     if not os.path.exists(path): os.makedirs(path)
-    _seed = os.path.join(BASE_DIR, 'test_bot.py')
-    _dest = os.path.join(path, 'test_bot.py')
-    if os.path.exists(_seed) and not os.path.exists(_dest):
-        try: shutil.copyfile(_seed, _dest)
-        except Exception: pass
+    for _seed_name in ('test_bot.py', 'playwright_test.py', 'chatbot_stream.py',
+                       'mini_python_bot.py', 'mini_node_bot.js'):
+        _seed = os.path.join(BASE_DIR, _seed_name)
+        _dest = os.path.join(path, _seed_name)
+        if os.path.exists(_seed) and not os.path.exists(_dest):
+            try: shutil.copyfile(_seed, _dest)
+            except Exception: pass
     return path
 
 def get_venv_path():
@@ -1530,8 +1538,8 @@ def terminal():
     u = users.get(user, {})
     
     # --- [SMART FIX] স্টোরেজ লিমিট চেক লজিক ---
-    user_dir = get_user_path() 
-    current_usage_mb = get_dir_size(user_dir)
+    user_dir = get_user_path()
+    current_usage_mb = get_dir_size_cached(user_dir, ttl=30)  # fast: no full tree walk per command
     
     mem_limit_str = str(u.get('memory', '512MB')).upper()
     limit_in_mb = 0
@@ -2376,11 +2384,15 @@ def get_logs(filename):
         log_key = term_key(user, term_id)
         tcwd = get_term_cwd(user, term_id)
         raw_logs = console_logs.get(log_key, "")
-        # বড় লগ হলে শেষ ৬০ হাজার ক্যারেক্টার পাঠাও (টার্মিনাল ফাস্ট রাখতে)
-        if len(raw_logs) > 60000:
-            raw_logs = raw_logs[-60000:]
+        # Incremental: client sends offset, only new output is sent (super fast).
+        try: _off = int(request.args.get('offset') or 0)
+        except Exception: _off = 0
+        if _off < 0 or _off > len(raw_logs): _off = 0
+        _delta = raw_logs[_off:]
+        if len(_delta) > 60000: _delta = _delta[-60000:]
         return jsonify({
-            "logs": raw_logs,
+            "logs": _delta,
+            "offset": len(raw_logs),
             "cwd": rel_cwd(tcwd, user_dir),
             "win_cwd": rel_cwd(tcwd, user_dir),
             "mode": term_modes.get(log_key, "cmd"),
@@ -2682,7 +2694,7 @@ def vpc_worker():
             return
         try:
             path = os.path.join(d, 'vpc_screen.jpg')
-            pages[active[0]].screenshot(path=path, type='jpeg', quality=60)
+            pages[active[0]].screenshot(path=path, type='jpeg', quality=80)
             VPC_STATE['shot_path'] = path
             VPC_STATE['seq'] = VPC_STATE.get('seq', 0) + 1
             VPC_WORK['last_shot'] = _tm.time()
@@ -2765,7 +2777,7 @@ def vpc_worker():
             npg.goto(url, timeout=tmo, wait_until='domcontentloaded')
         except Exception:
             pass
-        npg.wait_for_timeout(150)
+        npg.wait_for_timeout(80)
         tab_state()
         return npg
 
@@ -2784,7 +2796,7 @@ def vpc_worker():
 
     while True:
         try:
-            cmd = VPC_CMD_Q.get(timeout=1.0)
+            cmd = VPC_CMD_Q.get(timeout=0.25)
         except _vpcq.Empty:
             cmd = None
         if cmd is None:
@@ -2806,9 +2818,9 @@ def vpc_worker():
                         do_shot()
                     except Exception as e:
                         VPC_STATE['err'] = 'rotate: %s' % e
-                elif (now - VPC_WORK.get('last_shot', 0)) > 1.6:
-                    # Keep the screen live while a heavy site is still loading /
-                    # after a click navigation, not only on the action response.
+                elif (now - VPC_WORK.get('last_shot', 0)) > (0.6 if (now - VPC_WORK.get('last_act', 0)) < 20 else 2.5):
+                    # Fast live screen while user is controlling (0.6s), slow
+                    # when idle to save free-tier CPU. Actions shot instantly.
                     VPC_WORK['last_shot'] = now
                     do_shot()
                 elif (now - VPC_WORK.get('last_ip', 0)) > 180:
@@ -2840,10 +2852,10 @@ def vpc_worker():
             elif action == 'newtab':
                 np = holder['ctx'].new_page()
                 try:
-                    np.goto(cmd.get('url', 'https://www.google.com'), timeout=20000, wait_until='domcontentloaded')
+                    np.goto(cmd.get('url') or 'about:blank', timeout=20000, wait_until='domcontentloaded')
                 except Exception:
                     pass  # partial load still gets a tab + screenshot
-                np.wait_for_timeout(180)
+                np.wait_for_timeout(80)
                 pages.append(np)
                 active[0] = len(pages) - 1
                 resp = {'status': 'success', 'tabs': len(pages), 'active': active[0], 'url': np.url, 'title': np.title()}
@@ -2875,11 +2887,11 @@ def vpc_worker():
                 except Exception:
                     pass
                 page.mouse.wheel(int(cmd.get('dx', 0)), int(cmd.get('dy', 0)))
-                page.wait_for_timeout(120)
+                page.wait_for_timeout(60)
                 resp = {'status': 'success'}
             elif action == 'click':
                 page.mouse.click(int(cmd.get('x', 0)), int(cmd.get('y', 0)))
-                page.wait_for_timeout(450)
+                page.wait_for_timeout(180)
                 foc = False
                 try:
                     foc = bool(page.evaluate('''() => {
@@ -2900,7 +2912,7 @@ def vpc_worker():
                 resp = {'status': 'success'}
             elif action == 'key':
                 page.keyboard.press(cmd.get('key', 'Enter'))
-                page.wait_for_timeout(140)
+                page.wait_for_timeout(80)
                 resp = {'status': 'success'}
             elif action == 'hover':
                 hx = int(cmd.get('x', 0))
@@ -2928,21 +2940,21 @@ def vpc_worker():
                     page.go_back(timeout=15000, wait_until='domcontentloaded')
                 except Exception:
                     pass
-                page.wait_for_timeout(220)
+                page.wait_for_timeout(120)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'forward':
                 try:
                     page.go_forward(timeout=15000, wait_until='domcontentloaded')
                 except Exception:
                     pass
-                page.wait_for_timeout(220)
+                page.wait_for_timeout(120)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'reload':
                 try:
                     page.reload(timeout=20000, wait_until='domcontentloaded')
                 except Exception:
                     pass
-                page.wait_for_timeout(220)
+                page.wait_for_timeout(120)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'rotate':
                 cur = page.url
@@ -3189,7 +3201,7 @@ def vpc_newtab():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
     try:
-        return jsonify(vpc_call('newtab', url=_normalize_vpc_url((request.json or {}).get('url') or 'https://www.google.com'),
+        return jsonify(vpc_call('newtab', url=_normalize_vpc_url((request.json or {}).get('url') or 'about:blank'),
                                 shot_dir=get_user_path()))
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)}), 500
