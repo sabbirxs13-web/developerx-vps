@@ -410,7 +410,8 @@ def get_user_path():
                        'mini_python_bot.py', 'mini_node_bot.js', 'build.bat',
                        'node_website.js', 'python_website.py',
                        'python_programme.py', 'run_python.bat', 'interactive_test.py',
-                       'video_downloader.py'):
+                       'video_downloader.py', 'automation_click.py',
+                       'automation_buy.py'):
         _seed = os.path.join(BASE_DIR, _seed_name)
         _dest = os.path.join(path, _seed_name)
         if os.path.exists(_seed) and not os.path.exists(_dest):
