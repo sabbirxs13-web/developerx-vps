@@ -105,6 +105,15 @@
             .wrapper { padding: 30px 20px; }
             h1 { font-size: 26px; }
         }
+    
+        /* Server visual fix: restore blue/purple depth, compact sizing */
+        html{font-size:15px} body{overflow-x:hidden}
+        img,canvas,table{max-width:100%}
+
+        body{background:radial-gradient(900px 500px at 10% -10%,rgba(37,99,235,.45),transparent 60%),radial-gradient(850px 500px at 96% 0%,rgba(168,85,247,.34),transparent 58%),linear-gradient(145deg,#0b1226,#070b18 55%,#140b28)!important;color:#dbeafe!important;padding:36px 18px!important}
+        .wrapper{background:linear-gradient(155deg,rgba(30,41,82,.86),rgba(15,23,42,.94) 58%,rgba(46,16,101,.82))!important;border-color:rgba(96,165,250,.28)!important;box-shadow:0 24px 70px rgba(0,0,0,.45)!important;padding:clamp(24px,5vw,42px)!important}
+        h1,h2{color:#fff!important}p,li{color:#cbd5e1!important}.meta-date{color:#94a3b8!important;border-bottom-color:rgba(96,165,250,.22)!important}
+
     </style>
 </head>
 <body>

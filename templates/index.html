@@ -319,6 +319,27 @@
             .chrome-toolbar { gap: 2px; }
             .chrome-toolbar .ct-btn { width: 30px; }
         }
+    
+        /* Server visual fix: restore blue/purple depth, compact sizing */
+        html{font-size:15px} body{overflow-x:hidden}
+        img,canvas,table{max-width:100%}
+
+        body{background:radial-gradient(1000px 520px at 8% -10%,rgba(37,99,235,.42),transparent 60%),radial-gradient(900px 520px at 96% 0%,rgba(168,85,247,.30),transparent 58%),radial-gradient(800px 500px at 50% 115%,rgba(34,211,238,.18),transparent 60%),linear-gradient(145deg,#0b1226 0%,#070b18 48%,#120b24 100%)!important;background-attachment:fixed!important}
+        header{background:linear-gradient(90deg,rgba(15,23,42,.88),rgba(30,27,75,.82),rgba(8,47,73,.78))!important;backdrop-filter:blur(14px);border-bottom-color:rgba(96,165,250,.28)!important}
+        aside{background:linear-gradient(180deg,rgba(15,23,42,.86),rgba(23,16,48,.82))!important;backdrop-filter:blur(14px);border-right-color:rgba(96,165,250,.22)!important}
+        main{min-width:0;overflow-x:hidden}
+        .panel,.stat-card{background:linear-gradient(145deg,rgba(30,41,82,.72),rgba(15,23,42,.82) 55%,rgba(46,16,101,.55))!important;border-color:rgba(96,165,250,.24)!important;box-shadow:0 12px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(10px)}
+        .stat-card{padding:11px 13px!important}
+        .side-btn{padding:8px 11px!important;font-size:12px!important}
+        .btn{padding:6px 11px!important}
+        .pc-icon{width:72px!important;padding:9px 4px!important;gap:5px!important}
+        .pc-ico{width:44px!important;height:44px!important;border-radius:12px!important;font-size:19px!important}
+        .pc-window{background:linear-gradient(150deg,rgba(30,41,82,.94),rgba(15,23,42,.96) 58%,rgba(46,16,101,.90))!important;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
+        #pcDesktop{min-height:380px!important}
+        #termHost .term-instance{height:clamp(300px,52vh,420px)!important;background:linear-gradient(160deg,rgba(2,6,23,.96),rgba(17,24,39,.94),rgba(30,27,75,.90))!important}
+        table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+        @media(max-width:768px){html{font-size:14px}main{padding:12px 10px 84px!important}.pc-icon{width:64px!important}.pc-ico{width:40px!important;height:40px!important}#pcDesktop{height:calc(100dvh - 112px)!important;min-height:340px!important}.panel{border-radius:12px!important}}
+
     </style>
 </head>
 <body class="min-h-screen">
