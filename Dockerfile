@@ -1,8 +1,13 @@
 # Developer X — VPS Panel Dockerfile (Render / HuggingFace / Railway)
 # Python + Node.js 22 + Playwright Chromium
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gnupg git \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl ca-certificates gnupg git \
+      libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+      libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+      libgbm1 libasound2 libpango-1.0-0 libcairo2 libatspi2.0-0 \
+      libx11-6 libxcb1 libxext6 libxi6 libxtst6 fonts-liberation \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
@@ -10,8 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
-    && playwright install --with-deps chromium \
-    && rm -rf /var/lib/apt/lists/*
+    && playwright install chromium
 
 COPY . .
 ENV PORT=7860 PYTHONUNBUFFERED=1
