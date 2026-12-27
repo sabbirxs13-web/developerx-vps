@@ -1,0 +1,58 @@
+Developer X — VPS Panel (vps467) — Share Package
+====================================================
+
+কী আছে
+------
+Python (Flask) দিয়ে বানানো multi-user bot hosting panel — Windows-এর জন্য।
+• Multi-user login, Python/Node bot runner (Start/Stop/Restart, auto-restart supervisor)
+• File manager (upload/download/zip/unzip/editor), xterm.js টার্মিনাল
+• Process manager (PID, uptime, live logs), VPC browser tab (Playwright + Chrome)
+• Admin panel, activity log, optional GitHub auto-backup/sync
+
+দরকার
+------
+• Windows 10/11
+• Python 3.10+  → https://www.python.org/downloads/  (install-এর সময় "Add Python to PATH" টিক দিও)
+• Google Chrome (শুধু VPC/Anonymous-browser ট্যাবের জন্য; না থাকলে বাকি সব চলবে)
+
+কীভাবে চালাবে
+-------------
+১) এই ফোল্ডারে ডাবল-ক্লিক করো:  start-local.bat
+২) ব্রাউজার খুলবে → http://localhost:15029
+৩) লগইন:  root / root    (অথবা admin / admin)
+   ⚠ প্রথম লগইনেই পাসওয়ার্ড অটো-হ্যাশ হয়ে users.json-এ সেভ হবে।
+     পাসওয়ার্ড বদলাতে users.json খুলে "p" এর মান বদলে দাও
+     (plaintext দিলেও চলবে — প্রথম লগইনে হ্যাশ হয়ে যাবে)।
+৪) "main.py" বোতামে Run চাপলে users\root\main.py চলবে; Stop চাপলে থেমে থাকবে
+   (প্যানেল রিস্টার্ট করলেও নিজে থেকে আর উঠবে না)।
+
+সবসময় ব্যাকগ্রাউন্ডে (কনসোল উইন্ডো ছাড়া)
+------------------------------------------
+• _run_srv_hidden.vbs ডাবল-ক্লিক → প্যানেল হিডেনভাবে চালু হবে (port 15029)।
+• চালু আছে কি না: ব্রাউজারে http://localhost:15029
+• বন্ধ করতে: Task Manager-এ pythonw.exe (app.py) বা কমান্ড:  taskkill /IM pythonw.exe /F
+
+Windows বুটেই নিজে থেকে চালু করতে (ঐচ্ছিক)
+------------------------------------------
+   _create_task.bat 09:00     → নির্দিষ্ট সময়ে একবার + লগইনে চালু (ShadowHostingPanel / ...Auto)
+   _create_guard_task.bat     → প্রতি ১ মিনিটে চেক, প্যানেল মরে থাকলে আবার চালু (DevXGuard)
+   ⚠ এগুলো wscript + VBS দিয়ে হিডেন টাস্ক বানায় — কোনো কালো কনসোল উইন্ডো ফ্ল্যাশ করে না।
+     (Task Scheduler-এ টাস্ক বানানোর জন্য সাধারণ ইউজারেই চলে; ADMIN লাগে না)
+
+গুরুত্বপূর্ণ ফাইল
+----------------
+   app.py               মূল সার্ভার (সব লজিক এখানে)
+   templates/           UI (index.html, login.html …)
+   users.json           ইউজার ও পাসওয়ার্ড (প্রথমে plaintext → লগইনে hash)
+   users/<name>/        প্রতি ইউজারের বট ফাইল + লগ (চালালে নিজে থেকেই তৈরি হবে)
+   deploy/windows/      নতুন Windows VPS/PC-তে এক কমান্ডে সেটআপ (install-panel.ps1, অ্যাডমিন PowerShell)
+   deploy-guide.md      ডিপ্লয় গাইড (বাংলা)
+
+জেনে রাখো
+----------
+• এই প্যাকেজে তোমার আগের কোনো ইউজার ডেটা/লগ/সিক্রেট (token, cookie, proxy) নেই — সব বাদ দেওয়া।
+• GitHub sync / auto-backup চাইলে env ভেরিয়েবল সেট করতে হবে: GITHUB_TOKEN, GITHUB_REPO
+  (না দিলে লোকাল users.json দিয়েই লগইন ও সব ফিচার চলবে)।
+• VPC ট্যাব প্রথমবার খুললে playwright লাগতে পারে:
+      pip install playwright        (Chrome থাকলে আলাদা কিছু লাগে না)
+• প্যানেল pythonw দিয়ে চলে, তাই স্বাভাবিকভাবে কোনো টার্মিনাল উইন্ডো দেখাবে না।

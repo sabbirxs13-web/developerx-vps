@@ -1,4 +1,6 @@
-Flask>=3.0,<4.0
-requests>=2.32,<3.0
-pytz>=2024.1
-gunicorn>=22.0,<24.0
+flask
+pytz
+requests
+python-dotenv
+gunicorn
+waitress

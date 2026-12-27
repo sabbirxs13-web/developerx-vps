@@ -1,4 +1,4 @@
-import os, subprocess, signal, threading, time, json, shutil, hmac, secrets as py_secrets
+import os, subprocess, signal, threading, time, json, shutil
 try:
     import resource  # Linux-only
 except ImportError:
@@ -19,17 +19,48 @@ if os.name == 'nt':
         pass
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY") or py_secrets.token_hex(32)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
-
-@app.route('/healthz')
-def healthz():
-    return jsonify({"status": "ok"}), 200
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 USERS_ROOT = os.path.join(BASE_DIR, 'users')
 DB_FILE = os.path.join(BASE_DIR, 'users.json')
 CONTAINER_DIR = BASE_DIR  # fix_error() route-এর জন্য (আগে undefined ছিল)
+
+
+def _load_secret_key():
+    """FLASK_SECRET_KEY না থাকলে এলোমেলো কী বানিয়ে `.flask_secret`-এ সেভ করি।
+
+    আগের ডিফল্ট ছিল পাবলিক একটি স্ট্রিং — তখন যে কেউ নিজে session cookie জাল করে
+    পাসওয়ার্ড ছাড়াই যেকোনো ইউজার/অ্যাডমিন হয়ে ঢুকতে পারত (প্যানেল পাবলিক হলে মারাত্মক)।
+    """
+    import secrets as _secrets
+    env_key = os.environ.get("FLASK_SECRET_KEY", "").strip()
+    if env_key:
+        return env_key
+    path = os.path.join(BASE_DIR, '.flask_secret')
+    try:
+        if os.path.exists(path):
+            with open(path, 'r', encoding='utf-8') as f:
+                saved = f.read().strip()
+            if saved:
+                return saved
+        new_key = _secrets.token_urlsafe(32)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(new_key)
+        print("🔐 নতুন FLASK_SECRET_KEY তৈরি হয়ে .flask_secret-এ সেভ হলো")
+        return new_key
+    except Exception:
+        return _secrets.token_urlsafe(32)
+
+
+app.secret_key = _load_secret_key()
+
+# .env ফাইল থাকলে লোড হোক (VPS/Docker ডিপ্লয়ের জন্য) — না থাকলে চুপচাপ স্কিপ
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
 
 # --- রানটাইম ডিটেকশন (Python + Node.js) ---
 def get_py_cmd():
@@ -38,21 +69,138 @@ def get_py_cmd():
         return sys.executable or 'python'
     return 'python3'
 
-def get_node_cmd():
-    """node ইনস্টল থাকলে 'node' রিটার্ন করে, না থাকলে None"""
+_rt_cache = {'node': (0, None), 'npm': (0, None)}
+_RT_TTL = 30  # সেকেন্ড — node পরে ইনস্টল হলেও প্যানেল রিস্টার্ট ছাড়াই ধরা পড়বে
+
+
+def _runtime_dirs():
+    """python / node / npm যেসব ফোল্ডারে থাকতে পারে"""
+    d = [os.path.dirname(sys.executable),
+         os.path.join(BASE_DIR, 'runtimes', 'node'),
+         r'C:\Program Files\nodejs',
+         os.path.join(os.environ.get('APPDATA', ''), 'npm')]
+    return [x for x in d if x and os.path.isdir(x)]
+
+
+def _augment_path(env):
+    """child process / terminal-এ python, node, npm সবসময় খুঁজে পাওয়া যাবে"""
+    parts = _runtime_dirs() + [p for p in env.get('PATH', '').split(os.pathsep) if p]
+    seen, uniq = set(), []
+    for p in parts:
+        k = p.rstrip('\\/').lower()
+        if k and k not in seen:
+            seen.add(k)
+            uniq.append(p)
+    env['PATH'] = os.pathsep.join(uniq)
+    return env
+
+
+def _which(name, extra_dirs=()):
+    """shutil.which + আমাদের রানটাইম ফোল্ডারগুলো (.exe/.cmd সহ)"""
     try:
-        r = subprocess.run(['node', '--version'], capture_output=True, text=True, timeout=5)
-        return 'node' if r.returncode == 0 else None
+        p = shutil.which(name)
+        if p:
+            return p
+    except Exception:
+        pass
+    exts = ('.exe', '.cmd', '.bat', '') if os.name == 'nt' else ('',)
+    for d in list(extra_dirs) + _runtime_dirs():
+        for ext in exts:
+            c = os.path.join(d, name + ext)
+            if os.path.isfile(c):
+                return c
+    return None
+
+
+def node_cmd():
+    """রানেবল node-এর full path (৩০ সেকেন্ড ক্যাশ, লাইভ রি-ডিটেকশন সহ)"""
+    ts, val = _rt_cache['node']
+    if val and time.time() - ts < _RT_TTL:
+        return val
+    found = _which('node')
+    if found:
+        try:
+            if subprocess.run([found, '--version'], capture_output=True, text=True,
+                              timeout=8, **_detached_kwargs()).returncode != 0:
+                found = None
+        except Exception:
+            found = None
+    _rt_cache['node'] = (time.time(), found)
+    return found
+
+
+def npm_cmd():
+    """npm-এর full path — Windows-এ খালি 'npm' CreateProcess-এ পাওয়া যায় না"""
+    ts, val = _rt_cache['npm']
+    if val and time.time() - ts < _RT_TTL:
+        return val
+    base = os.path.dirname(node_cmd()) if node_cmd() else None
+    cand = _which('npm', extra_dirs=[base] if base else [])
+    if cand and os.name == 'nt' and not cand.lower().endswith(('.cmd', '.bat', '.exe')):
+        cand = None  # ওটা bash script, Windows-এ চলে না
+    if not cand and base:
+        for n in ('npm.cmd', 'npm.exe'):
+            c = os.path.join(base, n)
+            if os.path.isfile(c):
+                cand = c
+                break
+    _rt_cache['npm'] = (time.time(), cand)
+    return cand
+
+
+def node_version():
+    n = node_cmd()
+    if not n:
+        return None
+    try:
+        r = subprocess.run([n, '--version'], capture_output=True, text=True, timeout=8, **_detached_kwargs())
+        return r.stdout.strip() if r.returncode == 0 else None
     except Exception:
         return None
 
+
+def npm_version():
+    n = npm_cmd()
+    if not n:
+        return None
+    try:
+        r = subprocess.run([n, '--version'], capture_output=True, text=True, timeout=20,
+                           shell=(os.name == 'nt'), **_detached_kwargs())
+        return r.stdout.strip() if r.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def npm_argv(*args):
+    """npm-কে রান করার মতো argv — Windows-এ .cmd ফাইল সরাসরি Popen-এ চলে না, cmd /c লাগে"""
+    n = npm_cmd()
+    if os.name == 'nt':
+        return ['cmd', '/c', n or 'npm'] + [str(a) for a in args]
+    return [n or 'npm'] + [str(a) for a in args]
+
+
+PANEL_TZ = os.environ.get('PANEL_TZ', 'Asia/Dhaka')  # VPS-এর লোকাল টাইমজোন (env দিয়ে বদলানো যাবে)
+
+
+def panel_tz():
+    """প্যানেলের টাইমজোন (ভুল হলে system local-এ পড়ে যায়)"""
+    try:
+        return pytz.timezone(PANEL_TZ)
+    except Exception:
+        return datetime.now().astimezone().tzinfo
+
+
 PY_CMD = get_py_cmd()
-NODE_CMD = get_node_cmd()
+NODE_CMD = None  # পুরনো কোডের সাথে compatibility — আসল ডিটেকশন এখন node_cmd() (dynamic)
+
 
 def get_runtime_cmd(filename, file_path):
-    """ফাইলের এক্সটেনশন অনুযায়ী সঠিক রানটাইম কমান্ড"""
-    if filename.endswith('.js') and NODE_CMD:
-        return [NODE_CMD, file_path]
+    """ফাইলের এক্সটেনশন অনুযায়ী সঠিক রানটাইম কমান্ড (.js → Node.js, বাকি → Python)"""
+    if filename.lower().endswith(('.js', '.mjs', '.cjs')):
+        n = node_cmd()
+        if not n:
+            raise RuntimeError('Node.js পাওয়া যায়নি — এই মেশিনে node ইনস্টল করুন')
+        return [n, file_path]
     return [PY_CMD, '-u', file_path]
 
 def user_node_modules(user_dir):
@@ -75,27 +223,96 @@ GITHUB_URL = f"https://api.github.com/repos/{GITHUB_REPO}/contents/users.json"
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 AI_MODEL = "meta-llama/llama-3-8b-instruct"
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-# --- ডাটাবেস লজিক (Fixed) ---
-def load_users():
-    # GITHUB_TOKEN না থাকলে নেটওয়ার্ক কল এড়িয়ে যাও (cPanel/shared host-এ দ্রুততা)
+# --- ডাটাবেস লজিক ---
+# UI প্রতি সেকেন্ডে /stats পোল করে; প্রতি পোলে GitHub-এ ৬ সেকেন্ড টাইমআউট কল মানে
+# প্যানেল ধীর + GitHub rate-limit। তাই ৫ সেকেন্ডের ছোট ক্যাশ (save_users সাথে সাথে
+# ক্যাশ রিফ্রেশ করে, তাই নিজের পরিবর্তন কখনো পুরনো দেখাবে না)।
+_users_cache = {'ts': 0.0, 'data': None}
+USERS_CACHE_TTL = 5.0
+
+
+def load_users(force=False):
+    """ইউজার ডেটা — GitHub থাকলে GitHub থেকে, নাহলে locales users.json থেকে (ক্যাশড)।"""
+    import copy as _copy
+    now = time.time()
+    if (not force) and _users_cache['data'] is not None and (now - _users_cache['ts']) < USERS_CACHE_TTL:
+        return _copy.deepcopy(_users_cache['data'])
+
+    data = None
     if GITHUB_TOKEN and GITHUB_REPO:
         headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
         try:
             res = requests.get(GITHUB_URL, headers=headers, timeout=6)
             if res.status_code == 200:
                 content = res.json()['content']
-                decoded_data = json.loads(base64.b64decode(content).decode('utf-8'))
+                data = json.loads(base64.b64decode(content).decode('utf-8'))
                 with open(DB_FILE, 'w', encoding='utf-8') as f:
-                    json.dump(decoded_data, f, indent=4)
-                return decoded_data
+                    json.dump(data, f, indent=4)
         except Exception as e:
             print(f"⚠️ GitHub Load Error: {e}")
-    
-    # CRITICAL: Ensure this part is robust
-    if os.path.exists(DB_FILE):
-        with open(DB_FILE, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    return {} # Only returns empty if NO file exists anywhere
+
+    if data is None:
+        if os.path.exists(DB_FILE):
+            with open(DB_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        else:
+            data = {}
+
+    _users_cache['ts'] = now
+    _users_cache['data'] = _copy.deepcopy(data)
+    return data
+
+
+# --- পাসওয়ার্ড হ্যাশিং (std-lib PBKDF2-SHA256) — plaintext এন্ট্রি auto-migrate হয় ---
+PBKDF2_ROUNDS = 120000
+
+
+def _hash_pw(pw):
+    """'pbkdf2_sha256$rounds$salt_hex$hash_hex' — users.json/GitHub ব্যাকআপে প্লেইনটেক্সট থাকবে না।"""
+    import hashlib
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac('sha256', str(pw).encode('utf-8'), salt, PBKDF2_ROUNDS)
+    return f'pbkdf2_sha256${PBKDF2_ROUNDS}${salt.hex()}${dk.hex()}'
+
+
+def _is_hashed(stored):
+    return isinstance(stored, str) and stored.startswith('pbkdf2_sha256$')
+
+
+def _verify_pw(stored, provided):
+    """returns (ok, kind): kind = 'hash' | 'legacy' | 'bad'  (legacy = পুরনো plaintext)"""
+    if stored is None:
+        return False, 'bad'
+    stored = str(stored)
+    if _is_hashed(stored):
+        try:
+            import hashlib
+            import hmac as _hmac
+            _, rounds, salt_hex, hash_hex = stored.split('$')
+            dk = hashlib.pbkdf2_hmac('sha256', str(provided).encode('utf-8'),
+                                     bytes.fromhex(salt_hex), int(rounds))
+            return _hmac.compare_digest(dk.hex(), hash_hex), 'hash'
+        except Exception:
+            return False, 'bad'
+    if stored == str(provided):
+        return True, 'legacy'
+    return False, 'bad'
+
+
+def _admin_ok():
+    """অ্যাডমিন key যাচাই।
+
+    আগে `if key != ADMIN_SECRET_KEY` ছিল — ADMIN_SECRET_KEY সেট না থাকলে
+    `?key=` (খালি) দিলেই authorize হয়ে যেত, অর্থাৎ `/remove_all?key=` এক কলে
+    সব ইউজার+ফাইল মুছে যেত। এখন key সেট না থাকলে কোনো admin action-ই চলবে না।
+    """
+    if not ADMIN_SECRET_KEY:
+        return False
+    try:
+        import hmac as _hmac
+        return _hmac.compare_digest(str(request.args.get('key') or ''), ADMIN_SECRET_KEY)
+    except Exception:
+        return False
 
 
 # --- লগইন রুট (Fixed) ---
@@ -106,6 +323,14 @@ def save_users(data):
     # লোকাল সেভ
     with open(DB_FILE, 'w') as f:
         json.dump(data, f, indent=4)
+
+    # ক্যাশ সাথে সাথে রিফ্রেশ (নাহলে নিজের পরিবর্তন ৫ সেকেন্ড পুরনো দেখাবে)
+    try:
+        import copy as _copy
+        _users_cache['ts'] = time.time()
+        _users_cache['data'] = _copy.deepcopy(data)
+    except Exception:
+        pass
     
     # গিটহাব ব্যাকআপ (users.json এর জন্য) — token না থাকলে এড়িয়ে যাও (slow-down ঠেকাতে)
     if not (GITHUB_TOKEN and GITHUB_REPO):
@@ -158,6 +383,530 @@ def get_ram_usage():
             total, free = int(lines[0].split()[1]), int(lines[1].split()[1])
             return (total - free) // 1024
     except: return 12
+
+# --- [REAL VPS HELPERS] pid liveness / process-tree kill / os-aware command splitter ---
+def _pid_alive(pid):
+    """Process alive check that is SAFE on Windows.
+
+    Windows gotcha: os.kill(pid, 0) is not a harmless "check if exists" call here — it maps
+    to GenerateConsoleCtrlEvent(CTRL_C_EVENT) for the process group, so every poll of the
+    Stats / Process Manager tab sent Ctrl+C to the panel's console and silently shut the
+    whole server down (and killed the running bots).
+    """
+    try:
+        pid = int(pid)
+    except Exception:
+        return False
+    if pid <= 0:
+        return False
+    if os.name == 'nt':
+        try:
+            import ctypes
+            from ctypes import wintypes
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            STILL_ACTIVE = 259
+            k32 = ctypes.windll.kernel32
+            k32.OpenProcess.restype = wintypes.HANDLE
+            h = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not h:
+                return False
+            try:
+                code = wintypes.DWORD()
+                if not k32.GetExitCodeProcess(h, ctypes.byref(code)):
+                    return False
+                return code.value == STILL_ACTIVE
+            finally:
+                k32.CloseHandle(h)
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _kill_tree(pid):
+    """Kill a process AND its children (taskkill /T /F on Windows, killpg elsewhere)."""
+    try:
+        pid = int(pid)
+    except Exception:
+        return False
+    if pid <= 0:
+        return False
+    if os.name == 'nt':
+        try:
+            flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)
+            flags |= getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+            subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
+                           capture_output=True, stdin=subprocess.DEVNULL,
+                           creationflags=flags, timeout=20)
+            return True
+        except Exception:
+            pass
+        # ctypes fallback (kid-safe order: deepest children first)
+        try:
+            import ctypes
+            from ctypes import wintypes
+            k32 = ctypes.windll.kernel32
+            TH32CS_SNAPPROCESS = 0x00000002
+            PROCESS_TERMINATE = 0x0001
+
+            class PROCESSENTRY32(ctypes.Structure):
+                _fields_ = [('dwSize', wintypes.DWORD), ('cntUsage', wintypes.DWORD),
+                            ('th32ProcessID', wintypes.DWORD),
+                            ('th32DefaultHeapID', ctypes.POINTER(ctypes.c_ulong)),
+                            ('th32ModuleID', wintypes.DWORD), ('cntThreads', wintypes.DWORD),
+                            ('th32ParentProcessID', wintypes.DWORD),
+                            ('pcPriClassBase', ctypes.c_long), ('dwFlags', wintypes.DWORD),
+                            ('szExeFile', ctypes.c_char * 260)]
+
+            snap = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+            kids = {}
+            entry = PROCESSENTRY32()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32)
+            if k32.Process32First(snap, ctypes.byref(entry)):
+                while True:
+                    kids.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
+                    if not k32.Process32Next(snap, ctypes.byref(entry)):
+                        break
+            k32.CloseHandle(snap)
+
+            def _kill_one(p):
+                h = k32.OpenProcess(PROCESS_TERMINATE, False, p)
+                if h:
+                    k32.TerminateProcess(h, 1)
+                    k32.CloseHandle(h)
+
+            def _walk(p):
+                for child in kids.get(p, []):
+                    _walk(child)
+                _kill_one(p)
+
+            _walk(pid)
+            return True
+        except Exception:
+            return False
+    try:
+        os.killpg(os.getpgid(pid), signal.SIGKILL)
+        return True
+    except Exception:
+        try:
+            os.kill(pid, signal.SIGKILL)
+            return True
+        except Exception:
+            return False
+
+
+def _detached_kwargs():
+    """Popen kwargs so a bot never shares the panel's console (Windows console events)."""
+    if os.name == 'nt':
+        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)
+        flags |= getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+        return {'creationflags': flags}
+    return {'start_new_session': True}
+
+
+def _split_cmd(cmd):
+    """shlex.split that survives Windows paths.
+
+    posix-mode shlex eats backslashes, so "python users\\admin\\main.py" lost every
+    backslash and became "usersadminmain.py" -> nothing ever ran in the terminal.
+    """
+    try:
+        if os.name == 'nt':
+            out = []
+            for tok in shlex.split(cmd, posix=False):
+                if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in ('"', "'"):
+                    tok = tok[1:-1]
+                out.append(tok)
+            return out
+        return shlex.split(cmd)
+    except ValueError:
+        return cmd.split()
+
+
+# --- [REAL VPS STATS] cpu / ram / net (real values on Windows too) ---
+_stat_prev = {'idle': 0, 'kernel': 0, 'user': 0, 'net': None, 'net_ts': 0.0, 'net_delta': None}
+
+
+def _cpu_percent():
+    """Real CPU load: GetSystemTimes deltas (Windows) / getloadavg (posix)."""
+    if os.name != 'nt':
+        try:
+            load1, _, _ = os.getloadavg()
+            return round(min((load1 / (os.cpu_count() or 1)) * 100, 99.9), 1)
+        except Exception:
+            return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        idle, kernel, user = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
+        if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
+            return None
+
+        def _q(ft):
+            return (ft.dwHighDateTime << 32) | ft.dwLowDateTime
+
+        i, k, u = _q(idle), _q(kernel), _q(user)
+        di, dk, du = i - _stat_prev['idle'], k - _stat_prev['kernel'], u - _stat_prev['user']
+        _stat_prev.update({'idle': i, 'kernel': k, 'user': u})
+        total = dk + du
+        if total <= 0:
+            return None
+        return round(max(0.0, min(99.9, (total - di) / total * 100)), 1)
+    except Exception:
+        return None
+
+
+def _ram_used_total():
+    """(used_mb, total_mb) of the whole machine."""
+    if os.name != 'nt':
+        try:
+            with open('/proc/meminfo', 'r') as f:
+                lines = f.readlines()
+            total = int(lines[0].split()[1]) // 1024
+            avail = int(lines[2].split()[1]) // 1024
+            return total - avail, total
+        except Exception:
+            return None, None
+    try:
+        import ctypes
+
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong),
+                        ('ullTotalPhys', ctypes.c_ulonglong), ('ullAvailPhys', ctypes.c_ulonglong),
+                        ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                        ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong),
+                        ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+
+        st = MEMORYSTATUSEX()
+        st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+            return None, None
+        return (st.ullTotalPhys - st.ullAvailPhys) // (1024 * 1024), st.ullTotalPhys // (1024 * 1024)
+    except Exception:
+        return None, None
+
+
+def _net_counters():
+    """(bytes_in, bytes_out) of the primary interface — cached 5s on Windows."""
+    if os.name != 'nt':
+        try:
+            with open('/proc/net/dev', 'r') as f:
+                for line in f:
+                    if any(x in line for x in ('wlan0', 'eth0', 'enp', 'venet')):
+                        d = line.split()
+                        return int(d[1]), int(d[9])
+        except Exception:
+            pass
+        return None
+    now = time.time()
+    if _stat_prev['net'] is not None and (now - _stat_prev['net_ts']) < 5:
+        # ক্যাশ উইন্ডোর ভিতরে → শেষ হিসাব করা ডেল্টাই ফেরত দাও (০ দেখাবে না, চার্ট স্থির থাকবে)
+        return _stat_prev.get('net_delta')
+    try:
+        out = subprocess.run(['netstat', '-e'], capture_output=True, text=True, timeout=10,
+                             **_detached_kwargs()).stdout
+        for line in out.splitlines():
+            s = line.split()
+            if len(s) >= 3 and s[0] == 'Bytes':
+                cur = (int(s[1]), int(s[2]))
+                prev = _stat_prev['net']
+                _stat_prev['net'] = cur
+                _stat_prev['net_ts'] = now
+                if prev is None:
+                    _stat_prev['net_delta'] = (0, 0)
+                    return (0, 0)
+                _stat_prev['net_delta'] = (cur[0] - prev[0], cur[1] - prev[1])
+                return _stat_prev['net_delta']
+    except Exception:
+        return None
+    return None
+
+
+# ══════════════════════════════════════════════════════════════
+# [24/7 BOT ENGINE] — detached spawn · PID persistence · auto-restart
+#   • bot প্যানেলের pipe-এ বাঁধা নয় → প্যানেল বন্ধ/ক্র্যাশ হলেও bot চলে
+#   • PID + auto-restart ফ্ল্যাগ users/<user>/vps_bots.json-এ সেভ → প্যানেল
+#     রিস্টার্টে নতুন কপি না বানিয়ে পুরনো bot-টাই adopt করা হয়
+#   • supervisor প্রতি ২০ সেকেন্ডে চেক করে bot মরে গেলে আবার চালু করে
+# ══════════════════════════════════════════════════════════════
+BOT_STATE_FILE = 'vps_bots.json'
+BOT_RESTART_MIN_GAP = 12      # সেকেন্ড — restart storm আটকাতে
+SUPERVISOR_INTERVAL = 20      # সেকেন্ড
+CRASHLOOP_FAST_EXIT = 8       # সেকেন্ডের মধ্যে মরে গেলে "fast exit" (শুধু লগে দেখানোর জন্য)
+CRASHLOOP_MAX_FAILS = 3       # পরপর এতবার মরে গেলে auto-restart বন্ধ
+CRASHLOOP_RESET_AFTER = 60    # এত সেকেন্ড টিকে থাকলে fail গণনা রিসেট (মাঝে মাঝে ক্র্যাশ করা বট আটকাবে না)
+_bot_last_restart = {}        # file_key -> ts
+_auto_started = set()         # file_key -> supervisor একবারই হ্যান্ডেল করবে
+
+
+def _user_limit_mb(u):
+    """'2GB' / '512MB' → MB সংখ্যা"""
+    s = str(u.get('memory', '512MB')).upper()
+    m = re.search(r'(\d+)', s)
+    if not m:
+        try:
+            return float(u.get('disk', 1024) or 1024)
+        except Exception:
+            return 1024.0
+    v = float(m.group(1))
+    if 'GB' in s:
+        return v * 1024
+    if 'KB' in s:
+        return v / 1024
+    return v
+
+
+def _bot_state_path(user_dir):
+    return os.path.join(user_dir, BOT_STATE_FILE)
+
+
+def _load_bot_state(user_dir):
+    try:
+        with open(_bot_state_path(user_dir), 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_bot_state(user_dir, state):
+    try:
+        with open(_bot_state_path(user_dir), 'w', encoding='utf-8') as f:
+            json.dump(state, f, indent=2)
+    except Exception as e:
+        print(f'⚠️ [24/7] bot state save failed: {e}')
+
+
+def _register_bot(user_dir, filename, pid, auto=True, fails=None):
+    st = _load_bot_state(user_dir)
+    old = st.get(filename) or {}
+    st[filename] = {'pid': int(pid), 'started': time.time(), 'auto': bool(auto),
+                    'fails': int(old.get('fails') or 0) if fails is None else int(fails)}
+    _save_bot_state(user_dir, st)
+
+
+def _unregister_bot(user_dir, filename):
+    st = _load_bot_state(user_dir)
+    if filename in st:
+        st.pop(filename, None)
+        _save_bot_state(user_dir, st)
+
+
+def _mark_bot_stopped(user_dir, filename):
+    """ইউজার নিজে Stop চাপল → স্টেটে 'stopped' দাগ রাখি।
+
+    আগে এন্ট্রি মুছে ফেলা হতো, ফলে প্যানেল রিস্টার্ট/পরের রানে boot_bots_v2
+    main.py আবার নিজে থেকে চালু করে দিত (Stop তবুও sticky ছিল না)।
+    এখন Run চাপলে _register_bot নতুন এন্ট্রি লিখে দাগ মুছে দেয়।
+    """
+    try:
+        st = _load_bot_state(user_dir)
+        st[filename] = {'pid': 0, 'started': 0, 'auto': False, 'fails': 0, 'stopped': True}
+        _save_bot_state(user_dir, st)
+    except Exception as e:
+        print(f'⚠️ [24/7] bot stop-mark failed: {e}')
+
+
+def _proc_image(pid):
+    """pid-এর executable নাম (python.exe / node.exe …) — PID reuse আটকাতে"""
+    if os.name != 'nt':
+        return ''
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.windll.kernel32
+        k32.OpenProcess.restype = wintypes.HANDLE
+        h = k32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ''
+        try:
+            buf = ctypes.create_unicode_buffer(1024)
+            size = wintypes.DWORD(1024)
+            if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+                return os.path.basename(buf.value).lower()
+            return ''
+        finally:
+            k32.CloseHandle(h)
+    except Exception:
+        return ''
+
+
+def _append_bot_log(user_dir, filename, text):
+    try:
+        with open(os.path.join(user_dir, f'{filename}.log'), 'a', encoding='utf-8', errors='replace') as f:
+            f.write(text)
+    except Exception:
+        pass
+
+
+def _rotate_log_if_big(path, limit_mb=8):
+    """লগ limit-এর বেশি বড় হলে এক ধাপ রোটেট (.log → .log.1)।
+
+    spawn_bot-এ ডাকা হয় — তখন পুরনো প্রসেস মরা, তাই Windows-এ rename আটকায় না।
+    আগে main.py.log ৩৫–৪০ MB পর্যন্ত বাড়ত, সেটা আটকাতে।
+    """
+    try:
+        if os.path.exists(path) and os.path.getsize(path) > limit_mb * 1024 * 1024:
+            old = path + '.1'
+            if os.path.exists(old):
+                os.remove(old)
+            os.replace(path, old)
+    except Exception:
+        pass
+
+
+def spawn_bot(user, user_dir, filename, auto=True, note='', reset_fails=False):
+    """bot চালু/আবার চালু — সম্পূর্ণ detached, নিজের log ফাইলে output।
+
+    return (pid|None, error_text)
+    """
+    file_path = os.path.join(user_dir, filename)
+    if not os.path.exists(file_path):
+        return None, 'file not found'
+    log_file_path = os.path.join(user_dir, f'{filename}.log')
+
+    env = os.environ.copy()
+    # request context ছাড়াও চলে (boot-এ supervisor/boot_bots_v2 থেকে ডাকা হয়)
+    env['PYTHONPATH'] = os.path.join(user_dir, 'lib_env') + os.pathsep + env.get('PYTHONPATH', '')
+    env['PYTHONUNBUFFERED'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
+    env['PYTHONUTF8'] = '1'
+    nm = user_node_modules(user_dir)
+    if nm:
+        env['NODE_PATH'] = nm
+    _augment_path(env)
+
+    try:
+        cmd = get_runtime_cmd(filename, file_path)
+    except Exception as e:
+        _append_bot_log(user_dir, filename, f'\n❌ [{time.strftime("%d-%m-%Y %H:%M:%S")}] {e}\n')
+        return None, str(e)
+
+    stamp = time.strftime('%d-%m-%Y %H:%M:%S')
+    header = (f"\n{'=' * 58}\n[{stamp}] ▶ {filename} START{' · ' + note if note else ''}"
+              f"\n{'=' * 58}\n")
+    _rotate_log_if_big(log_file_path)   # ৮ MB-র বেশি হলে পুরনো লগ → .log.1 (ডিস্ক ভরে না)
+    try:
+        lf = open(log_file_path, 'a', encoding='utf-8', errors='replace')
+        lf.write(header)
+        lf.flush()
+    except Exception as e:
+        return None, f'log open failed: {e}'
+
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=lf,
+            stderr=subprocess.STDOUT,
+            env=env,
+            cwd=user_dir,
+            **_detached_kwargs()
+        )
+    except Exception as e:
+        try:
+            lf.write(f'❌ launch failed: {e}\n')
+            lf.close()
+        except Exception:
+            pass
+        return None, f'launch failed: {e}'
+    finally:
+        try:
+            lf.close()   # child-এর নিজের handle আছে, parent-এর কপি বন্ধ
+        except Exception:
+            pass
+
+    file_key = f'{user}_{filename}'
+    running_processes[file_key] = proc.pid
+    file_start_times[file_key] = time.time()
+    _register_bot(user_dir, filename, proc.pid, auto=auto,
+                  fails=(0 if reset_fails else None))
+    _bot_last_restart[file_key] = time.time()
+    print(f"✅ [24/7] {user}/{filename} → PID {proc.pid} (auto-restart={auto})")
+    return proc.pid, ''
+
+
+def _bot_supervisor():
+    """প্রতি ২০ সেকেন্ডে: মরে যাওয়া bot আবার চালু করা (24/7 watchdog)।
+
+    প্রথম পাসটা সাথে সাথে চালানো হয়, যাতে প্যানেল রিস্টার্টের পর পরেই
+    সব bot ফিরে আসে (৩০+ সেকেন্ড অপেক্ষা করতে না হয়)।
+    """
+    while True:
+        try:
+            for username in os.listdir(USERS_ROOT):
+                user_dir = os.path.join(USERS_ROOT, username)
+                if not os.path.isdir(user_dir):
+                    continue
+                state = _load_bot_state(user_dir)
+                if not state:
+                    continue
+                for filename, info in list(state.items()):
+                    file_key = f'{username}_{filename}'
+                    if not os.path.exists(os.path.join(user_dir, filename)):
+                        _unregister_bot(user_dir, filename)
+                        running_processes.pop(file_key, None)
+                        file_start_times.pop(file_key, None)
+                        continue
+                    if info.get('stopped'):
+                        # ইউজার নিজে থেমেছে / crash-loop-এ অটো-রিস্টার্ট বন্ধ — supervisor আর ছোঁবে না
+                        continue
+                    pid = int(info.get('pid') or 0)
+                    if pid and _pid_alive(pid):
+                        running_processes.setdefault(file_key, pid)
+                        # অনেকক্ষণ টিকে থাকলে আগের fail-গণনা রিসেট
+                        started = float(info.get('started') or 0)
+                        if info.get('fails') and started and (time.time() - started) >= CRASHLOOP_RESET_AFTER:
+                            st = _load_bot_state(user_dir)
+                            if filename in st and int(st[filename].get('fails') or 0) != 0:
+                                st[filename]['fails'] = 0
+                                _save_bot_state(user_dir, st)
+                        continue
+
+                    # ── bot মরে গেছে ──
+                    running_processes.pop(file_key, None)
+                    file_start_times.pop(file_key, None)
+                    if not info.get('auto', True):
+                        _unregister_bot(user_dir, filename)
+                        continue
+                    started = float(info.get('started') or 0)
+                    lived = (time.time() - started) if started else 0
+                    fast = lived < CRASHLOOP_FAST_EXIT
+                    # আগে fails শুধু fast-exit-এ বাড়ত, কিন্তু supervisor ২০ সেকেন্ডে চেক করে —
+                    # তাই ৮ সেকেন্ডের বেশি বেঁচে থেকে মরা স্ক্রিপ্ট (যেমন print("hi")) কখনো
+                    # fast-exit ধরা পড়ত না → প্রতি ২০ সেকেন্ডে অনন্তকাল রিস্টার্ট হতো।
+                    # এখন প্রতিবার মরলেই fail গোনা হয়; ৬০ সেকেন্ড টিকে থাকলে রিসেট হয়।
+                    fails = int(info.get('fails') or 0) + 1
+                    _append_bot_log(user_dir, filename,
+                                    f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ⛔ stopped/crashed "
+                                    f"(lived={int(lived)}s, fast_exit={fast}, fails={fails})\n")
+                    if fails >= CRASHLOOP_MAX_FAILS:
+                        st = _load_bot_state(user_dir)
+                        if filename in st:
+                            st[filename]['auto'] = False
+                            st[filename]['fails'] = fails
+                            st[filename]['stopped'] = True   # পরের বার প্যানেল চালু হলেও নিজে থেকে উঠবে না
+                            _save_bot_state(user_dir, st)
+                        _append_bot_log(user_dir, filename,
+                                        f"🚫 পরপর {fails} বার মরে গেছে — auto-restart বন্ধ করা হলো। "
+                                        f"স্ক্রিপ্ট ঠিক করে আবার Run চাপুন।\n")
+                        continue
+                    gap = time.time() - _bot_last_restart.get(file_key, 0)
+                    if gap < BOT_RESTART_MIN_GAP:
+                        time.sleep(BOT_RESTART_MIN_GAP - gap)
+                    st = _load_bot_state(user_dir)
+                    if filename in st:
+                        st[filename]['fails'] = fails
+                        _save_bot_state(user_dir, st)
+                    spawn_bot(username, user_dir, filename, auto=True,
+                              note=f'auto-restart #{fails}')
+        except Exception as e:
+            print(f'⚠️ [24/7] supervisor error: {e}')
+        time.sleep(SUPERVISOR_INTERVAL)
+
 
 # --- গ্লোবাল স্টোরেজ ---
 console_logs = {"terminal": "টার্মিনাল প্রস্তুত...\n"}
@@ -271,12 +1020,8 @@ def start_file(filename):
     if file_key in running_processes:
         try: 
             pid = running_processes[file_key]
-            try:
-                # Try killing the whole group first
-                os.killpg(os.getpgid(pid), signal.SIGKILL)
-            except:
-                # If group kill fails (Common on Render), kill direct PID
-                os.kill(pid, signal.SIGKILL)
+            # Kill the whole process tree (children included)
+            _kill_tree(pid)
             
             time.sleep(1) # Wait for port release
         except: pass
@@ -284,34 +1029,16 @@ def start_file(filename):
             # Always remove from dict before starting new
             running_processes.pop(file_key, None)
 
-    env = os.environ.copy()
-    env['PYTHONPATH'] = get_venv_path() + os.pathsep + env.get('PYTHONPATH', '')
-    env['PYTHONUNBUFFERED'] = '1'
-    env['PYTHONIOENCODING'] = 'utf-8'
-    env['PYTHONUTF8'] = '1'
-    nm = user_node_modules(user_dir)
-    if nm:
-        env['NODE_PATH'] = nm
-    
     try:
         log_activity("server:run", f"Started: {filename}")
-
-        # Use start_new_session=True instead of preexec_fn for better Render compatibility
-        proc = subprocess.Popen(
-            get_runtime_cmd(filename, file_path), 
-            stdout=subprocess.PIPE, 
-            stderr=subprocess.STDOUT, 
-            env=env,
-            cwd=user_dir,
-            start_new_session=True 
-        )
-        
-        running_processes[file_key] = proc.pid
-        file_start_times[file_key] = time.time()
-        
-        threading.Thread(target=capture, args=(file_key, filename, proc, log_file_path), daemon=True).start()
-        
-        return jsonify({"status":"success", "msg": f"{filename} Rᴜɴɴɪɴɢ ... 🔄"})
+        # [24/7] detached spawn + নিজের log ফাইলে output → প্যানেল বন্ধ/রিস্টার্ট হলেও bot চলে
+        _keep = str(request.args.get('keep', '')).lower() not in ('0', 'false', 'no')
+        pid, err = spawn_bot(user, user_dir, filename, auto=_keep, reset_fails=True)
+        if not pid:
+            return jsonify({"status": "error", "msg": f"Launch Error: {err}"})
+        return jsonify({"status": "success",
+                        "msg": f"{filename} Rᴜɴɴɪɴɢ (PID {pid}) ... 🔄",
+                        "pid": pid, "autorestart": _keep})
     except Exception as e:
         return jsonify({"status":"error", "msg": f"Launch Error: {str(e)}"})
 
@@ -322,7 +1049,11 @@ def start_file(filename):
 def auto_github_backup(username, filename, file_path):
     GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip() # টোকেন ঠিক থাকলে কাজ করবে
     GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
-    
+
+    # কনফিগ ছাড়া কোনো কলই না — নাহলে প্রতি ফাইলে 404 spam + API অপচয় (লগ ভরে যায়)
+    if not (GITHUB_TOKEN and GITHUB_REPO):
+        return
+
     github_path = f"users/{username}/{filename}"
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{github_path}"
     
@@ -416,11 +1147,18 @@ def stop_file(filename):
     # ১. প্রসেস কিল করা (যদি রানিং থাকে)
     if file_key in running_processes:
         try:
-            os.kill(running_processes[file_key], signal.SIGKILL)
+            _kill_tree(running_processes[file_key])
             del running_processes[file_key]
             if file_key in file_start_times: del file_start_times[file_key]
         except:
             if file_key in running_processes: del running_processes[file_key]
+
+    # [24/7] ইউজার নিজে থামিয়েছে → 'stopped' দাগ। supervisor ও পরের বুট — কেউ আর নিজে থেকে চালাবে না।
+    # (আগে এন্ট্রি মুছে দেওয়া হতো, তাই প্যানেল রিস্টার্ট করলেই main.py আবার উঠে যেত)
+    try:
+        _mark_bot_stopped(user_dir, filename)
+    except Exception:
+        pass
 
     # ২. অটোমেটিক লগ ক্লিয়ার করা (ফাইল ডিলিট)
     try:
@@ -472,15 +1210,8 @@ def restart_file(filename):
     # 1. Force Kill existing process if it exists
     if file_key in running_processes:
         pid = running_processes[file_key]
-        try:
-            # First, try group kill. We wrap getpgid inside the try to prevent crash.
-            os.killpg(os.getpgid(pid), signal.SIGKILL)
-        except:
-            try:
-                # If group kill fails (Common on Render), kill the PID directly
-                os.kill(pid, signal.SIGKILL)
-            except:
-                pass
+        # Kill the whole process tree (children included)
+        _kill_tree(pid)
         
         # Cleanup tracking data - Using pop to avoid KeyError crashes
         running_processes.pop(file_key, None)
@@ -525,6 +1256,23 @@ def get_dir_size(path):
     size_in_mb = total / (1024 * 1024)
     return round(size_in_mb, 2)
 
+
+_dir_size_cache = {}
+
+
+def get_dir_size_cached(path, ttl=30):
+    """ড্যাশবোর্ড প্রতি সেকেন্ডে /stats পোল করে — প্রতি পোলে পুরো ফোল্ডার walk
+    (lib_env/node_modules সহ হাজারো ফাইল) মানে প্যানেল স্লো। ৩০ সেকেন্ড ক্যাশ যথেষ্ট;
+    কোটার কঠোর চেকগুলো (আপলোড/টার্মিনাল/স্পন) আগের মতোই সরাসরি get_dir_size() ব্যবহার করে।
+    """
+    now = time.time()
+    hit = _dir_size_cache.get(path)
+    if hit and (now - hit[0]) < ttl:
+        return hit[1]
+    val = get_dir_size(path)
+    _dir_size_cache[path] = (now, val)
+    return val
+
 # --- ২. তোমার ফিক্সড করা স্ট্যাটাস রুট ---
 import os  # Eta jeno thake
 
@@ -539,19 +1287,14 @@ def stats():
     u = users.get(user, {})
     
     user_dir = get_user_path()
-    user_storage_usage = get_dir_size(user_dir)
+    user_storage_usage = get_dir_size_cached(user_dir)
 
-    # --- REAL CPU LOAD LOGIC ---
-    try:
-        load1, load5, load15 = os.getloadavg()
-        cpu_count = os.cpu_count() or 1
-        cpu_usage = round((load1 / cpu_count) * 100, 1)
-        if cpu_usage > 100: cpu_usage = 99.9
-    except:
-        cpu_usage = "32.5"
+    # --- REAL CPU LOAD (Windows: GetSystemTimes · posix: getloadavg) ---
+    cpu_usage = _cpu_percent()
+    cpu_str = f"{cpu_usage}%" if cpu_usage is not None else "N/A"
 
     # --- সময় লজিক ---
-    kolkata_tz = pytz.timezone('Asia/Kolkata')
+    kolkata_tz = panel_tz()
     current_time_str = datetime.now(kolkata_tz).strftime('%d-%m-%Y %H:%M:%S')
     expiry_date = u.get('expiry_date', 'N/A')
 
@@ -565,12 +1308,7 @@ def stats():
     if file_key in running_processes:
         # প্রসেসটি আসলে ব্যাকগ্রাউন্ডে জীবিত আছে কি না চেক
         pid = running_processes[file_key]
-        is_alive = False
-        try:
-            os.kill(pid, 0) 
-            is_alive = True
-        except (OSError, ProcessLookupError):
-            is_alive = False
+        is_alive = _pid_alive(pid)
 
         if is_alive and file_key in file_start_times:
             elapsed = int(time.time() - file_start_times[file_key])
@@ -582,28 +1320,19 @@ def stats():
             file_start_times.pop(file_key, None)
             uptime_str = "Offline"
 
-    # --- নেটওয়ার্ক ট্রাফিক লজিক ---
+    # --- REAL NETWORK TRAFFIC (netstat -e deltas on Windows, /proc/net/dev on posix) ---
     net_in_str, net_out_str = "0.00 MiB", "0.00 MiB"
-    try:
-        with open("/proc/net/dev", "r") as f:
-            lines = f.readlines()
-            for line in lines:
-                if any(x in line for x in ["wlan0", "eth0", "rmnet", "enp", "venet"]):
-                    data = line.split()
-                    curr_in, curr_out = int(data[1]), int(data[9])
-                    if last_net_stats.get("in", 0) > 0:
-                        diff_in = (curr_in - last_net_stats["in"]) / (1024 * 1024)
-                        diff_out = (curr_out - last_net_stats["out"]) / (1024 * 1024)
-                        net_in_str = f"{diff_in:.2f} MiB"
-                        net_out_str = f"{diff_out:.2f} MiB"
-                    last_net_stats["in"], last_net_stats["out"] = curr_in, curr_out
-                    break
-    except:
-        net_in_str, net_out_str = "0.12 MiB", "0.05 MiB"
+    _net = _net_counters()
+    if _net:
+        net_in_str = f"{_net[0] / (1024 * 1024):.2f} MiB"
+        net_out_str = f"{_net[1] / (1024 * 1024):.2f} MiB"
 
+    _ram_used, _ram_total = _ram_used_total()
     return jsonify({
-        "cpu": f"{cpu_usage}%", 
-        "ram": f"{user_storage_usage}MB / {u.get('memory', '6GB')}",
+        "cpu": cpu_str, 
+        "ram": (f"{_ram_used}MB / {_ram_total}MB" if _ram_used is not None
+                else f"{user_storage_usage}MB / {u.get('memory', '6GB')}"),
+        "ram_percent": (round(_ram_used / _ram_total * 100, 1) if _ram_used and _ram_total else None),
         "disk": f"{user_storage_usage}MB / {u.get('disk', 1024)}MB",
         "uptime": uptime_str,
         "net_in": net_in_str,
@@ -633,8 +1362,13 @@ def set_user_url():
     if not u or not p:
         return jsonify({"status": "error", "msg": "Username (u) and Password (p) are required! 🤬"})
 
+    # ADMIN_SECRET_KEY সেট থাকলে (প্রোডাকশনে) এই রুটে ?key= বাধ্যতামূলক।
+    # সেট না থাকলে আগের মতোই খোলা — লোকাল provisioning ভাঙবে না।
+    if ADMIN_SECRET_KEY and not _admin_ok():
+        return jsonify({"status": "error", "msg": "Unauthorized! Add ?key=<ADMIN_SECRET_KEY> 🤬"}), 403
+
     # --- সময় সেটআপ (Kolkata Timezone) ---
-    kolkata_tz = pytz.timezone('Asia/Kolkata')
+    kolkata_tz = panel_tz()
     now = datetime.now(kolkata_tz)
     
     # --- ডাইনামিক এক্সপায়ারি লজিক ---
@@ -665,7 +1399,7 @@ def set_user_url():
     
     # ২. নতুন ইউজার ডাটা অ্যাড বা এডিট করা
     users[u] = {
-        "p": p, 
+        "p": (p if _is_hashed(p) else _hash_pw(p)), 
         "disk": disk_val, 
         "memory": final_memory,
         "status": "active",
@@ -815,7 +1549,7 @@ def terminal():
 
     # --- কোটেড আর্গুমেন্ট সাপোর্টসহ পার্সিং ---
     try:
-        parts = shlex.split(cmd)
+        parts = _split_cmd(cmd)
     except ValueError:
         parts = cmd.split(' ')
     base = parts[0] if parts else ''
@@ -1055,10 +1789,14 @@ def terminal():
             nm = user_node_modules(user_dir)
             if nm:
                 env["NODE_PATH"] = nm
+            _augment_path(env)   # python / node / npm সবসময় PATH-এ (real VPS feel)
 
             popen_kwargs = {}
             if os.name == 'nt':
-                popen_kwargs['creationflags'] = subprocess.CREATE_NEW_PROCESS_GROUP
+                # CREATE_NO_WINDOW: terminal children get their own hidden console, so a
+                # Ctrl+C inside a user command can never reach the panel process
+                popen_kwargs['creationflags'] = (subprocess.CREATE_NEW_PROCESS_GROUP
+                                                 | getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000))
             else:
                 popen_kwargs['start_new_session'] = True
 
@@ -1145,33 +1883,59 @@ def terminal():
         except Exception as e:
             console_logs[log_key] = console_logs.get(log_key, '') + f'\n<span style="color: #ff3333; font-family: monospace;">[SYSTEM ERROR]: {str(e)}</span>\n'
 
+    # ---- [REAL VPS] `runtimes` — python / node / npm ভার্সন ও ইনস্টল-করা লাইব্রেরি ----
+    if cmd.strip().lower() in ('runtimes', 'runtime'):
+        nv = node_version()
+        mv = npm_version()
+        libs = 0
+        try:
+            libs = len([d for d in os.listdir(target_lib_dir)
+                        if not d.endswith(('.dist-info', '.egg-info')) and d != '__pycache__'])
+        except Exception:
+            pass
+        nmods = 0
+        try:
+            nm_dir = user_node_modules(user_dir)
+            if nm_dir:
+                nmods = len([d for d in os.listdir(nm_dir) if not d.startswith('.')])
+        except Exception:
+            pass
+        txt = (f'\n=== RUNTIMES ===\n'
+               f'Python : {sys.version.split()[0]}   ({PY})\n'
+               f'Node   : {nv or "❌ নেই"}' + (f'   ({node_cmd()})' if nv else '') + '\n'
+               f'npm    : {mv or "❌ নেই"}' + (f'   ({npm_cmd()})' if mv else '') + '\n'
+               f'pip libs (lib_env) : {libs}\n'
+               f'node_modules      : {nmods}\n')
+        console_logs[log_key] = console_logs.get(log_key, '') + txt
+        return jsonify({"status": "success", "msg": "Runtimes 🧩", "cwd": cwd_disp})
+
     # Logic Router
     if cmd.startswith(('pip install ', 'pkg install ')):
         pkg = cmd.split('install ', 1)[1].strip()
         py_exe = venv_python(log_key, PY)
         if py_exe == PY and not os.path.exists(target_lib_dir): os.makedirs(target_lib_dir)
-        target_cmd = [py_exe, '-m', 'pip', 'install'] + shlex.split(pkg) + ['--no-cache-dir', '--no-user'] + ([] if py_exe != PY else ['--target', target_lib_dir])
+        target_cmd = [py_exe, '-m', 'pip', 'install'] + _split_cmd(pkg) + ['--no-cache-dir', '--no-user'] + ([] if py_exe != PY else ['--target', target_lib_dir])
         threading.Thread(target=run_process, args=(target_cmd, False, pkg, True), daemon=True).start()
         return jsonify({"status":"success", "msg":f"Installing {pkg} 🚀", "cwd": cwd_disp})
 
     elif cmd.startswith(('npm install ', 'npm i ', 'npm add ', 'npm install')):
         # npm install → ইউজারের নিজের node_modules-এ ইনস্টল হবে
-        parts_npm = shlex.split(cmd)
+        parts_npm = _split_cmd(cmd)
         if len(parts_npm) >= 3 and parts_npm[1] in ('install', 'i', 'add'):
             pkg = ' '.join(parts_npm[2:]).strip()
-            target_cmd = ['npm', 'install', '--no-audit', '--no-fund', '--prefix', user_dir]
+            target_cmd = npm_argv('install', '--no-audit', '--no-fund', '--prefix', user_dir)
             if pkg:
-                target_cmd.extend(shlex.split(pkg))
+                target_cmd.extend(_split_cmd(pkg))
             threading.Thread(target=run_process, args=(target_cmd, False, pkg or 'package.json deps', True), daemon=True).start()
             return jsonify({"status":"success", "msg":f"npm installing {pkg or 'packages'} 🚀", "cwd": cwd_disp})
         elif cmd.strip() == 'npm install':
-            target_cmd = ['npm', 'install', '--no-audit', '--no-fund', '--prefix', user_dir]
+            target_cmd = npm_argv('install', '--no-audit', '--no-fund', '--prefix', user_dir)
             threading.Thread(target=run_process, args=(target_cmd, False, 'package.json deps', True), daemon=True).start()
             return jsonify({"status":"success", "msg":"npm installing packages 🚀", "cwd": cwd_disp})
 
     elif cmd.startswith('npm uninstall '):
         pkg = cmd.split('uninstall ', 1)[1].strip()
-        target_cmd = ['npm', 'uninstall', '--prefix', user_dir] + shlex.split(pkg)
+        target_cmd = npm_argv('uninstall', '--prefix', user_dir) + _split_cmd(pkg)
         threading.Thread(target=run_process, args=(target_cmd, False, pkg, True), daemon=True).start()
         return jsonify({"status":"success", "msg":f"npm uninstalling {pkg} 🧹", "cwd": cwd_disp})
 
@@ -1191,7 +1955,7 @@ def terminal():
         return jsonify({"status": "success", "cwd": cwd_disp})
 
     elif cmd.startswith(('python3 ', 'python ')):
-        parts2 = shlex.split(cmd)
+        parts2 = _split_cmd(cmd)
         py_exe = venv_python(log_key, PY)
         if len(parts2) > 1 and parts2[1].startswith('-'):
             # ফ্ল্যাগ সহ পাইথন কমান্ড (যেমন: python --version / python -c "...") — -u unbuffered, আউটপুট সাথে সাথে দেখায়
@@ -1207,7 +1971,7 @@ def terminal():
         # সাধারণ pip কমান্ড (pip list, pip show, pip freeze, pip --version...) — PY -m pip দিয়ে চালাও
         py_exe = venv_python(log_key, PY)
         if py_exe == PY and not os.path.exists(target_lib_dir): os.makedirs(target_lib_dir)
-        pip_args = shlex.split(cmd)[1:]
+        pip_args = _split_cmd(cmd)[1:]
         target_cmd = [py_exe, '-m', 'pip'] + pip_args
         threading.Thread(target=run_process, args=(target_cmd,), daemon=True).start()
         return jsonify({"status":"success", "msg":"Executing pip... 🛠️", "cwd": cwd_disp})
@@ -1238,7 +2002,7 @@ def terminal():
         else:
             stdin_text = '\n'.join(rest[0].split(';')) + '\n'
             sub_cmd = ' '.join(rest[1:])
-            sub_parts = shlex.split(sub_cmd)
+            sub_parts = _split_cmd(sub_cmd)
             if sub_parts and sub_parts[0] in ('python', 'python3'):
                 py_exe = venv_python(log_key, PY)
                 target_cmd = [py_exe, '-u'] + sub_parts[1:]
@@ -1715,6 +2479,13 @@ def vpc_worker():
         '--disable-dev-shm-usage',
         '--webrtc-ip-handling-policy=disable_non_proxied_udp',
         '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+        # ---- speed: stop Chrome doing background work we never see ----
+        '--no-first-run', '--no-service-autorun', '--disable-sync',
+        '--disable-background-networking', '--disable-component-update',
+        '--disable-default-apps', '--disable-extensions', '--disable-plugins',
+        '--metrics-recording-only', '--mute-audio', '--disable-translate',
+        '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
+        '--window-size=1280,800',
     ]}
     if os.path.exists(chrome_path):
         launch['executable_path'] = chrome_path
@@ -1749,7 +2520,7 @@ def vpc_worker():
             return
         try:
             path = os.path.join(d, 'vpc_screen.jpg')
-            pages[active[0]].screenshot(path=path, type='jpeg', quality=68)
+            pages[active[0]].screenshot(path=path, type='jpeg', quality=60)
             VPC_STATE['shot_path'] = path
             VPC_STATE['seq'] = VPC_STATE.get('seq', 0) + 1
         except Exception:
@@ -1763,7 +2534,7 @@ def vpc_worker():
                 const j = await r.json();
                 return j.ip || null;
               } catch (e) { return null; }
-            }''', timeout=7000)
+            }''', timeout=4000)
             if ip:
                 VPC_STATE['ip'] = ip
                 VPC_STATE['ip_ok'] = bool(VPC_STATE['proxy'])
@@ -1815,7 +2586,8 @@ def vpc_worker():
         return npg
 
     try:
-        spawn('https://www.google.com', 30000)
+        # about:blank => worker ready in ~1s (was: up to 30s waiting on google.com)
+        spawn('about:blank', 8000)
         VPC_STATE['ready'] = True
     except Exception as e:
         VPC_STATE['err'] = 'spawn: %s' % e
@@ -1836,7 +2608,7 @@ def vpc_worker():
             try:
                 if not pages:
                     try:
-                        spawn('https://www.google.com', 30000)
+                        spawn('about:blank', 8000)
                         VPC_STATE['ready'] = True
                         do_shot()
                     except Exception as e:
@@ -1846,11 +2618,11 @@ def vpc_worker():
                     VPC_WORK['last_act'] = now
                     try:
                         cur = pages[active[0]].url
-                        spawn(cur, 25000)
+                        spawn(cur, 20000)
                         do_shot()
                     except Exception as e:
                         VPC_STATE['err'] = 'rotate: %s' % e
-                elif (now - VPC_WORK.get('last_ip', 0)) > 9:
+                elif (now - VPC_WORK.get('last_ip', 0)) > 45:
                     refresh_ip(pages[active[0]])
             except Exception:
                 pass
@@ -1865,12 +2637,20 @@ def vpc_worker():
                 VPC_WORK['last_shot_dir'] = cmd['shot_dir']
             page = pages[active[0]]
             if action == 'open':
-                page.goto(cmd.get('url', 'https://www.google.com'), timeout=45000, wait_until='domcontentloaded')
-                page.wait_for_timeout(220)
-                resp = {'status': 'success', 'url': page.url, 'title': page.title()}
+                target = cmd.get('url', 'https://www.google.com')
+                tmo = int(cmd.get('timeout') or 20000)
+                try:
+                    page.goto(target, timeout=tmo, wait_until='domcontentloaded')
+                    resp = {'status': 'success', 'url': page.url, 'title': page.title()}
+                except Exception as nav_err:
+                    # Slow/heavy site: hand back whatever already loaded instead of
+                    # stalling the whole worker (and the UI) until a 45s timeout.
+                    resp = {'status': 'success', 'url': page.url or target, 'title': '',
+                            'note': 'partial load (%s)' % str(nav_err)[:60]}
+                page.wait_for_timeout(150)
             elif action == 'newtab':
                 np = holder['ctx'].new_page()
-                np.goto(cmd.get('url', 'https://www.google.com'), timeout=45000, wait_until='domcontentloaded')
+                np.goto(cmd.get('url', 'https://www.google.com'), timeout=20000, wait_until='domcontentloaded')
                 np.wait_for_timeout(180)
                 pages.append(np)
                 active[0] = len(pages) - 1
@@ -2021,11 +2801,13 @@ def _anon_snapshot():
 def vpc_open():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
-    url = (request.json or {}).get('url') or 'https://www.google.com'
+    _body = request.json or {}
+    url = _body.get('url') or 'https://www.google.com'
     if not url.startswith('http'):
         url = 'https://' + url
+    _tmo = int(_body.get('timeout') or 20000)
     try:
-        return jsonify(vpc_call('open', url=url, shot_dir=get_user_path()))
+        return jsonify(vpc_call('open', url=url, timeout=_tmo, shot_dir=get_user_path()))
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)}), 500
 
@@ -2309,14 +3091,6 @@ GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
 GITHUB_URL = f"https://api.github.com/repos/{GITHUB_REPO}/contents/users.json"
 
 def check_github_user(u_input, p_input):
-    # Admin bootstrap: credentials come only from deployment environment variables.
-    admin_username = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
-    admin_password = os.environ.get("ADMIN_PASSWORD", "")
-    if admin_password and str(u_input).lower() == admin_username.lower():
-        if hmac.compare_digest(str(p_input), admin_password):
-            return {"status": "success", "data": {"status": "active", "memory": "512MB", "disk": 1024}, "username": admin_username}
-        return {"status": "wrong_password"}
-
     # লোকাল মোড: GitHub টোকেন/রিপো না থাকলে লোকাল users.json দিয়েই login হয়
     # (GitHub কনফিগ থাকলে নিচের নরমাল GitHub ফ্লো চলবে)
     if not GITHUB_TOKEN or not GITHUB_REPO:
@@ -2324,7 +3098,15 @@ def check_github_user(u_input, p_input):
             users = load_users()
             for username, data in users.items():
                 if str(username).lower() == str(u_input).lower():
-                    if data.get('p') == p_input:
+                    ok, kind = _verify_pw(data.get('p'), p_input)
+                    if ok:
+                        if kind == 'legacy':
+                            # পুরনো plaintext পাসওয়ার্ড → hash-এ upgrade (ব্যাকগ্রাউন্ডে সেভ)
+                            users[username]['p'] = _hash_pw(p_input)
+                            try:
+                                enqueue_task(save_users, users)
+                            except Exception:
+                                pass
                         return {"status": "success", "data": data, "username": username}
                     return {"status": "wrong_password"}
             return {"status": "not_found"}
@@ -2348,8 +3130,15 @@ def check_github_user(u_input, p_input):
             # Case insensitive username search (বড়-ছোট হাতের অক্ষর ম্যাটার করবে না)
             for original_name, data in users.items():
                 if original_name.lower() == u_input.lower():
-                    # পাসওয়ার্ড চেক (স্ট্রিং হিসেবে তুলনা করা হচ্ছে)
-                    if str(data.get('p')) == str(p_input):
+                    # পাসওয়ার্ড চেক (hash অথবা পুরনো plaintext)
+                    ok, kind = _verify_pw(data.get('p'), p_input)
+                    if ok:
+                        if kind == 'legacy':
+                            users[original_name]['p'] = _hash_pw(p_input)
+                            try:
+                                enqueue_task(save_users, users)
+                            except Exception:
+                                pass
                         return {"status": "success", "username": original_name, "data": data}
                     else:
                         return {"status": "wrong_password"}
@@ -2461,8 +3250,8 @@ def recover_password():
         
         users = load_users()
         
-        if u in users and str(users[u].get('p')) == str(old_p):
-            users[u]['p'] = new_p
+        if u in users and _verify_pw(users[u].get('p'), old_p)[0]:
+            users[u]['p'] = _hash_pw(new_p)
             save_users(users)
             
             # নতুন ফাংশন কল
@@ -2562,8 +3351,7 @@ ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", "").strip()
 @app.route('/remove_user/<username>')
 def remove_user(username):
     # URL query key must match ADMIN_SECRET_KEY from Railway Variables.
-    key = request.args.get('key')
-    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
+    if not _admin_ok():
         return jsonify({"status": "error", "msg": "Unauthorized! Wrong Admin Key. 😡"}), 403
 
     users = load_users()
@@ -2587,8 +3375,7 @@ def remove_user(username):
 @app.route('/remove_all')
 def remove_all_users():
     # URL query key must match ADMIN_SECRET_KEY from Railway Variables.
-    key = request.args.get('key')
-    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
+    if not _admin_ok():
         return jsonify({"status": "error", "msg": "Unauthorized Access! 🚫"}), 403
 
     try:
@@ -2603,6 +3390,24 @@ def remove_all_users():
         return jsonify({"status": "success", "msg": "All users and data have been wiped! 🧹"})
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)})
+
+
+# --- সব পুরনো plaintext পাসওয়ার্ড একবারে hash-এ migrate ---
+@app.route('/hash_passwords')
+def hash_passwords():
+    """`/hash_passwords?key=<ADMIN_SECRET_KEY>` — সব ইউজারের পাসওয়ার্ড hash করা হবে।"""
+    if not _admin_ok():
+        return jsonify({"status": "error", "msg": "Unauthorized! Set ADMIN_SECRET_KEY first. 😡"}), 403
+    users = load_users(force=True)
+    migrated = []
+    for uname, data in users.items():
+        if not _is_hashed(data.get('p')):
+            data['p'] = _hash_pw(data.get('p') or '')
+            migrated.append(uname)
+    if migrated:
+        save_users(users)
+    return jsonify({"status": "success", "migrated": migrated,
+                    "already_hashed": len(users) - len(migrated), "total_users": len(users)})
 
 
 
@@ -2971,7 +3776,7 @@ def send_notification():
     
     # যদি শুধু পেজ লোড হয় (msg না থাকে)
     if not msg:
-        return render_template_string(ADMIN_HTML, logged_in=session.get('admin_logged_in'), admin_key='')
+        return render_template_string(ADMIN_HTML, logged_in=session.get('admin_logged_in'), admin_key=ADMIN_SECRET_KEY)
     
     # অথরাইজেশন চেক
     if not session.get('admin_logged_in'):
@@ -2987,8 +3792,7 @@ def send_notification():
 
 @app.route('/ban_user/<username>')
 def ban_user(username):
-    key = request.args.get('key')
-    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
+    if not _admin_ok():
         return jsonify({"status": "error", "msg": "Unauthorized! 😡"}), 403
 
     users = load_users()
@@ -3006,9 +3810,9 @@ def ban_user(username):
                 pid = running_processes[k]
                 # প্রসেস গ্রুপ সহ কিল করা হচ্ছে যাতে চাইল্ড প্রসেসও বন্ধ হয়
                 try:
-                    os.killpg(os.getpgid(pid), signal.SIGKILL)
+                    _kill_tree(pid)
                 except:
-                    os.kill(pid, signal.SIGKILL)
+                    pass
                 
                 # লিস্ট থেকে রিমুভ করা
                 del running_processes[k]
@@ -3053,8 +3857,7 @@ def requirements_page():
 @app.route('/logout_all')
 def logout_all_users():
     # URL check: /logout_all?key=OWNER_XEROX89
-    key = request.args.get('key')
-    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
+    if not _admin_ok():
         return jsonify({"status": "error", "msg": "Unauthorized! Access Denied. 😡"}), 403
 
     try:
@@ -3133,7 +3936,8 @@ def github_deploy():
 
         process = subprocess.run(
             ["git", "clone", repo_url, temp_dir], 
-            capture_output=True, text=True
+            capture_output=True, text=True,
+            **_detached_kwargs()
         )
 
         if process.returncode == 0:
@@ -3209,7 +4013,7 @@ def update_profile():
     try:
         change_made = False
         if new_password:
-            users[current_user]['p'] = new_password
+            users[current_user]['p'] = _hash_pw(new_password)
             change_made = True
 
         if new_username and new_username != current_user:
@@ -3345,7 +4149,8 @@ def run_python_file_stream(file_path, username=None, auto_fix=True, background=F
         file_start_times[file_key] = time.time()  
         try:  
             process = subprocess.Popen(    
-                [PY_CMD, file_path],    
+                [PY_CMD, file_path],   
+                **_detached_kwargs(),    
                 stdout=subprocess.PIPE,    
                 stderr=subprocess.STDOUT,    
                 env=env,    
@@ -3370,7 +4175,7 @@ def run_python_file_stream(file_path, username=None, auto_fix=True, background=F
             cmd += ["--target", target_lib_dir]    
         yield f"\n📦 Installing missing module `{module_name}`..."    
         try:    
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)    
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, **(_detached_kwargs()))    
             for line in proc.stdout:    
                 yield line.rstrip()    
             proc.wait()    
@@ -3514,6 +4319,7 @@ def ai_assistant_live():
             try:
                 process = subprocess.Popen(
                     ["pip", "install", missing_module, "--no-cache-dir", "--target", target_lib_dir],
+                    **_detached_kwargs(),
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True,
@@ -3658,6 +4464,7 @@ def fix_error():
                     # 3. CRITICAL FIX: Direct pip to install inside the user's custom environment directory
                     subprocess.run(
                         ["pip", "install", missing_module, "--no-cache-dir", "--target", target_lib_dir, "--quiet"], 
+                        **_detached_kwargs(),
                         check=True, 
                         timeout=40
                     )
@@ -3720,8 +4527,79 @@ import subprocess
 import threading
 import time
 
+# --- [24/7] BOOT v2 — adopt আগের bot, নাহলে নতুন চালাও (ডুপ্লিকেট হবে না) ---
+def boot_bots_v2():
+    """সার্ভার স্টার্টে প্রতিটি active ইউজারের bot হ্যান্ডেল করা:
+       • আগের রানের bot এখনো বেঁচে থাকলে সেটাই adopt (PID + uptime ফিরে পায়)
+       • মরে গেলে/নেই হলে নতুন করে চালু
+       • main.py / main.js সবসময় auto-start
+    """
+    print("🔄 [24/7 BOOT] Scanning users & their bots...")
+    users = load_users()
+    if not users:
+        print("⚠️ [24/7 BOOT] No users in database.")
+        return
+
+    for username, data in users.items():
+        if str(data.get('status', '')).lower() != 'active':
+            continue
+        user_dir = os.path.join(USERS_ROOT, username)
+        if not os.path.isdir(user_dir):
+            continue
+
+        # ১) স্টেটে থাকা bot → বেঁচে থাকলে adopt, নাহলে auto হলে restart
+        state = _load_bot_state(user_dir)
+        for filename, info in list(state.items()):
+            if not os.path.exists(os.path.join(user_dir, filename)):
+                _unregister_bot(user_dir, filename)
+                continue
+            if info.get('stopped'):
+                # ইউজার নিজে থেমেছে (বা crash-loop-এ অটো-রিস্টার্ট বন্ধ) — বুটেও চালাবে না
+                continue
+            pid = int(info.get('pid') or 0)
+            if pid and _pid_alive(pid):
+                img = _proc_image(pid)
+                if img in ('python.exe', 'pythonw.exe', 'node.exe', 'python', 'node', ''):
+                    key = f'{username}_{filename}'
+                    running_processes[key] = pid
+                    file_start_times[key] = float(info.get('started') or time.time())
+                    print(f"♻️ [24/7 BOOT] ADOPTED {username}/{filename} (PID {pid})")
+                    _append_bot_log(user_dir, filename,
+                                    f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ♻️ panel restarted — "
+                                    f"bot still alive, adopted (PID {pid})\n")
+                    continue
+            if not info.get('auto', True):
+                _unregister_bot(user_dir, filename)
+            elif filename in ('main.py', 'main.js'):
+                spawn_bot(username, user_dir, filename, auto=True, note='panel restart')
+                time.sleep(0.3)
+            # বাকি auto-restart bot গুলো supervisor সাথে সাথে ফিরিয়ে আনবে (নিচে দেখো)
+
+        # ২) main.py / main.js থাকলে অথচ চালু নেই → চালু করা
+        for main_name in ('main.py', 'main.js'):
+            if not os.path.exists(os.path.join(user_dir, main_name)):
+                continue
+            if f'{username}_{main_name}' in running_processes:
+                continue
+            if state.get(main_name, {}).get('stopped'):
+                continue   # ইউজার Stop চেপেছে — প্যানেল রিস্টার্টে আবার উঠবে না (Run চাপলে উঠবে)
+            try:
+                if get_dir_size(user_dir) >= _user_limit_mb(data):
+                    print(f"⚠️ [24/7 BOOT] {username}: storage full, skip {main_name}")
+                    continue
+            except Exception:
+                pass
+            spawn_bot(username, user_dir, main_name, auto=True, note='panel start')
+            time.sleep(0.3)
+
+
 # --- [FIXED] RESTART ALL BOTS (Python + Node.js) ---
 def restart_all_active_bots():
+    """পুরনো এন্ট্রি পয়েন্ট — এখন 24/7 ভার্সন (boot_bots_v2) কল করে"""
+    return boot_bots_v2()
+
+
+def _restart_all_active_bots_legacy():
     """সার্ভার স্টার্ট হওয়ার সময় সব ইউজারের main.py / main.js অটোমেটিক রান করবে"""
     print("🔄 [SYSTEM] Scanning active users...")
     
@@ -3781,7 +4659,7 @@ def restart_all_active_bots():
                 if file_key in running_processes:
                     try:
                         old_pid = running_processes[file_key]
-                        os.kill(old_pid, signal.SIGKILL)
+                        _kill_tree(old_pid)
                     except: pass
                     running_processes.pop(file_key, None)
 
@@ -3792,7 +4670,7 @@ def restart_all_active_bots():
                     stderr=subprocess.STDOUT, 
                     env=env,
                     cwd=user_dir,
-                    start_new_session=True 
+                    **_detached_kwargs()
                 )
                 
                 running_processes[file_key] = proc.pid
@@ -3818,7 +4696,14 @@ def run_everything():
         print(f"⚠️ [SYNC FAIL] {e}")
         
     print("🚀 [STARTUP] Initializing Bots...")
-    restart_all_active_bots()
+    try:
+        restart_all_active_bots()
+    except Exception as e:
+        print(f"⚠️ [BOOT FAIL] {e}")
+
+    # supervisor সবসময় চালু হবে — boot-এ কোনো ভুল হলেও 24/7 watchdog যেন বন্ধ না হয়
+    print("🛡️ [STARTUP] 24/7 supervisor চালু (প্রতি ২০ সেকেন্ডে bot health-check)...")
+    threading.Thread(target=_bot_supervisor, daemon=True).start()
 
 # ============================================================
 # [NEW] API: ফাইল লিস্ট (আসল ফাইল ম্যানেজারের জন্য size/date সহ)
@@ -3883,12 +4768,7 @@ def api_processes():
         if not k.startswith(prefix):
             continue
         filename = k[len(prefix):]
-        alive = False
-        try:
-            os.kill(pid, 0)
-            alive = True
-        except Exception:
-            alive = False
+        alive = _pid_alive(pid)
 
         uptime = "—"
         if alive and k in file_start_times:
@@ -3986,6 +4866,10 @@ if __name__ == '__main__':
     startup_thread.start()
     # --- [UPDATED: 80 SEC DELAY BACKUP] ---
     def backup_all_users_files():
+        # GITHUB_TOKEN/REPO না থাকলে লুপ চালিয়েই লাভ নেই — শুধু 404 spam + অপচয়
+        if not (os.environ.get("GITHUB_TOKEN", "").strip() and os.environ.get("GITHUB_REPO", "").strip()):
+            print("ℹ️ [BACKUP] GITHUB_TOKEN/GITHUB_REPO সেট নেই — auto-backup loop বন্ধ (অপচয় ঠেকাতে)")
+            return
         while True:
             # ৫ মিনিট (৩০০ সেকেন্ড) পরপর লুপ চলবে
             print("⏳ Waiting 300 seconds for next auto-backup cycle...")
@@ -4016,8 +4900,7 @@ if __name__ == '__main__':
     # ৪. হাগিংফেস কিপ-অ্যালাইভ (ফ্রি স্পেস ঘুমিয়ে না যাওয়ার জন্য)
     # HF-এ SPACE_HOST env থাকে (যেমন: user-space.hf.space)।
     # প্রতি ৫ মিনিটে নিজের URL-এ ping করলে ৪৮ ঘণ্টার sleep টাইমার রিসেট হয়।
-    keep_alive_host = (os.environ.get("SPACE_HOST", "") or os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")).strip()
-    keep_alive_url = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    keep_alive_host = os.environ.get("SPACE_HOST", "").strip()
     if keep_alive_host:
         def _keep_alive_loop():
             url = f"https://{keep_alive_host}/"
@@ -4031,6 +4914,12 @@ if __name__ == '__main__':
         threading.Thread(target=_keep_alive_loop, daemon=True).start()
         print("🔁 HuggingFace keep-alive thread চালু হয়েছে (Space ঘুমাবে না)")
 
-    # ৫. ফ্ল্যাস্ক অ্যাপ রান
+    # ৫. সার্ভার রান — production WSGI (waitress) থাকলে সেটাই, নাহলে threaded Flask
     port = int(os.environ.get("PORT", 15029))
-    app.run(host='0.0.0.0', port=port)
+    try:
+        from waitress import serve as _waitress_serve
+        print(f"🚀 Production server (waitress, threaded) → 0.0.0.0:{port}")
+        _waitress_serve(app, host='0.0.0.0', port=port, threads=16, channel_timeout=300)
+    except ImportError:
+        print(f"🚀 Dev server (threaded) → 0.0.0.0:{port}  ·  pip install waitress for production mode")
+        app.run(host='0.0.0.0', port=port, threaded=True)
