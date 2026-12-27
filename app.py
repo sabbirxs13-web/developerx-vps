@@ -232,11 +232,21 @@ NODE_CMD = None  # পুরনো কোডের সাথে compatibility �
 
 def get_runtime_cmd(filename, file_path):
     """ফাইলের এক্সটেনশন অনুযায়ী সঠিক রানটাইম কমান্ড (.js → Node.js, বাকি → Python)"""
-    if filename.lower().endswith(('.js', '.mjs', '.cjs')):
+    low = filename.lower()
+    if low.endswith(('.js', '.mjs', '.cjs')):
         n = node_cmd()
         if not n:
             raise RuntimeError('Node.js পাওয়া যায়নি — এই মেশিনে node ইনস্টল করুন')
         return [n, file_path]
+    if low.endswith(('.bat', '.cmd')):
+        # Linux server-e cmd.exe/Wine nai — bat_runner.py common batch command
+        # translate kore chalai (echo/set/cd/node/npm/python/if/goto/call...)
+        runner = os.path.join(BASE_DIR, 'bat_runner.py')
+        if not os.path.exists(runner):
+            raise RuntimeError('bat_runner.py পাওয়া যায়নি')
+        return [PY_CMD, '-u', runner, file_path]
+    if low.endswith('.sh'):
+        return ['/bin/bash', file_path]
     return [PY_CMD, '-u', file_path]
 
 def user_node_modules(user_dir):
@@ -397,11 +407,18 @@ def get_user_path():
     path = os.path.join(USERS_ROOT, session['username'])
     if not os.path.exists(path): os.makedirs(path)
     for _seed_name in ('test_bot.py', 'playwright_test.py', 'chatbot_stream.py',
-                       'mini_python_bot.py', 'mini_node_bot.js'):
+                       'mini_python_bot.py', 'mini_node_bot.js', 'build.bat'):
         _seed = os.path.join(BASE_DIR, _seed_name)
         _dest = os.path.join(path, _seed_name)
         if os.path.exists(_seed) and not os.path.exists(_dest):
             try: shutil.copyfile(_seed, _dest)
+            except Exception: pass
+        elif _seed_name == 'playwright_test.py' and os.path.exists(_seed) and os.path.exists(_dest):
+            # purono version-e visible preview chilo na — ekbar update kore dao
+            try:
+                with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
+                if 'automation_preview' not in _old:
+                    shutil.copyfile(_seed, _dest)
             except Exception: pass
     return path
 
@@ -462,6 +479,20 @@ def _pid_alive(pid):
                 k32.CloseHandle(h)
         except Exception:
             return False
+    try:
+        # reap zombie child (finished bot) — nahole os.kill(pid,0) success diye
+        # icon stop-e atke thake, process list-eo Running dekhay
+        done, _status = os.waitpid(pid, os.WNOHANG)
+        if done == pid:
+            return False
+    except (ChildProcessError, OSError):
+        pass
+    try:
+        with open(f'/proc/{pid}/stat', 'rb') as _f:
+            if _f.read().rsplit(b')', 1)[-1].split()[0] == b'Z':
+                return False
+    except Exception:
+        pass
     try:
         os.kill(pid, 0)
         return True
@@ -1079,6 +1110,8 @@ def start_file(filename):
         log_activity("server:run", f"Started: {filename}")
         # [24/7] detached spawn + নিজের log ফাইলে output → প্যানেল বন্ধ/রিস্টার্ট হলেও bot চলে
         _keep = str(request.args.get('keep', '')).lower() not in ('0', 'false', 'no')
+        if filename.lower().endswith(('.bat', '.cmd', '.sh')):
+            _keep = False  # build script sesh hole auto-restart loop hobe na
         pid, err = spawn_bot(user, user_dir, filename, auto=_keep, reset_fails=True)
         if not pid:
             return jsonify({"status": "error", "msg": f"Launch Error: {err}"})
@@ -2251,8 +2284,13 @@ def web_edit_file(name):
     
     if not os.path.isfile(path):
         return jsonify({"status": "error", "msg": "File not found"}), 404
-    with open(path, 'r', encoding='utf-8') as f:
-        return jsonify({"content": f.read()})
+    if os.path.getsize(path) > 2 * 1024 * 1024:
+        return jsonify({"status": "error", "msg": "File onek boro (2MB+) — editor-e khola jabe na, Download/Preview use koro"}), 413
+    with open(path, 'rb') as f:
+        raw = f.read()
+    if b'\x00' in raw[:8192]:
+        return jsonify({"status": "error", "msg": "Binary file — editor-e khola jabe na, Preview/Download use koro"}), 415
+    return jsonify({"content": raw.decode('utf-8', errors='replace')})
 
 
 
@@ -4158,6 +4196,37 @@ def logout_all_users():
 import os
 from flask import send_from_directory, abort
 
+@app.route('/api/automation-preview')
+def automation_preview():
+    """Live screenshot preview: user folder-er automation_preview/latest.png"""
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    user_directory = os.path.abspath(get_user_path())
+    for _name in ('latest.png', 'latest.jpg', 'latest.jpeg'):
+        _p = _safe_join(user_directory, os.path.join('automation_preview', _name))
+        if _p and os.path.isfile(_p):
+            resp = send_from_directory(os.path.join(user_directory, 'automation_preview'), _name)
+            resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate'
+            return resp
+    return jsonify({"status": "error", "msg": "No automation preview yet"}), 404
+
+@app.route('/preview/<path:filename>')
+def preview_file(filename):
+    """Inline preview (image/pdf/audio/video) — download na kore browser-e dekha"""
+    if 'username' not in session:
+        return "Unauthorized! Login first ", 401
+    user_directory = os.path.abspath(get_user_path())
+    safe_filename = filename.lstrip('/')
+    file_full_path = _safe_join(user_directory, safe_filename)
+    if not file_full_path:
+        return "Invalid path", 400
+    if os.path.exists(file_full_path) and os.path.isfile(file_full_path):
+        resp = send_from_directory(user_directory, safe_filename, as_attachment=False, conditional=True)
+        resp.headers['Cache-Control'] = 'private, max-age=60'
+        resp.headers['X-Content-Type-Options'] = 'nosniff'
+        return resp
+    return "File Not Found! ", 404
+
 @app.route('/download/<path:filename>')
 def download_file(filename):
     if 'username' not in session:
@@ -5061,7 +5130,10 @@ def api_processes():
             running_processes.pop(k, None)
             file_start_times.pop(k, None)
 
-        runtime = "Node.js" if filename.endswith('.js') else "Python"
+        _low = filename.lower()
+        runtime = ("Node.js" if _low.endswith(('.js', '.mjs', '.cjs'))
+                   else "Batch (.bat)" if _low.endswith(('.bat', '.cmd'))
+                   else "Shell (.sh)" if _low.endswith('.sh') else "Python")
         out.append({"file": filename, "pid": pid, "alive": alive, "uptime": uptime, "runtime": runtime})
 
     out.sort(key=lambda x: (not x['alive'], x['file'].lower()))
@@ -5079,31 +5151,44 @@ def api_zip():
     user = session['username']
     user_dir = get_user_path()
     data = request.get_json() or {}
-    target = (data.get('path', '') or '').strip().lstrip('/')
+    targets = data.get('paths') or ([data.get('path')] if data.get('path') else [])
+    targets = [str(t).strip().lstrip('/') for t in targets if str(t).strip()]
     zip_name = (data.get('name', '') or '').strip()
+    if not targets:
+        return jsonify({"status": "error", "msg": "No path selected"}), 400
 
-    full = os.path.abspath(os.path.join(user_dir, target))
-    if not (full == user_dir or full.startswith(user_dir + os.sep)):
-        return jsonify({"status": "error", "msg": "Invalid path"}), 400
-    if not os.path.exists(full):
-        return jsonify({"status": "error", "msg": "Path not found"}), 404
+    fulls = []
+    for target in targets:
+        full = _safe_join(user_dir, target)
+        if not full:
+            return jsonify({"status": "error", "msg": "Invalid path"}), 400
+        if not os.path.exists(full):
+            return jsonify({"status": "error", "msg": f"Path not found: {target}"}), 404
+        fulls.append(full)
 
-    base = os.path.basename(full.rstrip('/\\')) or 'archive'
-    zip_name = (zip_name or base + '.zip')
+    base = os.path.basename(fulls[0].rstrip('/\\')) or 'archive'
+    zip_name = os.path.basename(zip_name or base + '.zip')
     if not zip_name.lower().endswith('.zip'):
         zip_name += '.zip'
-    zip_path = os.path.join(user_dir, zip_name)
+    zip_path = _safe_join(user_dir, zip_name)
+    if not zip_path:
+        return jsonify({"status": "error", "msg": "Invalid zip name"}), 400
+    target = ', '.join(targets)
 
     try:
         import zipfile
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-            if os.path.isfile(full):
-                zf.write(full, os.path.basename(full))
-            else:
-                for root, dirs, files in os.walk(full):
-                    for f in files:
-                        fp = os.path.join(root, f)
-                        zf.write(fp, os.path.relpath(fp, user_dir))
+            for full in fulls:
+                if os.path.abspath(full) == os.path.abspath(zip_path):
+                    continue
+                if os.path.isfile(full):
+                    zf.write(full, os.path.relpath(full, user_dir))
+                else:
+                    for root, dirs, files in os.walk(full):
+                        for f in files:
+                            fp = os.path.join(root, f)
+                            if os.path.abspath(fp) != os.path.abspath(zip_path):
+                                zf.write(fp, os.path.relpath(fp, user_dir))
 
         log_activity("file:zip", f"Zipped: {target} → {zip_name}")
         queue_github_backup(user, zip_name, zip_path)

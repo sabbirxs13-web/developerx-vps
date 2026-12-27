@@ -59,7 +59,16 @@
         .file-row { transition: background .15s ease; }
         .file-row:hover { background: rgba(26,79,204,.08); }
         .file-row.selected { background: rgba(34,211,238,.08); outline: 1px solid rgba(34,211,238,.35); }
+        .file-row.multi-selected { background: rgba(245,158,11,.10); outline: 1px solid rgba(245,158,11,.45); }
         .crumb { cursor: pointer; color: #60a5fa; }
+        .file-thumb { width: 34px; height: 34px; object-fit: cover; border-radius: 7px; margin-right: 8px; vertical-align: middle; border: 1px solid #262c36; cursor: zoom-in; }
+        #fileCtxMenu { position: fixed; z-index: 90; min-width: 190px; background: #12141c; border: 1px solid #2b3245; border-radius: 11px; box-shadow: 0 18px 50px rgba(0,0,0,.65); padding: 5px; }
+        #fileCtxMenu button { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; font-size: 12px; color: #d1d5db; cursor: pointer; }
+        #fileCtxMenu button:hover { background: rgba(59,130,246,.16); color: #fff; }
+        #fileCtxMenu button.danger:hover { background: rgba(239,68,68,.16); color: #f87171; }
+        #fileCtxMenu .ctx-head { padding: 7px 10px 5px; font-size: 10px; font-weight: 700; color: #6b7280; font-family: monospace; word-break: break-all; }
+        .sort-th { cursor: pointer; user-select: none; } .sort-th:hover { color: #e5e7eb; }
+        #viewFiles.drag-over { outline: 2px dashed #3b82f6; outline-offset: -6px; border-radius: 14px; }
         .crumb:hover { text-decoration: underline; }
 
         .badge {
@@ -123,7 +132,14 @@
         .pc-task-btn.active { color: #fff; border-color: #1a4fcc; background: rgba(26,79,204,.22); }
         #pcClock { font-size: 11px; color: #9ca3af; font-family: monospace; margin-left: auto; }
         .pc-window { position: absolute; display: flex; flex-direction: column; min-width: 300px; min-height: 220px; background: #0e111a; border: 1px solid #2a3242; border-radius: 12px; box-shadow: 0 14px 44px rgba(0,0,0,.65); overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
-        .pc-window:active { border-color: #1a4fcc88; box-shadow: 0 14px 50px rgba(26,79,204,.25), 0 14px 44px rgba(0,0,0,.65); }
+        .pc-window.focused { border-color: #3b82f6; box-shadow: 0 18px 55px rgba(37,99,235,.35), 0 14px 44px rgba(0,0,0,.65); }
+        .pc-window:not(.focused) { opacity: .96; }
+        .pc-win-title { touch-action: none; }
+        .pc-rz { position: absolute; z-index: 50; touch-action: none; }
+        .pc-rz[data-dir=n]{top:0;left:14px;right:14px;height:10px;cursor:ns-resize}.pc-rz[data-dir=s]{bottom:0;left:14px;right:14px;height:10px;cursor:ns-resize}
+        .pc-rz[data-dir=w]{left:0;top:14px;bottom:14px;width:10px;cursor:ew-resize}.pc-rz[data-dir=e]{right:0;top:14px;bottom:14px;width:10px;cursor:ew-resize}
+        .pc-rz[data-dir=nw]{top:0;left:0;width:18px;height:18px;cursor:nwse-resize}.pc-rz[data-dir=ne]{top:0;right:0;width:18px;height:18px;cursor:nesw-resize}
+        .pc-rz[data-dir=sw]{bottom:0;left:0;width:18px;height:18px;cursor:nesw-resize}.pc-rz[data-dir=se]{bottom:0;right:0;width:22px;height:22px;cursor:nwse-resize}
         .pc-win-title { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: linear-gradient(90deg, #1a2540 0%, #161b22 60%); border-bottom: 1px solid #262c36; font-size: 11px; font-weight: 700; color: #e2e8f0; cursor: grab; user-select: none; }
         .pc-win-title:active { cursor: grabbing; }
         .pc-win-title button { background: none; border: none; color: #9ca3af; padding: 2px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
@@ -159,7 +175,7 @@
         .pc-start-menu .pc-start-sep { height: 1px; background: #262c36; margin: 4px 6px; }
         @media (max-width: 767px) {
             .pc-window { position: fixed; inset: 0; width: 100% !important; height: 100% !important; z-index: 60 !important; border-radius: 0; border: none; }
-            .pc-win-resize { display: none; }
+            .pc-win-resize, .pc-rz { display: none; }
             #pcDesktop { height: calc(100vh - 210px); }
             .pc-mode #pcDesktop { height: calc(100vh - 56px - 48px); }
             .pc-start-menu { bottom: 48px; left: 8px; }
@@ -600,16 +616,21 @@
                         <button class="btn btn-primary" onclick="actionPrompt('file')"><i class="fas fa-file-circle-plus"></i> New File</button>
                         <button class="btn btn-gray" onclick="actionPrompt('folder')"><i class="fas fa-folder-plus"></i> New Folder</button>
                         <button class="btn btn-gray" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Upload</button>
-                        <span class="text-[10px] text-gray-600 ml-auto">Double-click ফাইল = এডিট · ফোল্ডার = ঢোকা</span>
+                        <button class="btn btn-gray" id="zipSelectedBtn" onclick="zipSelected()" title="Ctrl+click kore multiple select, tarpor zip"><i class="fas fa-file-zipper"></i> Zip Selected <span id="multiCount"></span></button>
+                        <span class="text-[10px] text-gray-600 ml-auto">Double-click = open · Right-click = menu · Drag-drop = upload</span>
                         <input type="file" id="fileInput" class="hidden" multiple onchange="uploadFile()">
+                    </div>
+                    <div id="uploadProgressWrap" class="hidden px-3 py-2 border-b border-[#1b2030]">
+                        <div class="flex justify-between text-[10px] text-gray-400 mb-1"><span id="uploadProgressLabel">Uploading…</span><span id="uploadProgressPct">0%</span></div>
+                        <div class="h-1.5 bg-[#161b22] rounded-full overflow-hidden"><div id="uploadProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all" style="width:0%"></div></div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm" id="fileTable">
                             <thead>
                                 <tr class="text-left text-[10px] uppercase tracking-wider text-gray-500 border-b border-[#1b2030]">
-                                    <th class="px-4 py-2.5 font-bold">Name</th>
-                                    <th class="px-4 py-2.5 font-bold w-24">Size</th>
-                                    <th class="px-4 py-2.5 font-bold w-36">Modified</th>
+                                    <th class="px-4 py-2.5 font-bold sort-th" onclick="sortFiles('name')">Name <span id="sort-name"></span></th>
+                                    <th class="px-4 py-2.5 font-bold w-24 sort-th" onclick="sortFiles('size')">Size <span id="sort-size"></span></th>
+                                    <th class="px-4 py-2.5 font-bold w-36 sort-th" onclick="sortFiles('mtime')">Modified <span id="sort-mtime"></span></th>
                                     <th class="px-4 py-2.5 font-bold text-right w-56">Actions</th>
                                 </tr>
                             </thead>
@@ -804,6 +825,24 @@
         </div>
     </div>
 
+    <!-- ═══════════ FILE PREVIEW MODAL ═══════════ -->
+    <div id="previewModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+        <div class="bg-[#0e111a] border border-[#1b2030] rounded-xl w-full max-w-4xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col">
+            <div class="px-4 py-3 bg-[#161b22] border-b border-[#262c36] flex flex-wrap gap-2 justify-between items-center">
+                <h3 class="text-xs font-bold text-white font-mono break-all"><i class="fas fa-eye text-cyan-400 mr-2"></i><span id="previewTitle">Preview</span></h3>
+                <span class="flex items-center gap-1">
+                    <button class="icon-btn" title="Zoom out" onclick="zoomPreview(-1)"><i class="fas fa-search-minus"></i></button>
+                    <button class="icon-btn" title="Fit" onclick="zoomPreview(0)"><i class="fas fa-expand"></i></button>
+                    <button class="icon-btn" title="Zoom in" onclick="zoomPreview(1)"><i class="fas fa-search-plus"></i></button>
+                    <a id="previewDownload" class="icon-btn green" title="Download" href="#"><i class="fas fa-download"></i></a>
+                    <button onclick="closePreview()" class="text-red-500 hover:text-red-400 ml-1"><i class="fas fa-times"></i></button>
+                </span>
+            </div>
+            <div id="previewBody" class="flex-1 overflow-auto bg-black/50 flex items-center justify-center p-3 min-h-[240px]"></div>
+        </div>
+    </div>
+    <div id="fileCtxMenu" class="hidden"></div>
+
     <!-- ═══════════ LOGS MODAL ═══════════ -->
     <div id="logsModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
         <div class="bg-[#0e111a] border border-[#1b2030] rounded-xl w-full max-w-3xl overflow-hidden shadow-2xl">
@@ -811,7 +850,11 @@
                 <h3 class="text-xs font-bold text-white uppercase tracking-widest font-mono"><i class="fas fa-scroll text-green-500 mr-2"></i><span id="logTitle">Logs</span></h3>
                 <button onclick="closeLogsModal()" class="text-red-500 hover:text-red-400"><i class="fas fa-times"></i></button>
             </div>
-            <pre id="logViewer" class="p-4 h-96 overflow-auto text-[11px] leading-relaxed text-green-400 font-mono bg-black/40 whitespace-pre-wrap">Waiting for logs...</pre>
+            <div id="automationPreviewWrap" class="hidden bg-black/60 border-b border-[#262c36]">
+                <div class="px-4 py-1.5 text-[10px] font-bold text-cyan-300 uppercase tracking-widest"><i class="fas fa-eye mr-1"></i>Watch Automation — live preview</div>
+                <img id="automationPreview" alt="Automation preview" class="w-full max-h-72 object-contain bg-black">
+            </div>
+            <pre id="logViewer" class="p-4 h-64 overflow-auto text-[11px] leading-relaxed text-green-400 font-mono bg-black/40 whitespace-pre-wrap">Waiting for logs...</pre>
         </div>
     </div>
 
@@ -855,6 +898,17 @@ function fetchTab(name, contentId) {
 let curPath = '';
 let fileList = [];
 let scriptFiles = new Set();
+let runningFiles = new Map();
+function jsq(v){ return escapeHtml(JSON.stringify(String(v))); }
+const RUN_EXT=['py','js','mjs','cjs','bat','cmd','sh'];
+const IMG_EXT=['png','jpg','jpeg','gif','webp','svg','bmp','ico','avif'];
+const MEDIA_EXT={pdf:'pdf',mp3:'audio',wav:'audio',ogg:'audio',m4a:'audio',mp4:'video',webm:'video',mov:'video'};
+const TEXT_EXT=['py','js','mjs','cjs','bat','cmd','sh','txt','md','markdown','json','html','htm','css','xml','csv','log','ini','cfg','conf','env','yml','yaml','toml','ts','tsx','jsx','php','rb','go','java','c','cpp','h'];
+function extOf(rel){ return (String(rel).split('.').pop()||'').toLowerCase(); }
+let selectedFile=null; let fileSort={key:'name',dir:1}; let multiSelected=new Set();
+function runBtnHTML(rel){ const run=runningFiles.has(rel); return '<button class="icon-btn '+(run?'red':'green')+'" data-run-file="'+escapeHtml(rel)+'" title="'+(run?'Stop':'Run')+'" onclick="event.stopPropagation();'+(run?'stopFile':'runFile')+'('+jsq(rel)+')"><i class="fas fa-'+(run?'stop':'play')+'"></i></button>'; }
+function refreshRunButtons(){ document.querySelectorAll('[data-run-file]').forEach(b=>{ const rel=b.getAttribute('data-run-file'); const run=runningFiles.has(rel); b.className='icon-btn '+(run?'red':'green'); b.title=run?'Stop':'Run'; b.innerHTML='<i class="fas fa-'+(run?'stop':'play')+'"></i>'; b.onclick=e=>{e.stopPropagation(); run?stopFile(rel):runFile(rel);}; }); }
+function syncRunningFiles(){ return fetch('/api/processes').then(r=>r.json()).then(d=>{ if(d.status==='success'){ runningFiles=new Map((d.processes||[]).filter(x=>x.alive).map(x=>[x.file,x.pid])); refreshRunButtons(); } }).catch(()=>{}); }
 
 function fileIconHTML(e, isDir) {
     if (isDir) return '<i class="fas fa-folder text-yellow-500 mr-2"></i>';
@@ -864,7 +918,14 @@ function fileIconHTML(e, isDir) {
         'json': ['fas fa-brackets-curly', 'text-green-400'], 'txt': ['fas fa-file-lines', 'text-gray-400'],
         'log': ['fas fa-scroll', 'text-gray-400'], 'zip': ['fas fa-file-zipper', 'text-amber-400'],
         'png': ['fas fa-image', 'text-pink-400'], 'jpg': ['fas fa-image', 'text-pink-400'],
-        'mp4': ['fas fa-video', 'text-cyan-400'], 'md': ['fas fa-book', 'text-blue-300']
+        'jpeg': ['fas fa-image', 'text-pink-400'], 'gif': ['fas fa-image', 'text-pink-400'],
+        'webp': ['fas fa-image', 'text-pink-400'], 'svg': ['fas fa-image', 'text-pink-400'],
+        'bat': ['fas fa-terminal', 'text-emerald-400'], 'cmd': ['fas fa-terminal', 'text-emerald-400'],
+        'sh': ['fas fa-terminal', 'text-emerald-400'], 'pdf': ['fas fa-file-pdf', 'text-red-400'],
+        'mp3': ['fas fa-file-audio', 'text-purple-300'], 'wav': ['fas fa-file-audio', 'text-purple-300'],
+        'mp4': ['fas fa-video', 'text-cyan-400'], 'webm': ['fas fa-video', 'text-cyan-400'],
+        'md': ['fas fa-book', 'text-blue-300'], 'csv': ['fas fa-file-csv', 'text-green-300'],
+        'exe': ['fab fa-windows', 'text-sky-400'], 'env': ['fas fa-key', 'text-amber-300']
     };
     const ic = m[e] || ['fas fa-file', 'text-gray-500'];
     return '<i class="' + ic[0] + ' ' + ic[1] + ' mr-2"></i>';
@@ -893,13 +954,13 @@ function renderBreadcrumb(path) {
     let acc = '';
     parts.forEach(p => {
         acc = acc ? acc + '/' + p : p;
-        html += '<span class="text-gray-600 mx-1">/</span><span class="crumb" onclick="loadFiles(\'' + acc + '\')">' + escapeHtml(p) + '</span>';
+        html += '<span class="text-gray-600 mx-1">/</span><span class="crumb" onclick="loadFiles(' + jsq(acc) + ')">' + escapeHtml(p) + '</span>';
     });
     bc.innerHTML = html;
 }
 
 function collectScripts(entries) {
-    entries.forEach(e => { if (!e.is_dir && (e.ext === 'py' || e.ext === 'js')) scriptFiles.add(e.rel_path); });
+    entries.forEach(e => { if (!e.is_dir && RUN_EXT.includes(e.ext)) scriptFiles.add(e.rel_path); });
     populateRunSelect();
 }
 function populateRunSelect() {
@@ -915,34 +976,50 @@ function populateRunSelect() {
 
 function renderFiles(entries) {
     const tb = document.getElementById('fileTbody');
-    if (!entries.length) { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs">Empty folder</td></tr>'; return; }
+    const sorted = [...entries].sort((a,b)=>{
+        if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+        let r = 0;
+        if (fileSort.key==='size') r = (a.size||0)-(b.size||0);
+        else if (fileSort.key==='mtime') r = String(a.mtime).localeCompare(String(b.mtime));
+        else r = a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+        return r * fileSort.dir;
+    });
+    ['name','size','mtime'].forEach(k=>{ const el=document.getElementById('sort-'+k); if(el) el.textContent = fileSort.key===k ? (fileSort.dir>0?'▲':'▼') : ''; });
     let html = '';
     if (curPath) html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" onclick="goUp()"><td class="px-4 py-2.5 font-mono text-yellow-500" colspan="4"><i class="fas fa-level-up-alt mr-2"></i> ..</td></tr>';
-    entries.forEach(f => {
-        const runBtn = (!f.is_dir && (f.ext === 'py' || f.ext === 'js')) ? '<button class="icon-btn green" title="Run" onclick="event.stopPropagation();runFile(\'' + f.rel_path + '\')"><i class="fas fa-play"></i></button>' : '';
-        const editBtn = f.is_dir ? '' : '<button class="icon-btn blue" title="Edit" onclick="event.stopPropagation();editFile(\'' + f.rel_path + '\')"><i class="fas fa-edit"></i></button>';
-        const zipBtn = f.is_dir ? '<button class="icon-btn amber" title="Zip" onclick="event.stopPropagation();zipItem(\'' + f.rel_path + '\')"><i class="fas fa-file-zipper"></i></button>'
-            : (f.ext === 'zip' ? '<button class="icon-btn amber" title="Unzip" onclick="event.stopPropagation();unzipItem(\'' + f.rel_path + '\')"><i class="fas fa-file-export"></i></button>' : '');
-        const badge = f.is_dir ? '' : (f.ext === 'py' ? '<span class="badge badge-py ml-2">py</span>' : (f.ext === 'js' ? '<span class="badge badge-js ml-2">js</span>' : ''));
-        const action = f.is_dir ? 'loadFiles(\'' + f.rel_path + '\')' : 'editFile(\'' + f.rel_path + '\')';
-        html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" ondblclick="' + action + '" onclick="selectRow(this,\'' + f.rel_path + '\',' + f.is_dir + ')">'
-            + '<td class="px-4 py-2.5 font-mono text-sm">' + fileIconHTML(f.ext, f.is_dir) + '<span class="' + (f.is_dir ? 'text-yellow-500' : 'text-gray-200') + '">' + escapeHtml(f.name) + '</span>' + badge + '</td>'
+    if (!sorted.length) { tb.innerHTML = html + '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs">Empty folder — drag-drop kore file upload koro</td></tr>'; return; }
+    sorted.forEach(f => {
+        const runBtn = (!f.is_dir && RUN_EXT.includes(f.ext)) ? runBtnHTML(f.rel_path) : '';
+        const editBtn = (!f.is_dir && TEXT_EXT.includes(f.ext)) ? '<button class="icon-btn blue" title="Edit" onclick="event.stopPropagation();editFile(' + jsq(f.rel_path) + ')"><i class="fas fa-edit"></i></button>' : '';
+        const prevBtn = (!f.is_dir && (IMG_EXT.includes(f.ext) || MEDIA_EXT[f.ext])) ? '<button class="icon-btn blue" title="Preview" onclick="event.stopPropagation();previewFile(' + jsq(f.rel_path) + ')"><i class="fas fa-eye"></i></button>' : '';
+        const zipBtn = f.ext === 'zip'
+            ? '<button class="icon-btn amber" title="Extract Here" onclick="event.stopPropagation();unzipItem(' + jsq(f.rel_path) + ')"><i class="fas fa-file-export"></i></button>'
+            : '<button class="icon-btn amber" title="Zip" onclick="event.stopPropagation();zipItem(' + jsq(f.rel_path) + ')"><i class="fas fa-file-zipper"></i></button>';
+        const badge = f.is_dir ? '' : (['py','js','bat','cmd','sh'].includes(f.ext) ? '<span class="badge ' + (f.ext==='js'?'badge-js':'badge-py') + ' ml-2">' + f.ext + '</span>' : '');
+        const thumb = (!f.is_dir && IMG_EXT.includes(f.ext))
+            ? '<img class="file-thumb" loading="lazy" src="/preview/' + encodeURI(f.rel_path) + '" alt="" onclick="event.stopPropagation();previewFile(' + jsq(f.rel_path) + ')" onerror="this.remove()">'
+            : fileIconHTML(f.ext, f.is_dir);
+        html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" data-rel="' + escapeHtml(f.rel_path) + '" data-dir="' + (f.is_dir?1:0) + '" ondblclick="openFileEntry(' + jsq(f.rel_path) + ',' + !!f.is_dir + ')" onclick="rowClick(event,this,' + jsq(f.rel_path) + ',' + !!f.is_dir + ')">'
+            + '<td class="px-4 py-2.5 font-mono text-sm">' + thumb + '<span class="' + (f.is_dir ? 'text-yellow-500' : 'text-gray-200') + '">' + escapeHtml(f.name) + '</span>' + badge + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.size_h + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.mtime + '</td>'
             + '<td class="px-4 py-2.5 text-right whitespace-nowrap">'
             + (f.is_dir ? '' : '<a class="icon-btn green" title="Download" href="/download/' + encodeURI(f.rel_path) + '" onclick="event.stopPropagation()"><i class="fas fa-download"></i></a>')
-            + runBtn + editBtn + zipBtn
-            + '<button class="icon-btn" title="Rename" onclick="event.stopPropagation();renameFile(\'' + f.rel_path + '\')"><i class="fas fa-i-cursor"></i></button>'
-            + '<button class="icon-btn red" title="Delete" onclick="event.stopPropagation();deleteFile(\'' + f.rel_path + '\')"><i class="fas fa-trash"></i></button>'
+            + runBtn + prevBtn + editBtn + zipBtn
+            + '<button class="icon-btn" title="Rename (F2)" onclick="event.stopPropagation();renameFile(' + jsq(f.rel_path) + ')"><i class="fas fa-i-cursor"></i></button>'
+            + '<button class="icon-btn red" title="Delete (Del)" onclick="event.stopPropagation();deleteFile(' + jsq(f.rel_path) + ')"><i class="fas fa-trash"></i></button>'
             + '</td></tr>';
     });
     tb.innerHTML = html;
-    document.getElementById('fileSearch').value = '';
+    const q = document.getElementById('fileSearch').value;
+    if (q) filterFileRows(q);
+    refreshRunButtons();
 }
 function selectRow(tr, rel, isDir) {
     document.querySelectorAll('#fileTbody tr').forEach(r => r.classList.remove('selected'));
     tr.classList.add('selected');
-    if (!isDir && (rel.endsWith('.py') || rel.endsWith('.js'))) { activeFile = rel; const sel = document.getElementById('runFileSelect'); if (sel) sel.value = rel; }
+    selectedFile = { rel, isDir };
+    if (!isDir && RUN_EXT.includes(extOf(rel))) { activeFile = rel; const sel = document.getElementById('runFileSelect'); if (sel) sel.value = rel; }
 }
 function goUp() { const p = curPath.split('/'); p.pop(); loadFiles(p.join('/')); }
 function filterFileRows(q) {
@@ -964,25 +1041,49 @@ function actionPrompt(type) {
             .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
     });
 }
+function uploadOne(file) {
+    return new Promise(resolve => {
+        const fd = new FormData(); fd.append('file', file); fd.append('path', curPath);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/upload');
+        xhr.upload.onprogress = e => {
+            if (!e.lengthComputable) return;
+            const pct = Math.round(e.loaded / e.total * 100);
+            document.getElementById('uploadProgressBar').style.width = pct + '%';
+            document.getElementById('uploadProgressPct').textContent = pct + '%';
+            document.getElementById('uploadProgressLabel').textContent = 'Uploading ' + file.name;
+        };
+        xhr.onload = () => { try { resolve(JSON.parse(xhr.responseText)); } catch (e) { resolve({status:'error', msg:'upload failed'}); } };
+        xhr.onerror = () => resolve({status:'error', msg:'network error'});
+        xhr.send(fd);
+    });
+}
+async function uploadFiles(files) {
+    if (!files.length) return;
+    const wrap = document.getElementById('uploadProgressWrap');
+    wrap.classList.remove('hidden');
+    let ok = 0;
+    for (const file of files) {
+        const d = await uploadOne(file);
+        if (d.status === 'success') ok++;
+        else Toast.fire({ icon: 'error', title: file.name + ': ' + stripHtml(d.msg || 'failed') });
+    }
+    document.getElementById('uploadProgressBar').style.width = '100%';
+    setTimeout(() => wrap.classList.add('hidden'), 700);
+    Toast.fire({ icon: ok ? 'success' : 'error', title: ok + '/' + files.length + ' uploaded' });
+    loadFiles(curPath);
+}
 async function uploadFile() {
     const inp = document.getElementById('fileInput'); if (!inp.files.length) return;
     const files = [...inp.files]; inp.value = '';
-    Toast.fire({ icon: 'info', title: 'Uploading ' + files.length + ' file(s)...' });
-    let ok = 0;
-    for (const file of files) {
-        const fd = new FormData(); fd.append('file', file); fd.append('path', curPath);
-        try { const d = await fetch('/upload', { method: 'POST', body: fd }).then(r => r.json()); if (d.status === 'success') ok++; else Toast.fire({ icon: 'error', title: file.name + ': ' + (d.msg || 'failed') }); }
-        catch (e) { Toast.fire({ icon: 'error', title: file.name + ': upload failed' }); }
-    }
-    Toast.fire({ icon: ok ? 'success' : 'error', title: ok + '/' + files.length + ' uploaded' });
-    loadFiles(curPath);
+    uploadFiles(files);
 }
 function deleteFile(name) {
     Swal.fire({ title: 'Delete?', text: name, icon: 'warning', background: '#12141c', color: '#fff', showCancelButton: true, confirmButtonColor: '#e53e3e', confirmButtonText: 'Delete' })
         .then(res => { if (res.isConfirmed) fetch('/delete/' + encodeURI(name)).then(() => { Toast.fire({ icon: 'success', title: 'Deleted' }); loadFiles(curPath); }); });
 }
 function renameFile(name) {
-    Swal.fire({ title: 'Rename', input: 'text', inputValue: name, background: '#12141c', color: '#fff', showCancelButton: true })
+    Swal.fire({ title: 'Rename', input: 'text', inputValue: name.split('/').pop(), background: '#12141c', color: '#fff', showCancelButton: true })
         .then(res => { if (res.value && res.value !== name) fetch('/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ old: name, new: res.value }) }).then(() => loadFiles(curPath)); });
 }
 function zipItem(path) {
@@ -991,23 +1092,199 @@ function zipItem(path) {
         .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
 }
 function unzipItem(path) {
-    Toast.fire({ icon: 'info', title: 'Unzipping...' });
+    Toast.fire({ icon: 'info', title: 'Extracting here...' });
     fetch('/api/unzip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: path }) })
         .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
 }
 function runFile(name) {
-    fetch('/run/' + encodeURI(name)).then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadProcesses(); });
+    if (runningFiles.has(name)) { openLogs(name); return; }
+    runningFiles.set(name, 'starting'); refreshRunButtons(); openLogs(name);
+    fetch('/run/' + encodeURI(name)).then(r => r.json()).then(d => {
+        Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
+        if (d.status !== 'success') { runningFiles.delete(name); refreshRunButtons(); }
+        syncRunningFiles(); loadProcesses();
+    }).catch(() => { runningFiles.delete(name); refreshRunButtons(); });
 }
+function stopFile(name) {
+    fetch('/stop/' + encodeURI(name)).then(r => r.json()).then(d => {
+        Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Stopped' });
+        runningFiles.delete(name); refreshRunButtons(); syncRunningFiles(); loadProcesses();
+    });
+}
+
+
+/* ═══════════ OPEN / PREVIEW / CONTEXT MENU ═══════════ */
+function rowClick(ev, tr, rel, isDir) {
+    if (ev.ctrlKey || ev.metaKey) {
+        if (multiSelected.has(rel)) { multiSelected.delete(rel); tr.classList.remove('multi-selected'); }
+        else { multiSelected.add(rel); tr.classList.add('multi-selected'); }
+        document.getElementById('multiCount').textContent = multiSelected.size ? '(' + multiSelected.size + ')' : '';
+        selectRow(tr, rel, isDir);
+        return;
+    }
+    multiSelected.clear();
+    document.querySelectorAll('#fileTbody tr.multi-selected').forEach(r => r.classList.remove('multi-selected'));
+    document.getElementById('multiCount').textContent = '';
+    selectRow(tr, rel, isDir);
+}
+function zipSelected() {
+    const paths = multiSelected.size ? [...multiSelected] : (selectedFile ? [selectedFile.rel] : []);
+    if (!paths.length) { Toast.fire({ icon: 'warning', title: 'Age file select koro (Ctrl+click = multiple)' }); return; }
+    Swal.fire({ title: 'Zip ' + paths.length + ' item(s)', input: 'text', inputValue: 'archive.zip', background: '#12141c', color: '#fff', showCancelButton: true, confirmButtonColor: '#1a4fcc' })
+    .then(res => {
+        if (!res.value) return;
+        Toast.fire({ icon: 'info', title: 'Zipping ' + paths.length + ' item(s)...' });
+        fetch('/api/zip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths: paths, name: res.value }) })
+            .then(r => r.json()).then(d => {
+                Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
+                multiSelected.clear(); document.getElementById('multiCount').textContent = '';
+                loadFiles(curPath);
+            });
+    });
+}
+function openFileEntry(rel, isDir) {
+    if (isDir) { loadFiles(rel); return; }
+    const e = extOf(rel);
+    if (IMG_EXT.includes(e) || MEDIA_EXT[e]) { previewFile(rel); return; }
+    if (TEXT_EXT.includes(e) || !e) { editFile(rel); return; }
+    if (e === 'zip') { unzipItem(rel); return; }
+    Toast.fire({ icon: 'info', title: 'Preview nai — Download koro: ' + rel.split('/').pop() });
+}
+let previewZoom = 1;
+function previewFile(rel) {
+    const e = extOf(rel);
+    const url = '/preview/' + encodeURI(rel);
+    document.getElementById('previewTitle').textContent = rel;
+    document.getElementById('previewDownload').href = '/download/' + encodeURI(rel);
+    const body = document.getElementById('previewBody');
+    previewZoom = 1;
+    if (IMG_EXT.includes(e)) {
+        body.innerHTML = '<img id="previewImg" src="' + url + '" alt="' + escapeHtml(rel) + '" style="max-width:100%;max-height:74vh;object-fit:contain;transition:transform .15s" ondblclick="zoomPreview(1)">';
+    } else if (e === 'pdf') {
+        body.innerHTML = '<iframe src="' + url + '" style="width:100%;height:74vh;border:0;background:#fff"></iframe>';
+    } else if (MEDIA_EXT[e] === 'audio') {
+        body.innerHTML = '<audio controls autoplay src="' + url + '" style="width:min(560px,100%)"></audio>';
+    } else if (MEDIA_EXT[e] === 'video') {
+        body.innerHTML = '<video controls autoplay src="' + url + '" style="max-width:100%;max-height:74vh"></video>';
+    } else {
+        body.innerHTML = '<p class="text-gray-400 text-xs">Preview support nai — Download koro.</p>';
+    }
+    document.getElementById('previewModal').classList.remove('hidden');
+}
+function zoomPreview(d) {
+    previewZoom = d === 0 ? 1 : Math.min(4, Math.max(0.25, previewZoom + d * 0.25));
+    const img = document.getElementById('previewImg');
+    if (img) img.style.transform = 'scale(' + previewZoom + ')';
+}
+function closePreview() {
+    document.getElementById('previewModal').classList.add('hidden');
+    document.getElementById('previewBody').innerHTML = '';
+}
+function sortFiles(key) {
+    if (fileSort.key === key) fileSort.dir *= -1;
+    else fileSort = { key, dir: 1 };
+    renderFiles(fileList);
+}
+function copyPath(rel) {
+    const done = () => Toast.fire({ icon: 'success', title: 'Path copied: ' + rel });
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rel).then(done).catch(done);
+    else done();
+}
+function hideFileMenu() { document.getElementById('fileCtxMenu').classList.add('hidden'); }
+function showFileMenu(x, y, rel, isDir) {
+    const e = extOf(rel);
+    const items = [];
+    items.push(['open', isDir ? 'fa-folder-open' : 'fa-up-right-from-square', isDir ? 'Open folder' : 'Open']);
+    if (!isDir && RUN_EXT.includes(e)) items.push([runningFiles.has(rel) ? 'stop' : 'run', runningFiles.has(rel) ? 'fa-stop' : 'fa-play', runningFiles.has(rel) ? 'Stop' : 'Run']);
+    if (!isDir && (IMG_EXT.includes(e) || MEDIA_EXT[e])) items.push(['preview', 'fa-eye', 'Preview']);
+    if (!isDir && TEXT_EXT.includes(e)) items.push(['edit', 'fa-edit', 'Edit']);
+    if (!isDir) items.push(['download', 'fa-download', 'Download']);
+    if (e === 'zip' && !isDir) items.push(['unzip', 'fa-file-export', 'Extract Here']);
+    else items.push(['zip', 'fa-file-zipper', isDir ? 'Zip folder' : 'Zip file']);
+    if (multiSelected.size > 1) items.push(['zipmulti', 'fa-file-zipper', 'Zip selected (' + multiSelected.size + ')']);
+    items.push(['copy', 'fa-copy', 'Copy path']);
+    items.push(['rename', 'fa-i-cursor', 'Rename']);
+    items.push(['delete', 'fa-trash', 'Delete']);
+    const menu = document.getElementById('fileCtxMenu');
+    menu.innerHTML = '<div class="ctx-head">' + escapeHtml(rel) + '</div>' + items.map(it =>
+        '<button data-act="' + it[0] + '" class="' + (it[0]==='delete'?'danger':'') + '"><i class="fas ' + it[1] + ' w-4"></i>' + it[2] + '</button>').join('');
+    menu.classList.remove('hidden');
+    const mw = 210, mh = items.length * 36 + 40;
+    menu.style.left = Math.min(x, innerWidth - mw - 8) + 'px';
+    menu.style.top = Math.min(y, innerHeight - mh - 8) + 'px';
+    menu.querySelectorAll('button').forEach(b => b.onclick = () => {
+        hideFileMenu();
+        const act = b.dataset.act;
+        if (act === 'open') openFileEntry(rel, isDir);
+        else if (act === 'run') runFile(rel);
+        else if (act === 'stop') stopFile(rel);
+        else if (act === 'preview') previewFile(rel);
+        else if (act === 'edit') editFile(rel);
+        else if (act === 'download') location.href = '/download/' + encodeURI(rel);
+        else if (act === 'zip') zipItem(rel);
+        else if (act === 'zipmulti') zipSelected();
+        else if (act === 'unzip') unzipItem(rel);
+        else if (act === 'copy') copyPath(rel);
+        else if (act === 'rename') renameFile(rel);
+        else if (act === 'delete') deleteFile(rel);
+    });
+}
+(function initFileExtras() {
+    const tb = document.getElementById('fileTbody');
+    if (!tb) return;
+    tb.addEventListener('contextmenu', ev => {
+        const tr = ev.target.closest('tr[data-rel]');
+        if (!tr) return;
+        ev.preventDefault();
+        selectRow(tr, tr.dataset.rel, tr.dataset.dir === '1');
+        showFileMenu(ev.clientX, ev.clientY, tr.dataset.rel, tr.dataset.dir === '1');
+    });
+    let pressTimer = null;
+    tb.addEventListener('touchstart', ev => {
+        const tr = ev.target.closest('tr[data-rel]');
+        if (!tr) return;
+        const t = ev.touches[0];
+        pressTimer = setTimeout(() => showFileMenu(t.clientX, t.clientY, tr.dataset.rel, tr.dataset.dir === '1'), 550);
+    }, { passive: true });
+    ['touchend','touchmove','touchcancel'].forEach(n => tb.addEventListener(n, () => clearTimeout(pressTimer), { passive: true }));
+    document.addEventListener('click', ev => { if (!ev.target.closest('#fileCtxMenu')) hideFileMenu(); });
+    document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape') { hideFileMenu(); closePreview(); }
+        const view = document.getElementById('viewFiles');
+        if (!view || view.classList.contains('hidden') || !selectedFile) return;
+        const tag = (document.activeElement || {}).tagName;
+        if (['INPUT','TEXTAREA','SELECT'].includes(tag)) return;
+        if (ev.key === 'Delete') { ev.preventDefault(); deleteFile(selectedFile.rel); }
+        else if (ev.key === 'F2') { ev.preventDefault(); renameFile(selectedFile.rel); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); openFileEntry(selectedFile.rel, selectedFile.isDir); }
+        else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            const rows = [...tb.querySelectorAll('tr[data-rel]')];
+            const idx = rows.findIndex(r => r.dataset.rel === selectedFile.rel);
+            const next = rows[idx + (ev.key === 'ArrowDown' ? 1 : -1)];
+            if (next) { selectRow(next, next.dataset.rel, next.dataset.dir === '1'); next.scrollIntoView({ block: 'nearest' }); }
+        }
+    });
+    const view = document.getElementById('viewFiles');
+    if (view) {
+        ['dragenter','dragover'].forEach(n => view.addEventListener(n, ev => { ev.preventDefault(); view.classList.add('drag-over'); }));
+        ['dragleave','drop'].forEach(n => view.addEventListener(n, ev => { ev.preventDefault(); view.classList.remove('drag-over'); }));
+        view.addEventListener('drop', ev => {
+            const files = [...(ev.dataTransfer ? ev.dataTransfer.files : [])];
+            if (files.length) uploadFiles(files);
+        });
+    }
+})();
 
 /* ═══════════ PROCESSES ═══════════ */
 function loadProcesses() {
     const tb = document.getElementById('procTbody');
     fetch('/api/processes').then(r => r.json()).then(d => {
         if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-red-400 text-xs">Unauthorized</td></tr>'; return; }
-        const ps = d.processes || [];
+        const ps = d.processes || []; runningFiles = new Map(ps.filter(x=>x.alive).map(x=>[x.file,x.pid])); refreshRunButtons();
         if (!ps.length) { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-gray-500 text-xs">কোনো চলমান প্রসেস নেই — File Manager থেকে কোনো .py / .js ফাইল Run করো।</td></tr>'; return; }
         tb.innerHTML = ps.map(p => {
-            const badge = p.runtime === 'Node.js' ? '<span class="badge badge-js ml-2">js</span>' : '<span class="badge badge-py ml-2">py</span>';
+            const _e = extOf(p.file); const badge = '<span class="badge ' + (_e==='js'?'badge-js':'badge-py') + ' ml-2">' + escapeHtml(_e) + '</span>';
             const status = p.alive ? '<span class="flex items-center gap-1.5 text-green-400 text-xs"><span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>Running</span>' : '<span class="text-red-400 text-xs">Stopped</span>';
             return '<tr class="border-b border-[#161b22] hover:bg-[#161b22]/40">'
                 + '<td class="px-4 py-3 font-mono text-xs text-gray-200">' + escapeHtml(p.file) + badge + '</td>'
@@ -1016,9 +1293,9 @@ function loadProcesses() {
                 + '<td class="px-4 py-3">' + status + '</td>'
                 + '<td class="px-4 py-3 text-xs text-gray-400">' + p.uptime + '</td>'
                 + '<td class="px-4 py-3 text-right whitespace-nowrap">'
-                + '<button class="icon-btn green" title="Restart" onclick="controlFile(\'restart\',\'' + p.file + '\')"><i class="fas fa-sync-alt"></i></button>'
-                + '<button class="icon-btn blue" title="Live Logs" onclick="openLogs(\'' + p.file + '\')"><i class="fas fa-scroll"></i></button>'
-                + '<button class="icon-btn red" title="Stop" onclick="controlFile(\'stop\',\'' + p.file + '\')"><i class="fas fa-stop"></i></button>'
+                + '<button class="icon-btn green" title="Restart" onclick="controlFile(\'restart\',' + jsq(p.file) + ')"><i class="fas fa-sync-alt"></i></button>'
+                + '<button class="icon-btn blue" title="Live Logs" onclick="openLogs(' + jsq(p.file) + ')"><i class="fas fa-scroll"></i></button>'
+                + '<button class="icon-btn red" title="Stop" onclick="controlFile(\'stop\',' + jsq(p.file) + ')"><i class="fas fa-stop"></i></button>'
                 + '</td></tr>';
         }).join('');
     }).catch(() => {});
@@ -1026,7 +1303,7 @@ function loadProcesses() {
 function controlFile(action, file) {
     fetch('/' + action + '/' + encodeURI(file)).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
-        setTimeout(loadProcesses, 800); setTimeout(loadProcesses, 2600); setTimeout(loadProcesses, 5200);
+        syncRunningFiles(); setTimeout(loadProcesses, 800); setTimeout(loadProcesses, 2600); setTimeout(loadProcesses, 5200);
     });
 }
 function control(action) {
@@ -1037,6 +1314,7 @@ function control(action) {
 
 /* ═══════════ LOGS MODAL ═══════════ */
 let logTimer = null;
+let previewTimer = null;
 function openLogs(file) {
     document.getElementById('logTitle').innerText = file + ' — live logs';
     document.getElementById('logsModal').classList.remove('hidden');
@@ -1045,8 +1323,18 @@ function openLogs(file) {
     if (logTimer) clearInterval(logTimer);
     const tick = () => { fetch('/logs/' + encodeURI(file)).then(r => r.json()).then(d => { v.innerText = stripHtml(d.logs || ''); v.scrollTop = v.scrollHeight; }).catch(() => {}); };
     tick(); logTimer = setInterval(tick, 1500);
+    const wrap = document.getElementById('automationPreviewWrap');
+    const img = document.getElementById('automationPreview');
+    if (previewTimer) clearInterval(previewTimer);
+    const ptick = () => {
+        const probe = new Image();
+        probe.onload = () => { img.src = probe.src; wrap.classList.remove('hidden'); };
+        probe.onerror = () => {};
+        probe.src = '/api/automation-preview?t=' + Date.now();
+    };
+    ptick(); previewTimer = setInterval(ptick, 800);
 }
-function closeLogsModal() { document.getElementById('logsModal').classList.add('hidden'); if (logTimer) { clearInterval(logTimer); logTimer = null; } }
+function closeLogsModal() { document.getElementById('logsModal').classList.add('hidden'); if (logTimer) { clearInterval(logTimer); logTimer = null; } if (previewTimer) { clearInterval(previewTimer); previewTimer = null; } }
 
 /* ═══════════ EDITOR ═══════════ */
 let editingFileName = '';
@@ -1056,7 +1344,7 @@ let editorFindIdx = -1;
 function editorLang(name) {
     const ext = (name || '').split('.').pop().toLowerCase();
     const map = { py:'python', js:'javascript', mjs:'javascript', html:'markup', htm:'markup', xml:'markup',
-                  css:'css', json:'json', md:'markdown', markdown:'markdown', txt:'none', log:'none' };
+                  css:'css', json:'json', md:'markdown', markdown:'markdown', txt:'none', log:'none', bat:'none', cmd:'none', sh:'none' };
     return { ext, lang: map[ext] || 'clike' };
 }
 function setEditorDirty() {
@@ -1184,67 +1472,108 @@ let pcZ = 100;
 let pcClockT = null;
 const PC_APPS = { vpc: ['Browser', 'fa-chrome'], console: ['Terminal', 'fa-terminal'], files: ['Files', 'fa-folder-open'], processes: ['Processes', 'fa-microchip'], agent: ['Agent', 'fa-robot'], profile: ['Settings', 'fa-user-cog'] };
 
+function pcFocus(w) {
+    if (!w) return;
+    document.querySelectorAll('.pc-window.focused').forEach(x => x.classList.remove('focused'));
+    document.querySelectorAll('.pc-task-btn.active').forEach(x => x.classList.remove('active'));
+    w.classList.add('focused');
+    w.style.zIndex = ++pcZ;
+    const b = document.getElementById('task-' + w.id.replace('win-', ''));
+    if (b) b.classList.add('active');
+}
+function pcSaveGeom(id, w) {
+    if (w.dataset.max === '1') return;
+    try { sessionStorage.setItem('pcGeom-' + id, JSON.stringify({l:w.offsetLeft,t:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight})); } catch(e) {}
+}
 function openApp(id) {
     const app = PC_APPS[id];
     if (!app) return;
     const existing = document.getElementById('win-' + id);
-    if (existing) { existing.style.display = 'flex'; existing.style.zIndex = ++pcZ; return; }
+    if (existing) { existing.style.display = 'flex'; pcFocus(existing); return; }
     const isM = window.innerWidth < 768;
+    const desk = document.getElementById('pcDesktop');
+    const dw = desk ? desk.clientWidth : window.innerWidth;
+    const dh = desk ? desk.clientHeight : window.innerHeight;
     const w = document.createElement('div');
     w.className = 'pc-window';
     w.id = 'win-' + id;
-    w.style.zIndex = ++pcZ;
     if (!isM) {
-        w.style.left = (Math.max(8, Math.min(80, (window.innerWidth - 800) / 2))) + 'px';
-        w.style.top = '10px';
-        w.style.width = 'min(96%, calc(100% - 30px))';
-        w.style.height = 'calc(100% - 40px)';
+        let g = null;
+        try { g = JSON.parse(sessionStorage.getItem('pcGeom-' + id) || 'null'); } catch(e) {}
+        const cascade = (document.querySelectorAll('.pc-window').length % 5) * 28;
+        const width = Math.min(g && g.w ? g.w : 760, Math.max(320, dw - 24));
+        const height = Math.min(g && g.h ? g.h : 520, Math.max(240, dh - 24));
+        w.style.width = width + 'px';
+        w.style.height = height + 'px';
+        w.style.left = Math.max(4, Math.min(g && g.l != null ? g.l : (dw - width) / 2 + cascade, dw - width - 4)) + 'px';
+        w.style.top = Math.max(4, Math.min(g && g.t != null ? g.t : 24 + cascade, dh - height - 4)) + 'px';
     }
+    const handles = ['n','s','w','e','nw','ne','sw','se'].map(d => '<div class="pc-rz" data-dir="' + d + '"></div>').join('');
     w.innerHTML = '<div class="pc-win-title"><span><i class="fas ' + app[1] + ' mr-1"></i>' + app[0] + '</span>' +
         '<div><button onclick="event.stopPropagation();minWin(\'' + id + '\')" title="Minimize">–</button>' +
         '<button class="pc-win-max" onclick="event.stopPropagation();maxWin(\'' + id + '\')" title="Maximize"><i class="fas fa-square"></i></button>' +
         '<button onclick="event.stopPropagation();closeWin(\'' + id + '\')" title="Close">✕</button></div></div>' +
-                        '<iframe class="pc-win-frame" src="/?view=' + id + '&clean=1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>' +
-                        '<div class="pc-win-resize"></div>';
+                        '<iframe class="pc-win-frame" src="/?view=' + id + '&clean=1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>' + handles;
     document.getElementById('pcWindows').appendChild(w);
+    w.addEventListener('pointerdown', () => pcFocus(w), true);
+    const frame = w.querySelector('.pc-win-frame');
+    frame.addEventListener('load', () => {
+        try { frame.contentDocument.addEventListener('pointerdown', () => pcFocus(w), true); } catch(e) {}
+    });
     if (!isM) {
         const title = w.querySelector('.pc-win-title');
-        let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+        let sx=0, sy=0, ox=0, oy=0, drag=false;
         title.addEventListener('pointerdown', e => {
-            if (e.target.tagName === 'BUTTON') return;
-            drag = true; sx = e.clientX; sy = e.clientY; ox = w.offsetLeft; oy = w.offsetTop;
-            w.style.zIndex = ++pcZ;
-            try { title.setPointerCapture(e.pointerId); } catch (err) {}
+            if (e.target.closest('button') || w.dataset.max === '1') return;
+            drag=true; sx=e.clientX; sy=e.clientY; ox=w.offsetLeft; oy=w.offsetTop;
+            pcFocus(w);
+            try { title.setPointerCapture(e.pointerId); } catch(err) {}
         });
         title.addEventListener('pointermove', e => {
             if (!drag) return;
-            w.style.left = Math.max(0, ox + e.clientX - sx) + 'px';
-            w.style.top = Math.max(0, oy + e.clientY - sy) + 'px';
+            const maxL = Math.max(0, dw - 80), maxT = Math.max(0, dh - 40);
+            w.style.left = Math.max(0, Math.min(maxL, ox + e.clientX - sx)) + 'px';
+            w.style.top = Math.max(0, Math.min(maxT, oy + e.clientY - sy)) + 'px';
         });
-        title.addEventListener('pointerup', () => { drag = false; });
-        title.addEventListener('dblclick', () => { maxWin(id); });
-        /* window size ছোট/বড় করা — নিচ-ডান কোণার handle টেনে */
-        const rz = w.querySelector('.pc-win-resize');
-        if (rz) {
-            let rd = false, rx = 0, ry = 0, rw = 0, rh = 0;
+        const endDrag = () => { if (drag) { drag=false; pcSaveGeom(id, w); } };
+        title.addEventListener('pointerup', endDrag);
+        title.addEventListener('pointercancel', endDrag);
+        title.addEventListener('dblclick', e => { if (!e.target.closest('button')) maxWin(id); });
+        w.querySelectorAll('.pc-rz').forEach(rz => {
+            let rd=false, rx=0, ry=0, sl=0, st=0, sw=0, sh=0;
+            const dir = rz.dataset.dir;
             rz.addEventListener('pointerdown', e => {
-                e.stopPropagation();
-                rd = true; rx = e.clientX; ry = e.clientY;
-                rw = w.offsetWidth; rh = w.offsetHeight;
-                w.style.zIndex = ++pcZ;
-                try { rz.setPointerCapture(e.pointerId); } catch (err) {}
+                if (w.dataset.max === '1') return;
+                e.preventDefault(); e.stopPropagation();
+                rd=true; rx=e.clientX; ry=e.clientY;
+                sl=w.offsetLeft; st=w.offsetTop; sw=w.offsetWidth; sh=w.offsetHeight;
+                pcFocus(w);
+                try { rz.setPointerCapture(e.pointerId); } catch(err) {}
             });
             rz.addEventListener('pointermove', e => {
                 if (!rd) return;
-                const mw = Math.max(360, Math.min(window.innerWidth - 16, rw + e.clientX - rx));
-                const mh = Math.max(240, Math.min(window.innerHeight - 90, rh + e.clientY - ry));
-                w.style.width = mw + 'px';
-                w.style.height = mh + 'px';
+                const dx=e.clientX-rx, dy=e.clientY-ry;
+                let l=sl, t=st, wid=sw, hei=sh;
+                if (dir.includes('e')) wid = sw + dx;
+                if (dir.includes('s')) hei = sh + dy;
+                if (dir.includes('w')) { wid = sw - dx; l = sl + dx; }
+                if (dir.includes('n')) { hei = sh - dy; t = st + dy; }
+                wid = Math.max(360, Math.min(dw - 8, wid));
+                hei = Math.max(240, Math.min(dh - 8, hei));
+                if (dir.includes('w')) l = sl + (sw - wid);
+                if (dir.includes('n')) t = st + (sh - hei);
+                l = Math.max(0, Math.min(l, dw - wid));
+                t = Math.max(0, Math.min(t, dh - hei));
+                w.style.left=l+'px'; w.style.top=t+'px';
+                w.style.width=wid+'px'; w.style.height=hei+'px';
             });
-            rz.addEventListener('pointerup', () => { rd = false; });
-        }
+            const endRz = () => { if (rd) { rd=false; pcSaveGeom(id, w); } };
+            rz.addEventListener('pointerup', endRz);
+            rz.addEventListener('pointercancel', endRz);
+        });
     }
     addTaskBtn(id, app[0], app[1]);
+    pcFocus(w);
 }
 function minWin(id) { const w = document.getElementById('win-' + id); if (w) w.style.display = 'none'; }
 function maxWin(id) {
@@ -1274,9 +1603,9 @@ function maxWin(id) {
         const ic = w.querySelector('.pc-win-max i');
         if (ic) ic.className = 'fas fa-window-restore';
     }
-    w.style.zIndex = ++pcZ;
+    pcFocus(w);
 }
-function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; w.style.zIndex = ++pcZ; } }
+function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; pcFocus(w); } }
 function closeWin(id) {
     const w = document.getElementById('win-' + id); if (w) w.remove();
     const b = document.getElementById('task-' + id); if (b) b.remove();
@@ -1288,7 +1617,7 @@ function addTaskBtn(id, name, ico) {
     b.className = 'pc-task-btn active';
     b.id = 'task-' + id;
     b.innerHTML = '<i class="fas ' + ico + '"></i> ' + name;
-    b.onclick = () => { const w = document.getElementById('win-' + id); if (w && w.style.display === 'none') focusWin(id); else minWin(id); };
+    b.onclick = () => { const w = document.getElementById('win-' + id); if (!w) return; if (w.style.display === 'none' || !w.classList.contains('focused')) focusWin(id); else minWin(id); };
     bar.appendChild(b);
 }
 function startPcClock() {
@@ -2080,7 +2409,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
     netChart = makeChart('netChart', 'NET', '#9d50bb');
     setInterval(() => { if (!document.hidden) updateStats(); }, 4000);
-    setInterval(() => { if (!document.hidden) loadProcesses(); }, 6000);
+    syncRunningFiles(); setInterval(() => { if (!document.hidden) syncRunningFiles(); }, 2000); setInterval(() => { if (!document.hidden) loadProcesses(); }, 6000);
     setInterval(() => { if (!document.hidden) checkNotifications(); }, 15000);
     updateStats();
 });
