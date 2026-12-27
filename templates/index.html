@@ -1,1088 +1,1944 @@
-<!doctype html>
-<html lang="bn">
+<!DOCTYPE html>
+<html lang="en" translate="no">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeveloperX VPS — Dashboard</title>
-<style>
-:root{
-  --bg:#070b16;--bg2:#0b1120;--panel:#10182b;--panel2:#141f38;--line:#24314f;
-  --text:#eef2ff;--muted:#9aa8c7;--accent:#6d5cff;--accent2:#00c2ff;--green:#2ee59d;
-  --red:#ff5c7a;--amber:#ffb84d;--radius:18px;--shadow:0 18px 50px rgba(0,0,0,.35)
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(900px 500px at 85% -10%,rgba(109,92,255,.28),transparent 60%),radial-gradient(700px 420px at -10% 20%,rgba(0,194,255,.16),transparent 55%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
-a{color:#aebfff;text-decoration:none}
-a:hover{text-decoration:underline}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-.layout{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-.sidebar{position:sticky;top:0;height:100vh;padding:22px 16px;background:rgba(9,14,28,.88);border-right:1px solid var(--line);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:18px;z-index:20}
-.brand{display:flex;gap:12px;align-items:center;padding:4px 6px}
-.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(109,92,255,.45)}
-.brand h1{font-size:19px;margin:0;line-height:1.1}
-.brand small{color:var(--muted)}
-.userbox{padding:13px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
-.userbox .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.userbox .name{font-weight:800;word-break:break-word;margin-top:3px}
-.online{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:13px;margin-top:7px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(46,229,157,.13)}
-.nav{display:grid;gap:6px}
-.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px;color:#dbe4ff;border:1px solid transparent}
-.nav a:hover{background:rgba(255,255,255,.05);text-decoration:none;border-color:var(--line)}
-.badge{min-width:24px;text-align:center;padding:1px 7px;border-radius:999px;background:var(--accent);color:white;font-size:12px;font-weight:800}
-.sidebar .spacer{flex:1}
-.logout{display:block;text-align:center;padding:11px;border-radius:12px;background:rgba(255,92,122,.12);border:1px solid rgba(255,92,122,.35);color:#ffb3c1;font-weight:800}
-main{min-width:0;padding:26px;max-width:1500px;width:100%;margin:0 auto}
-.hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;margin-bottom:20px}
-.hero h2{font-size:clamp(28px,4vw,44px);margin:0;line-height:1.05}
-.hero p{color:var(--muted);margin:8px 0 0;max-width:760px}
-.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:12px;font-weight:750;display:inline-flex;align-items:center;gap:7px;justify-content:center}
-.btn:hover{border-color:#3b4d78;background:#182647;text-decoration:none}
-.btn.primary{background:linear-gradient(135deg,var(--accent),#5147e5);border-color:transparent}
-.btn.green{background:rgba(46,229,157,.14);border-color:rgba(46,229,157,.4);color:#9ff5d2}
-.btn.red{background:rgba(255,92,122,.12);border-color:rgba(255,92,122,.38);color:#ffb3c1}
-.btn.amber{background:rgba(255,184,77,.12);border-color:rgba(255,184,77,.4);color:#ffd59a}
-.btn.small{padding:7px 10px;border-radius:10px;font-size:13px}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
-.stat{padding:17px;min-height:118px}
-.stat .top{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:750}
-.stat .value{font-size:25px;font-weight:900;margin-top:12px;word-break:break-word}
-.stat .sub{color:var(--muted);font-size:13px;margin-top:5px;word-break:break-word}
-.section{padding:20px;margin-bottom:18px;scroll-margin-top:18px}
-.section-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:16px}
-.section-head h3{margin:0;font-size:22px}
-.section-head p{margin:5px 0 0;color:var(--muted)}
-.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:18px;align-items:start}
-.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:13px}
-.toolbar .grow{flex:1;min-width:190px}
-.input,select.input,textarea.input{width:100%;background:#0a1224;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
-.input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(0,194,255,.14)}
-.breadcrumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);margin:4px 0 13px}
-.crumb{border:0;background:transparent;color:#b9c7ff;padding:4px 6px;border-radius:8px;font-weight:800}
-.crumb:hover{background:rgba(255,255,255,.06)}
-.dropzone{border:1.5px dashed #3b4d78;border-radius:16px;padding:18px;text-align:center;background:rgba(0,194,255,.035);margin-bottom:14px;transition:.15s}
-.dropzone.drag{border-color:var(--accent2);background:rgba(0,194,255,.1)}
-.dropzone strong{display:block;font-size:16px}
-.dropzone span{color:var(--muted);font-size:13px}
-.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:15px}
-table{width:100%;border-collapse:collapse;min-width:820px}
-th,td{padding:12px 13px;border-bottom:1px solid rgba(36,49,79,.75);text-align:left;vertical-align:middle}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:rgba(255,255,255,.025)}
-tr:last-child td{border-bottom:0}
-.file-name{display:flex;gap:10px;align-items:center;font-weight:800;word-break:break-word}
-.file-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:rgba(109,92,255,.15);font-size:18px}
-.file-meta{color:var(--muted);font-size:12px;font-weight:500;margin-top:2px}
-.actions{display:flex;flex-wrap:wrap;gap:6px}
-.empty{padding:34px 18px;text-align:center;color:var(--muted)}
-.empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:5px}
-.terminal-shell{background:#040814;border:1px solid #26365e;border-radius:16px;overflow:hidden}
-.term-tabs{display:flex;gap:6px;align-items:center;padding:9px;background:#0a1224;border-bottom:1px solid var(--line);overflow-x:auto}
-.term-tab{border:1px solid var(--line);background:#101a30;color:#cbd7ff;border-radius:10px;padding:7px 10px;white-space:nowrap;font-weight:750}
-.term-tab.active{background:var(--accent);color:white;border-color:transparent}
-.term-tab .close{margin-left:7px;opacity:.8}
-.term-output{height:360px;overflow:auto;padding:16px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;color:#d7ffe9}
-.term-form{display:flex;gap:9px;padding:12px;background:#0a1224;border-top:1px solid var(--line)}
-.prompt{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--green);align-self:center;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}
-.term-input{flex:1;min-width:0;background:#040814;border:1px solid var(--line);color:white;border-radius:11px;padding:11px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none}
-.term-input:focus{border-color:var(--green)}
-.process-list,.notice-list{display:grid;gap:10px}
-.process,.notice{border:1px solid var(--line);border-radius:14px;padding:13px;background:rgba(255,255,255,.025)}
-.process-head,.notice-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.process-title,.notice-title{font-weight:850;word-break:break-word}
-.muted{color:var(--muted)}
-.small-text{font-size:13px}
-.status-pill{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:850;background:rgba(46,229,157,.14);color:#9ff5d2;border:1px solid rgba(46,229,157,.35)}
-.status-pill.off{background:rgba(255,92,122,.12);color:#ffb3c1;border-color:rgba(255,92,122,.35)}
-.notice p{margin:7px 0 0;white-space:pre-wrap;word-break:break-word}
-.form-grid{display:grid;gap:10px}
-.form-grid label{font-size:13px;color:var(--muted);font-weight:750}
-.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.quick{padding:16px}
-.quick h4{margin:0 0 6px}
-.quick p{color:var(--muted);margin:0 0 13px;font-size:14px}
-iframe.page-frame{width:100%;height:340px;border:1px solid var(--line);border-radius:15px;background:#0b1020}
-.modal-backdrop{position:fixed;inset:0;background:rgba(2,5,12,.76);backdrop-filter:blur(5px);z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
-.modal-backdrop.open{display:flex}
-.modal{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
-.modal-head{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:17px 19px;border-bottom:1px solid var(--line)}
-.modal-head h3{margin:0;word-break:break-word}
-.modal-body{padding:17px 19px;overflow:auto}
-.modal-foot{display:flex;justify-content:flex-end;gap:9px;padding:14px 19px;border-top:1px solid var(--line);flex-wrap:wrap}
-.editor{width:100%;min-height:52vh;resize:vertical;background:#040814;color:#eafff3;border:1px solid var(--line);border-radius:14px;padding:15px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.55;outline:none}
-.log-view{min-height:320px;max-height:62vh;overflow:auto;background:#040814;border:1px solid var(--line);border-radius:14px;padding:15px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55}
-.toasts{position:fixed;right:18px;bottom:18px;z-index:90;display:grid;gap:9px;width:min(390px,calc(100vw - 36px))}
-.toast{padding:13px 15px;border-radius:14px;background:#16213c;border:1px solid var(--line);box-shadow:var(--shadow);word-break:break-word}
-.toast.success{border-color:rgba(46,229,157,.55)}
-.toast.error{border-color:rgba(255,92,122,.6)}
-.footer-note{color:var(--muted);font-size:13px;text-align:center;padding:8px 0 20px}
-.hidden{display:none!important}
-@media(max-width:1080px){
-  .layout{grid-template-columns:1fr}
-  .sidebar{position:static;height:auto;padding:15px}
-  .nav{display:flex;overflow-x:auto;padding-bottom:3px}
-  .nav a{white-space:nowrap}
-  .userbox{display:flex;justify-content:space-between;gap:12px;align-items:center}
-  .sidebar .spacer{display:none}
-  .logout{padding:9px 12px}
-  main{padding:18px}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .grid2{grid-template-columns:1fr}
-}
-@media(max-width:680px){
-  main{padding:14px}
-  .hero{align-items:flex-start;flex-direction:column}
-  .stats{grid-template-columns:1fr 1fr;gap:10px}
-  .stat{padding:14px;min-height:104px}
-  .stat .value{font-size:20px}
-  .section{padding:15px}
-  .quick-grid{grid-template-columns:1fr}
-  .term-output{height:320px}
-  .term-form{flex-wrap:wrap}
-  .prompt{max-width:100%;width:100%}
-  .term-input{flex-basis:calc(100% - 118px)}
-  table{min-width:760px}
-}
-@media(max-width:430px){.stats{grid-template-columns:1fr}.hero-actions .btn{flex:1}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
+    <title>Developer X | VPS Panel</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- xterm.js — আসল ডেস্কটপ টার্মিনাল -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+
+    <style>
+        body {
+            background-color: #07080c;
+            color: #e5e7eb;
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono, code, pre, #termHost .xterm {
+            font-family: 'Fira Code', monospace !important;
+        }
+
+        /* Sidebar */
+        .side-btn {
+            display: flex; align-items: center; gap: 10px;
+            width: 100%; padding: 10px 14px; border-radius: 10px;
+            font-size: 13px; font-weight: 600; color: #9ca3af;
+            transition: all .2s ease; cursor: pointer; text-align: left;
+            border: 1px solid transparent;
+        }
+        .side-btn:hover { background: rgba(255,255,255,.04); color: #e5e7eb; }
+        .side-btn.active {
+            background: linear-gradient(135deg, rgba(26,79,204,.18), rgba(168,85,247,.12));
+            color: #fff; border-color: rgba(26,79,204,.4);
+            box-shadow: 0 0 18px rgba(26,79,204,.15);
+        }
+        .side-btn.active i { color: #60a5fa; }
+
+        /* Panels */
+        .panel { background: #0e111a; border: 1px solid #1b2030; border-radius: 14px; }
+
+        /* File table */
+        .file-row { transition: background .15s ease; }
+        .file-row:hover { background: rgba(26,79,204,.08); }
+        .file-row.selected { background: rgba(34,211,238,.08); outline: 1px solid rgba(34,211,238,.35); }
+        .crumb { cursor: pointer; color: #60a5fa; }
+        .crumb:hover { text-decoration: underline; }
+
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 10px; font-weight: 700; letter-spacing: .5px;
+            padding: 2px 7px; border-radius: 5px; text-transform: uppercase;
+        }
+        .badge-py { background: rgba(59,130,246,.15); color: #60a5fa; border: 1px solid rgba(59,130,246,.35); }
+        .badge-js { background: rgba(250,204,21,.12); color: #facc15; border: 1px solid rgba(250,204,21,.3); }
+        .badge-run { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.35); }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+               padding: 7px 14px; border-radius: 9px; transition: all .2s ease; cursor: pointer; }
+        .btn-primary { background: linear-gradient(135deg,#1a4fcc,#3b82f6); color: #fff; box-shadow: 0 4px 14px rgba(26,79,204,.3); }
+        .btn-primary:hover { filter: brightness(1.15); }
+        .btn-green { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.35); }
+        .btn-green:hover { background: rgba(16,185,129,.25); }
+        .btn-red { background: rgba(239,68,68,.15); color: #f87171; border: 1px solid rgba(239,68,68,.35); }
+        .btn-red:hover { background: rgba(239,68,68,.25); }
+        .btn-gray { background: #161b22; color: #9ca3af; border: 1px solid #262c36; }
+        .btn-gray:hover { color: #e5e7eb; }
+
+        .icon-btn { padding: 6px 8px; border-radius: 7px; color: #9ca3af; transition: all .15s ease; cursor: pointer; font-size: 13px; }
+        .icon-btn:hover { color: #fff; background: rgba(255,255,255,.07); }
+        .icon-btn.red:hover { color: #f87171; background: rgba(239,68,68,.12); }
+        .icon-btn.green:hover { color: #34d399; background: rgba(16,185,129,.12); }
+        .icon-btn.blue:hover { color: #60a5fa; background: rgba(59,130,246,.12); }
+        .icon-btn.amber:hover { color: #facc15; background: rgba(250,204,21,.12); }
+
+        /* Terminal */
+        #termHost .term-instance { height: 420px; background: #04070d; border-radius: 0 0 14px 14px; padding: 10px 6px; }
+        #termHost .term-instance .xterm { height: 100%; }
+        #termHost .xterm .xterm-viewport { background: transparent !important; overflow-y: auto !important; scrollbar-width: thin; }
+        #termHost .xterm .xterm-viewport::-webkit-scrollbar { width: 8px; }
+        #termHost .xterm .xterm-viewport::-webkit-scrollbar-thumb { background: #1a4fcc66; border-radius: 4px; }
+        .term-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 7px; border-radius: 9px 9px 0 0; font-size: 11px; font-weight: 600; color: #9ca3af; cursor: pointer; transition: all .15s ease; white-space: nowrap; border: 1px solid transparent; border-bottom: none; }
+        .term-tab:hover { background: rgba(255,255,255,.05); color: #e5e7eb; }
+        .term-tab.active { background: #0e111a; color: #fff; border-color: #1b2030; box-shadow: inset 0 2px 0 #1a4fcc; }
+        .term-tab .term-tab-x { font-size: 9px; opacity: .5; padding: 2px 3px; border-radius: 4px; margin-left: 2px; }
+        .term-tab .term-tab-x:hover { opacity: 1; color: #f87171; background: rgba(239,68,68,.15); }
+
+        /* ═══════════ FULL PC DESKTOP ═══════════ */
+        #pcDesktop { position: relative; height: calc(100vh - 128px); min-height: 420px; border-radius: 14px; overflow: hidden; background:
+            radial-gradient(1100px 500px at 12% -12%, rgba(26,79,204,.42) 0%, transparent 60%),
+            radial-gradient(900px 500px at 88% 8%, rgba(34,211,238,.22) 0%, transparent 55%),
+            radial-gradient(1000px 600px at 45% 115%, rgba(168,85,247,.18) 0%, transparent 60%),
+            radial-gradient(600px 300px at 70% 60%, rgba(59,130,246,.10) 0%, transparent 60%),
+            linear-gradient(165deg, #0b1120 0%, #05080f 55%, #0a0f1e 100%);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%; }
+        .pc-icon { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 82px; padding: 12px 6px; cursor: pointer; border-radius: 12px; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+        .pc-icon:hover { background: rgba(255,255,255,.09); box-shadow: 0 0 22px rgba(26,79,204,.25); }
+        .pc-icon:hover .pc-ico { transform: translateY(-3px) scale(1.06); }
+        .pc-icon:active { transform: scale(.94); }
+        .pc-ico { width: 50px; height: 50px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 21px; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: transform .15s ease; }
+        .pc-icon span { font-size: 11px; font-weight: 600; color: #e2e8f0; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.6); }
+        #pcIcons { position: absolute; top: 18px; left: 16px; display: grid; grid-template-columns: repeat(auto-fill, 86px); gap: 10px; z-index: 10; }
+        #pcTaskbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(10,13,20,.92); backdrop-filter: blur(12px); border: 1px solid #1b2030; border-top: none; border-radius: 0 0 14px 14px; }
+        #pcStartBtn { background: linear-gradient(135deg, #1a4fcc, #22d3ee); border: none; color: #fff; width: 34px; height: 30px; border-radius: 8px; cursor: pointer; }
+        .pc-task-btn { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; color: #9ca3af; background: #161b22; border: 1px solid #262c36; cursor: pointer; }
+        .pc-task-btn.active { color: #fff; border-color: #1a4fcc; background: rgba(26,79,204,.22); }
+        #pcClock { font-size: 11px; color: #9ca3af; font-family: monospace; margin-left: auto; }
+        .pc-window { position: absolute; display: flex; flex-direction: column; min-width: 300px; min-height: 220px; background: #0e111a; border: 1px solid #2a3242; border-radius: 12px; box-shadow: 0 14px 44px rgba(0,0,0,.65); overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
+        .pc-window:active { border-color: #1a4fcc88; box-shadow: 0 14px 50px rgba(26,79,204,.25), 0 14px 44px rgba(0,0,0,.65); }
+        .pc-win-title { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: linear-gradient(90deg, #1a2540 0%, #161b22 60%); border-bottom: 1px solid #262c36; font-size: 11px; font-weight: 700; color: #e2e8f0; cursor: grab; user-select: none; }
+        .pc-win-title:active { cursor: grabbing; }
+        .pc-win-title button { background: none; border: none; color: #9ca3af; padding: 2px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        .pc-win-title button:hover { background: rgba(255,255,255,.09); color: #fff; }
+        .pc-win-resize { position: absolute; right: 3px; bottom: 3px; width: 15px; height: 15px; cursor: nwse-resize; z-index: 40; opacity: .55; border-right: 2px solid #8b93a7; border-bottom: 2px solid #8b93a7; border-bottom-right-radius: 5px; transition: opacity .12s ease, border-color .12s ease; }
+        .pc-win-resize:hover { opacity: 1; border-color: #fff; }
+        .pc-win-frame { flex: 1; border: none; width: 100%; background: #04070d; }
+        /* VPC tabs (Chrome-like) */
+        .vpc-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px 10px 0 0; font-size: 10px; font-weight: 600; color: #9ca3af; background: rgba(255,255,255,.03); border: 1px solid transparent; border-bottom: none; cursor: pointer; white-space: nowrap; max-width: 150px; transition: background .12s ease, color .12s ease; }
+        .vpc-tab:hover { background: rgba(255,255,255,.08); color: #e2e8f0; }
+        .vpc-tab.active { background: #161b22; color: #fff; border-color: #262c36; box-shadow: inset 0 2px 0 #1a4fcc; }
+        .vpc-tab span { overflow: hidden; text-overflow: ellipsis; }
+        .vpc-tab .vpc-tab-x { font-size: 8px; opacity: .5; padding: 2px 3px; border-radius: 4px; }
+        .vpc-tab .vpc-tab-x:hover { opacity: 1; color: #f87171; background: rgba(239,68,68,.15); }
+        .vpc-tab.add { border-radius: 8px; padding: 5px 9px; }
+
+        /* CLEAN MODE — iframe window-এর জন্য (শুধু app content, sidebar/header/nav ছাড়া) */
+        .clean-mode header, .clean-mode aside, .clean-mode #mobileNav { display: none !important; }
+        .clean-mode main { padding: 0 !important; }
+        .clean-mode #viewVpc .panel { border-radius: 0; }
+        .clean-mode #viewConsole .panel { border-radius: 0; }
+
+        /* PC MODE — পুরো site-টা virtual PC (sidebar/mobile nav লুকানো) */
+        .pc-mode aside { display: none !important; }
+        .pc-mode main { padding: 0 !important; }
+        .pc-mode #mobileNav { display: none !important; }
+        .pc-mode #pcDesktop { height: calc(100vh - 110px); border-radius: 0; }
+        .pc-mode #pcTaskbar { border-radius: 0; }
+        .pc-mode #viewPc { min-height: 100%; }
+        .pc-start-menu { position: fixed; left: 12px; bottom: 56px; z-index: 80; background: rgba(14,17,26,.96); border: 1px solid #2a3242; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 200px; box-shadow: 0 16px 50px rgba(0,0,0,.7); backdrop-filter: blur(12px); }
+        .pc-start-menu button { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; border: none; background: none; color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; }
+        .pc-start-menu button:hover { background: rgba(26,79,204,.25); }
+        .pc-start-menu .pc-start-sep { height: 1px; background: #262c36; margin: 4px 6px; }
+        @media (max-width: 767px) {
+            .pc-window { position: fixed; inset: 0; width: 100% !important; height: 100% !important; z-index: 60 !important; border-radius: 0; border: none; }
+            .pc-win-resize { display: none; }
+            #pcDesktop { height: calc(100vh - 210px); }
+            .pc-mode #pcDesktop { height: calc(100vh - 56px - 48px); }
+            .pc-start-menu { bottom: 48px; left: 8px; }
+        }
+
+        /* Status cards */
+        .stat-card { background: #0e111a; border: 1px solid #1b2030; border-left: 4px solid #3b82f6; border-radius: 12px; padding: 14px 16px; }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0e15; }
+        ::-webkit-scrollbar-thumb { background: #262c36; border-radius: 8px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b4252; }
+
+        .swal2-popup { background: #12141c !important; color: #fff !important; border: 1px solid #1c212a !important; font-size: 13px !important; }
+        .swal2-input { background: #0c0e14 !important; color: #fff !important; border: 1px solid #262c36 !important; }
+        .swal2-title { color: #fff !important; }
+        .swal2-confirm { background: #1a4fcc !important; }
+
+        /* Editor overlay (Prism) */
+        .editor-container { position: relative; width: 100%; height: calc(100vh - 150px); background: #040508; overflow: hidden; }
+        #highlight-layer, #editor {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 16px !important; margin: 0 !important; box-sizing: border-box;
+            white-space: pre !important; word-wrap: normal !important; overflow: auto !important;
+            border: none; outline: none; font-family: 'Fira Code', monospace !important;
+            font-size: 12.5px !important; line-height: 1.65 !important;
+        }
+        #editor { z-index: 5; background: transparent !important; color: transparent !important; caret-color: #fff !important; resize: none; -webkit-text-fill-color: transparent; }
+        #highlight-layer { z-index: 1; pointer-events: none; background: #040508; color: #cbd5e1; scrollbar-width: none; }
+        #highlight-layer::-webkit-scrollbar { display: none; }
+        .ai-text-content pre { background: #040508; padding: 12px; border-radius: 8px; border: 1px solid #1b2030; overflow-x: auto; }
+        .ai-text-content code { font-family: 'Fira Code', monospace !important; font-size: 12px !important; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .token.keyword { color: #fb923c !important; }
+        .token.operator { color: #22d3ee !important; }
+        .token.function { color: #facc15 !important; }
+        .token.string { color: #4ade80 !important; }
+        .token.comment { color: #64748b !important; }
+        .token.number { color: #22d3ee !important; }
+        .token.tag, .token.builtin { color: #f472b6 !important; }
+        .token.class-name { color: #fb923c !important; }
+
+        /* ═══════════ REAL CHROME-LIKE BROWSER SKIN (VPC/LIVE) ═══════════ */
+        #viewVpc .chrome-shell, #viewLive .chrome-shell {
+            display: flex; flex-direction: column; overflow: hidden;
+            background: #e9eaee; border-radius: 14px;
+            border: 1px solid #39414e; box-shadow: 0 10px 34px rgba(0,0,0,.45);
+            height: calc(100vh - 132px); min-height: 430px;
+        }
+        /* tab strip */
+        .chrome-tabsbar { display: flex; align-items: stretch; background: #dde0e4; padding: 5px 6px 0 8px; gap: 0; user-select: none; }
+        .chrome-tabs { display: flex; align-items: flex-end; gap: 0; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
+        .chrome-tabs::-webkit-scrollbar { display: none; }
+        .chrome-tabs .vpc-tab {
+            position: relative; display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; font-size: 11.5px; font-weight: 500; color: #4d5156;
+            background: #d3d6db; border: none; border-radius: 8px 8px 0 0; cursor: pointer;
+            white-space: nowrap; max-width: 170px; min-width: 64px; height: 30px;
+            margin-right: -6px; transition: background .12s ease, color .12s ease; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+        }
+        .chrome-tabs .vpc-tab:hover { background: #c9cdd3; color: #202124; z-index: 2; }
+        .chrome-tabs .vpc-tab.active { background: #fff; color: #202124; z-index: 3; font-weight: 500; }
+        .chrome-tabs .vpc-tab span { overflow: hidden; text-overflow: ellipsis; }
+        .chrome-tabs .vpc-tab::before {
+            content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+            background: linear-gradient(135deg, #4285f4 25%, #ea4335 25% 50%, #fbbc04 50% 75%, #34a853 75%);
+            background-size: 200% 200%; flex-shrink: 0;
+        }
+        .chrome-tabs .vpc-tab-x { font-size: 10px; opacity: 0; padding: 3px; border-radius: 50%; margin-left: 2px; color: #5f6368; flex-shrink: 0; }
+        .chrome-tabs .vpc-tab:hover .vpc-tab-x, .chrome-tabs .vpc-tab.active .vpc-tab-x { opacity: .8; }
+        .chrome-tabs .vpc-tab-x:hover { opacity: 1; background: rgba(0,0,0,.12); color: #202124; }
+        .chrome-tabs .vpc-tab.add { border-radius: 50%; width: 28px; height: 28px; min-width: 28px; padding: 0; align-self: center; clip-path: none; background: transparent; color: #5f6368; font-size: 13px; margin: 0 0 2px 6px; }
+        .chrome-tabs .vpc-tab.add:hover { background: rgba(0,0,0,.1); color: #202124; }
+        /* toolbar */
+        .chrome-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 10px 8px; background: #fff; }
+        .chrome-toolbar .ct-btn {
+            width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 50%; border: none; background: transparent; color: #5f6368;
+            font-size: 14px; cursor: pointer; transition: background .12s ease, color .12s ease;
+        }
+        .chrome-toolbar .ct-btn:hover { background: rgba(0,0,0,.08); color: #202124; }
+        .chrome-toolbar .ct-btn:disabled, .chrome-toolbar .ct-btn.disabled { opacity: .35; cursor: default; }
+        .ct-omnibox {
+            display: flex; align-items: center; gap: 7px; flex: 1; min-width: 90px; margin: 0 6px;
+            background: #f1f3f4; border: 1px solid transparent; border-radius: 22px; padding: 6px 12px;
+            transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+        }
+        .ct-omnibox:focus-within { background: #fff; box-shadow: 0 1px 6px rgba(32,33,36,.22); border-color: transparent; }
+        .ct-omnibox input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; font-size: 13px; color: #202124; font-family: 'Inter', sans-serif; }
+        .ct-omnibox input::placeholder { color: #80868b; }
+        .ct-omnibox .ct-go {
+            border: none; background: transparent; color: #4285f4; font-size: 13px; cursor: pointer; padding: 2px 4px; border-radius: 50%;
+        }
+        .ct-omnibox .ct-go:hover { background: rgba(66,133,244,.12); }
+        #vpcLock { font-size: 11px !important; width: 14px; text-align: center; }
+        .ct-avatar {
+            width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #4285f4, #34a853);
+            color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0; text-transform: uppercase;
+        }
+        .ct-menu { width: 30px; height: 30px; border-radius: 50%; border: none; background: transparent; color: #5f6368; cursor: pointer; font-size: 15px; }
+        .ct-menu:hover { background: rgba(0,0,0,.08); }
+        /* page area (screenshot + zoom) */
+        .chrome-page {
+            position: relative; flex: 1; overflow: auto; background: #fff; display: flex;
+            justify-content: safe center; align-items: flex-start; min-height: 0; scrollbar-width: thin;
+        }
+        .chrome-page img { display: block; margin: 0 auto; box-shadow: 0 0 0 1px rgba(0,0,0,.08); background: #fff; max-width: 100%; height: auto; }
+        .chrome-zoom {
+            position: sticky; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; height: 0;
+        }
+        .chrome-zoom > div {
+            pointer-events: auto; display: flex; align-items: center; gap: 2px; background: rgba(32,33,36,.92); color: #fff;
+            border-radius: 16px; padding: 3px 6px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35);
+        }
+        .chrome-zoom button {
+            border: none; background: transparent; color: #e8eaed; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 12px;
+        }
+        .chrome-zoom button:hover { background: rgba(255,255,255,.18); }
+        .chrome-zoom span { min-width: 38px; text-align: center; font-size: 11px; color: #e8eaed; }
+        /* anon + type bottom bars (keep original ids/classes working) */
+        #viewVpc .chrome-statusbar {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px;
+            background: #1f2430; border-top: 1px solid #000;
+        }
+        #viewVpc .chrome-statusbar .badge-pill {
+            display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px;
+            background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); font-size: 10.5px; color: #c3c9d5;
+        }
+        #viewVpc .chrome-typebar {
+            display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+            background: #161b26; border-top: 1px solid #262c36;
+        }
+        /* live view (terminal) — same chrome look */
+        #viewLive .chrome-shell { height: 100%; border-radius: 0; border: none; box-shadow: none; }
+        #liveView .chrome-live-top { background: #fff; border-bottom: 1px solid #dadce0; }
+        /* clean (iframe) & desktop mode */
+        .clean-mode #viewVpc .chrome-shell, .clean-mode #viewLive .chrome-shell { border-radius: 0; border: none; height: 100%; box-shadow: none; min-height: 0; }
+        .clean-mode main { height: 100vh; overflow: hidden; }
+        .clean-mode #viewVpc { height: 100%; }
+        .pc-mode #viewVpc .chrome-shell { height: calc(100vh - 112px); }
+        /* chrome window controls (embedded in desktop browser window) */
+        .chrome-winbtns { display: none; align-items: center; margin-left: auto; }
+        .clean-mode .chrome-winbtns { display: inline-flex; }
+        .chrome-winbtns button { width: 40px; height: 30px; border: none; background: transparent; color: #5f6368; font-size: 12px; cursor: pointer; }
+        .chrome-winbtns button:hover { background: rgba(0,0,0,.1); }
+        .chrome-winbtns .cwb-close:hover { background: #e81123; color: #fff; }
+        @media (max-width: 767px) {
+            #viewVpc .chrome-shell { height: calc(100vh - 190px); min-height: 380px; }
+            .chrome-toolbar { padding: 5px 6px 6px; }
+            .chrome-tabs .vpc-tab { padding: 5px 10px; max-width: 130px; }
+        }
+        @media (max-width: 640px) {
+            .chrome-toolbar .ct-avatar { display: none; }
+            .chrome-toolbar { gap: 2px; }
+            .chrome-toolbar .ct-btn { width: 30px; }
+        }
+    </style>
 </head>
-<body>
-<div class="layout">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="logo">DX</div>
-      <div><h1>DeveloperX VPS</h1><small>Python · Node · Bot Hosting</small></div>
-    </div>
-    <div class="userbox">
-      <div>
-        <div class="label">Logged in user</div>
-        <div class="name">{{ user }}</div>
-        <div class="online"><span class="dot"></span> Panel online</div>
-      </div>
-      <a class="btn small" href="/sendnotification">Admin</a>
-    </div>
-    <nav class="nav" aria-label="Dashboard navigation">
-      <a href="#dashboard">Dashboard <span>⌂</span></a>
-      <a href="#files">Files <span>▦</span></a>
-      <a href="#terminal">Terminal <span>&gt;_</span></a>
-      <a href="#processes">Processes <span class="badge" id="processBadge">0</span></a>
-      <a href="#notifications">Notifications <span class="badge" id="noticeBadge">0</span></a>
-      <a href="#tools">Tools <span>⚙</span></a>
-      <a href="#activity">Activity <span>◷</span></a>
-      <a href="#requirements">Requirements <span>▤</span></a>
-      <a href="/sendnotification">Admin / Broadcast <span>✉</span></a>
-      <a href="/live" target="_blank" rel="noopener">Live View <span>◉</span></a>
-    </nav>
-    <div class="spacer"></div>
-    <a class="logout" href="/logout">Logout</a>
-  </aside>
+<body class="min-h-screen">
 
-  <main>
-    <section class="hero" id="dashboard">
-      <div>
-        <h2>আসসালামু আলাইকুম, {{ user }}</h2>
-        <p>তোমার DeveloperX VPS panel — file upload, code edit, Python/Node bot run, terminal, process আর logs সব এক জায়গা থেকে manage করো।</p>
-      </div>
-      <div class="hero-actions">
-        <button class="btn" id="refreshAllBtn" type="button">↻ Refresh all</button>
-        <a class="btn primary" href="#files">＋ Upload / Create</a>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="Server statistics">
-      <article class="card stat"><div class="top"><span>CPU Load</span><span>◉</span></div><div class="value" id="statCpu">—</div><div class="sub">Live server load</div></article>
-      <article class="card stat"><div class="top"><span>Storage / Memory</span><span>▦</span></div><div class="value" id="statRam">—</div><div class="sub">Backend reported usage / limit</div></article>
-      <article class="card stat"><div class="top"><span>Disk Usage</span><span>⬢</span></div><div class="value" id="statDisk">—</div><div class="sub" id="statExpiry">Expiry: —</div></article>
-      <article class="card stat"><div class="top"><span>Main Process Uptime</span><span>◷</span></div><div class="value" id="statUptime">—</div><div class="sub" id="statTime">Server time: —</div></article>
-      <article class="card stat"><div class="top"><span>Network In</span><span>↓</span></div><div class="value" id="statNetIn">—</div><div class="sub">Since last stats check</div></article>
-      <article class="card stat"><div class="top"><span>Network Out</span><span>↑</span></div><div class="value" id="statNetOut">—</div><div class="sub">Since last stats check</div></article>
-      <article class="card stat"><div class="top"><span>Running Processes</span><span>▶</span></div><div class="value" id="statProcesses">0</div><div class="sub">Python / Node scripts</div></article>
-      <article class="card stat"><div class="top"><span>Current Folder</span><span>⌂</span></div><div class="value" id="statPath">/</div><div class="sub" id="statFiles">0 items</div></article>
-    </section>
-
-    <section class="card section" id="files">
-      <div class="section-head">
-        <div><h3>File Manager</h3><p>ফাইল upload, edit, run, download, zip/unzip আর folder manage করো।</p></div>
-        <button class="btn" id="refreshFilesBtn" type="button">↻ Refresh</button>
-      </div>
-
-      <div class="dropzone" id="dropzone">
-        <strong>Drag &amp; drop files here</strong>
-        <span>একসাথে multiple file select করা যাবে; backend-এ একটা একটা করে upload হবে।</span>
-        <div style="margin-top:12px"><label class="btn primary" for="uploadInput">Choose files</label></div>
-        <input class="hidden" id="uploadInput" type="file" multiple>
-        <div class="small-text muted" id="uploadStatus" style="margin-top:9px"></div>
-      </div>
-
-      <div class="toolbar">
-        <input class="input grow" id="newItemName" placeholder="New file/folder name — e.g. main.py or bots" autocomplete="off">
-        <button class="btn green" id="createFileBtn" type="button">＋ File</button>
-        <button class="btn" id="createFolderBtn" type="button">＋ Folder</button>
-        <input class="input grow" id="fileSearch" placeholder="Search current folder…" autocomplete="off">
-      </div>
-
-      <div class="breadcrumbs" id="breadcrumbs" aria-label="Current path"></div>
-
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Size</th><th>Modified</th><th>Actions</th></tr></thead>
-          <tbody id="fileRows"></tbody>
-        </table>
-        <div class="empty hidden" id="fileEmpty"><strong>No files yet</strong>Upload or create a file above. এখানে তোমার bot/script ফাইলগুলো দেখা যাবে।</div>
-      </div>
-      <p class="muted small-text">Note: Render free filesystem ephemeral — restart/redeploy হলে uploaded files মুছে যেতে পারে। Important file-এর backup রাখো।</p>
-    </section>
-
-    <div class="grid2">
-      <section class="card section" id="terminal">
-        <div class="section-head">
-          <div><h3>Terminal</h3><p>Command চালাও: <code>python main.py</code>, <code>pip install requests</code>, <code>npm install axios</code>, <code>help</code></p></div>
-          <button class="btn small" id="newTerminalBtn" type="button">＋ New tab</button>
+    <!-- ═══════════ HEADER ═══════════ -->
+    <header class="h-14 bg-[#0e111a] border-b border-[#1b2030] flex items-center px-4 justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-[#1a4fcc] to-[#22d3ee] flex items-center justify-center shadow-lg">
+                <i class="fas fa-code text-white text-sm"></i>
+            </div>
+            <div>
+                <h1 class="text-sm font-extrabold tracking-tight text-white leading-none">Developer <span class="text-blue-400">X</span></h1>
+                <p class="text-[9px] text-gray-500 uppercase tracking-[2px] mt-0.5">VPS Panel</p>
+            </div>
         </div>
-        <div class="terminal-shell">
-          <div class="term-tabs" id="termTabs"></div>
-          <div class="term-output" id="termOutput" aria-live="polite">DeveloperX terminal ready. Type “help” and press Enter.</div>
-          <form class="term-form" id="termForm">
-            <span class="prompt" id="termPrompt">~/ $</span>
-            <input class="term-input" id="termInput" placeholder="Enter command…" autocomplete="off" autocapitalize="off" spellcheck="false">
-            <button class="btn primary" type="submit">Run</button>
-            <button class="btn red" id="termCancelBtn" type="button" title="Cancel running command">Ctrl+C</button>
-          </form>
+        <div class="flex items-center gap-4">
+            <div class="hidden sm:flex items-center gap-2 bg-[#161b22] border border-[#262c36] rounded-lg px-3 py-1.5">
+                <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                <span class="text-[11px] font-semibold text-gray-300">{{ user }}</span>
+            </div>
+            <div class="relative cursor-pointer" onclick="showNotifications()">
+                <i class="fas fa-bell text-gray-400 hover:text-yellow-400 transition-colors"></i>
+                <span id="notif-count" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full animate-pulse">0</span>
+            </div>
+            <a href="/logout" title="Logout" class="text-gray-400 hover:text-red-400 transition-colors">
+                <i class="fas fa-sign-out-alt"></i>
+            </a>
         </div>
-        <div class="toolbar" style="margin-top:12px;margin-bottom:0">
-          <button class="btn small" data-quick-command="help" type="button">help</button>
-          <button class="btn small" data-quick-command="ls -la" type="button">ls -la</button>
-          <button class="btn small" data-quick-command="python --version" type="button">Python version</button>
-          <button class="btn small" data-quick-command="node --version" type="button">Node version</button>
-          <button class="btn small" data-quick-command="clear" type="button">Clear</button>
-        </div>
-      </section>
+    </header>
 
-      <section class="card section" id="processes">
-        <div class="section-head">
-          <div><h3>Running Processes</h3><p>চলমান bot/script, PID আর uptime।</p></div>
-          <button class="btn small" id="refreshProcessesBtn" type="button">↻</button>
-        </div>
-        <div class="process-list" id="processList"></div>
-        <div class="empty hidden" id="processEmpty"><strong>No process running</strong>File Manager থেকে .py বা .js file Run করো।</div>
-      </section>
-    </div>
+    <div class="flex min-h-[calc(100vh-56px)]">
 
-    <div class="grid2">
-      <section class="card section" id="notifications">
-        <div class="section-head">
-          <div><h3>Notifications</h3><p>Admin broadcast message এখানে দেখা যাবে।</p></div>
-          <a class="btn small" href="/sendnotification">Admin page</a>
-        </div>
-        <div class="notice-list" id="noticeList"></div>
-        <div class="empty hidden" id="noticeEmpty"><strong>No notification yet</strong>নতুন broadcast এলে এখানে আসবে।</div>
-      </section>
+        <!-- ═══════════ SIDEBAR ═══════════ -->
+        <aside class="w-52 shrink-0 bg-[#0a0d14] border-r border-[#1b2030] p-3 hidden md:block sticky top-14 self-start h-[calc(100vh-56px)] overflow-y-auto no-scrollbar">
+            <p class="text-[9px] uppercase tracking-[2px] text-gray-600 font-bold px-2 mb-2 mt-1">Manage</p>
+            <button class="side-btn" id="t-pc" onclick="showTab('pc')"><i class="fas fa-desktop w-4"></i> Desktop</button>
+            <button class="side-btn active" id="t-console" onclick="showTab('console')"><i class="fas fa-terminal w-4"></i> Terminal</button>
+            <button class="side-btn" id="t-files" onclick="showTab('files')"><i class="fas fa-folder-open w-4"></i> File Manager</button>
+            <button class="side-btn" id="t-processes" onclick="showTab('processes')"><i class="fas fa-microchip w-4"></i> Processes</button>
 
-      <section class="card section" id="tools">
-        <div class="section-head">
-          <div><h3>Quick Tools</h3><p>Package install, GitHub deploy আর profile update।</p></div>
+            <p class="text-[9px] uppercase tracking-[2px] text-gray-600 font-bold px-2 mb-2 mt-5">Tools</p>
+            <button class="side-btn" id="t-agent" onclick="showTab('agent')"><i class="fas fa-robot w-4"></i> AI Agent</button>
+            <button class="side-btn" id="t-github" onclick="showTab('github')"><i class="fab fa-github w-4"></i> GitHub</button>
+            <button class="side-btn" id="t-activity" onclick="showTab('activity')"><i class="fas fa-history w-4"></i> Activity</button>
+            <button class="side-btn" id="t-vpc" onclick="showTab('vpc')"><i class="fas fa-desktop w-4"></i> Virtual PC</button>
+
+            <p class="text-[9px] uppercase tracking-[2px] text-gray-600 font-bold px-2 mb-2 mt-5">System</p>
+            <button class="side-btn" id="t-requirements" onclick="showTab('requirements')"><i class="fas fa-cubes w-4"></i> Requirements</button>
+            <button class="side-btn" id="t-profile" onclick="showTab('profile')"><i class="fas fa-user-cog w-4"></i> Settings</button>
+
+            <div class="mt-6 mx-2 p-3 rounded-xl bg-[#0e111a] border border-[#1b2030]">
+                <div class="flex justify-between text-[10px] mb-1.5">
+                    <span class="text-gray-500">CPU</span><span class="text-blue-400 font-bold" id="sb-cpu">—</span>
+                </div>
+                <div class="h-1 bg-[#1b2030] rounded-full overflow-hidden"><div id="sb-cpu-bar" class="h-full bg-blue-500 transition-all" style="width:0%"></div></div>
+                <div class="flex justify-between text-[10px] mt-2 mb-1.5">
+                    <span class="text-gray-500">RAM</span><span class="text-cyan-400 font-bold" id="sb-ram">—</span>
+                </div>
+                <div class="h-1 bg-[#1b2030] rounded-full overflow-hidden"><div id="sb-ram-bar" class="h-full bg-cyan-500 transition-all" style="width:0%"></div></div>
+            </div>
+        </aside>
+
+        <!-- Mobile nav -->
+        <div id="mobileNav" class="fixed bottom-0 inset-x-0 z-40 bg-[#0a0d14] border-t border-[#1b2030] flex justify-around py-2 md:hidden">
+            <button onclick="showTab('pc')" class="text-gray-400 text-lg p-2"><i class="fas fa-desktop"></i></button>
+            <button onclick="showTab('console')" class="text-gray-400 text-lg p-2"><i class="fas fa-terminal"></i></button>
+            <button onclick="showTab('files')" class="text-gray-400 text-lg p-2"><i class="fas fa-folder-open"></i></button>
+            <button onclick="showTab('processes')" class="text-gray-400 text-lg p-2"><i class="fas fa-microchip"></i></button>
+            <button onclick="showTab('agent')" class="text-gray-400 text-lg p-2"><i class="fas fa-robot"></i></button>
+            <button onclick="showTab('vpc')" class="text-gray-400 text-lg p-2"><i class="fas fa-desktop"></i></button>
+            <button onclick="showTab('profile')" class="text-gray-400 text-lg p-2"><i class="fas fa-user-cog"></i></button>
         </div>
 
-        <form class="form-grid" id="packageForm" style="margin-bottom:18px">
-          <label for="packageName">Package install — pip / npm</label>
-          <div class="toolbar" style="margin:0">
-            <select class="input" id="packageManager" style="width:105px;flex:0 0 105px"><option value="pip">pip</option><option value="npm">npm</option></select>
-            <input class="input grow" id="packageName" placeholder="requests / axios" autocomplete="off">
-            <button class="btn primary" type="submit">Install</button>
-          </div>
-          <span class="muted small-text">Install terminal-এ চলবে; output Terminal section-এ দেখো।</span>
-        </form>
+        <!-- ═══════════ MAIN ═══════════ -->
+        <main class="flex-1 p-4 md:p-6 pb-20 md:pb-6">
 
-        <form class="form-grid" id="githubForm" style="margin-bottom:18px">
-          <label for="githubRepo">GitHub repo deploy / clone</label>
-          <input class="input" id="githubRepo" placeholder="https://github.com/user/repo.git" autocomplete="off">
-          <input class="input" id="githubToken" type="password" placeholder="Private repo token (optional; saved হবে না)" autocomplete="off">
-          <button class="btn amber" type="submit">Deploy from GitHub</button>
-          <span class="muted small-text">সতর্কতা: একই নামের existing file/folder overwrite হতে পারে।</span>
-        </form>
+            <!-- ─────── VIEW: FULL PC DESKTOP ─────── -->
+            <div id="viewPc" class="hidden">
+                <div id="pcDesktop">
+                    <div id="pcIcons">
+                        <div class="pc-icon" onclick="openApp('vpc')"><div class="pc-ico bg-gradient-to-br from-[#f6f8fa] to-[#e8eaed]"><i class="fab fa-chrome" style="color:#4285F4;font-size:26px;"></i></div><span>Browser</span></div>
+                        <div class="pc-icon" onclick="openApp('console')"><div class="pc-ico bg-gradient-to-br from-[#0ea5e9] to-[#6366f1]"><i class="fas fa-terminal"></i></div><span>Terminal</span></div>
+                        <div class="pc-icon" onclick="openApp('files')"><div class="pc-ico bg-gradient-to-br from-[#f59e0b] to-[#ef4444]"><i class="fas fa-folder-open"></i></div><span>Files</span></div>
+                        <div class="pc-icon" onclick="openApp('processes')"><div class="pc-ico bg-gradient-to-br from-[#10b981] to-[#059669]"><i class="fas fa-microchip"></i></div><span>Processes</span></div>
+                        <div class="pc-icon" onclick="openApp('agent')"><div class="pc-ico bg-gradient-to-br from-[#a855f7] to-[#d946ef]"><i class="fas fa-robot"></i></div><span>Agent</span></div>
+                        <div class="pc-icon" onclick="openApp('profile')"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-user-cog"></i></div><span>Settings</span></div>
+                    </div>
+                    <div id="pcWindows"></div>
+                </div>
+                <div id="pcTaskbar">
+                    <button id="pcStartBtn" onclick="pcStartMenu()" title="Start Menu"><i class="fas fa-th-large"></i></button>
+                    <div id="pcTaskApps"></div>
+                    <div id="pcClock"></div>
+                </div>
+            </div>
 
-        <form class="form-grid" id="profileForm">
-          <label>Profile update — database user only</label>
-          <input class="input" id="profileUsername" placeholder="New username (optional)" autocomplete="username">
-          <input class="input" id="profilePassword" type="password" placeholder="New password (optional)" autocomplete="new-password">
-          <button class="btn" type="submit">Update profile</button>
-          <span class="muted small-text">Env-based admin login-এর password Render Environment থেকে change করতে হবে; এই form database user-এর জন্য।</span>
-        </form>
-      </section>
+            <!-- ─────── VIEW: VIRTUAL PC (browser-in-browser) ─────── -->
+            <div id="viewVpc" class="hidden">
+                <div class="chrome-shell">
+                    <div class="chrome-tabsbar">
+                        <div id="vpcTabs" class="chrome-tabs"></div>
+                        <div class="chrome-winbtns">
+                            <button onclick="if(window.parent!==window){try{window.parent.minWin('vpc')}catch(e){}}" title="Minimize"><i class="fas fa-minus"></i></button>
+                            <button onclick="if(window.parent!==window){try{window.parent.maxWin('vpc')}catch(e){}}" title="Maximize"><i class="fas fa-square"></i></button>
+                            <button class="cwb-close" onclick="if(window.parent!==window){try{window.parent.closeWin('vpc')}catch(e){}}" title="Close"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <div class="chrome-toolbar">
+                        <button class="ct-btn" onclick="vpcNav('back')" title="Back"><i class="fas fa-arrow-left"></i></button>
+                        <button class="ct-btn" onclick="vpcNav('forward')" title="Forward"><i class="fas fa-arrow-right"></i></button>
+                        <button class="ct-btn" onclick="vpcNav('reload')" title="Reload"><i class="fas fa-redo-alt"></i></button>
+                        <div class="ct-omnibox">
+                            <i id="vpcLock" class="fas fa-globe" style="color:#5f6368"></i>
+                            <input id="vpcUrl" placeholder="ঠিকানা লিখে Enter চাপো — e.g. youtube.com" onkeydown="if(event.key==='Enter')vpcGo()" />
+                            <button class="ct-go" onclick="vpcGo()" title="Go"><i class="fas fa-arrow-right"></i></button>
+                        </div>
+                        <button class="ct-btn" onclick="vpcRotate()" title="🔄 New Identity (rotate)"><i class="fas fa-dice"></i></button>
+                        <button class="ct-btn" onclick="vpcShowProxy()" title="Proxy pool"><i class="fas fa-network-wired"></i></button>
+                        <div class="ct-avatar" title="{{ user }}">{{ user[0] }}</div>
+                        <button class="ct-btn" style="color:#d93025" onclick="vpcClose()" title="Close browser"><i class="fas fa-power-off"></i></button>
+                    </div>
+                    <div class="chrome-page" id="vpcScreenBox">
+                        <img id="vpcImg" src="" alt="Virtual PC Screen" class="select-none" style="cursor:default; touch-action:none; width:100%;" onclick="vpcClick(event)" onwheel="vpcWheel(event)">
+                        <div class="chrome-zoom"><div>
+                            <button onclick="vpcZoomStep(-25)" title="Zoom out"><i class="fas fa-minus"></i></button>
+                            <span id="vpcZoomLbl">Fit</span>
+                            <button onclick="vpcZoomStep(25)" title="Zoom in"><i class="fas fa-plus"></i></button>
+                            <button onclick="vpcZoomFitMode()" title="Fit to window"><i class="fas fa-expand"></i></button>
+                        </div></div>
+                        <div id="vpcHint" class="absolute bottom-3 left-3 text-[10px] text-gray-200 bg-black/60 px-2 py-1 rounded-md" style="pointer-events:none">Wheel = scroll · Tap = click · নিচে টাইপ করো</div>
+                    </div>
+                    <div id="vpcAnon" class="chrome-statusbar hidden items-center">
+                        <span class="badge-pill shrink-0"><i class="fas fa-shield-halved text-[9px]" style="color:#fbbf24"></i><span id="anonIp" style="color:#fcd34d">IP: —</span></span>
+                        <span id="anonUa" class="badge-pill shrink-0" style="font-weight:400">UA: —</span>
+                        <span id="anonFp" class="badge-pill shrink-0" style="font-weight:400">FP#0</span>
+                        <span id="vpcNoProxy" class="hidden badge-pill shrink-0" style="color:#fcd34d">Proxy নেই — আসল IP</span>
+                        <button class="icon-btn md:hidden shrink-0" title="New Identity" onclick="vpcRotate()"><i class="fas fa-dice"></i></button>
+                        <button class="icon-btn md:hidden shrink-0" title="Proxy pool" onclick="vpcShowProxy()"><i class="fas fa-network-wired"></i></button>
+                        <select id="vpcRotSel" class="shrink-0 bg-[#0e111a] border border-[#2a3242] rounded-lg px-1 py-0.5 text-[10.5px] text-gray-300 outline-none" onchange="vpcSetRotate(this.value)">
+                            <option value="0">Auto: Off</option>
+                            <option value="15">15 সেকেন্ড</option>
+                            <option value="30" selected>30 সেকেন্ড</option>
+                            <option value="60">60 সেকেন্ড</option>
+                        </select>
+                        <span id="vpcRotTimer" class="badge-pill shrink-0" style="font-weight:400"></span>
+                    </div>
+                    <div class="chrome-typebar">
+                        <i class="fas fa-keyboard" style="color:#8b93a7"></i>
+                        <input id="vpcType" class="flex-1 min-w-[80px] bg-[#0e111a] border border-[#2a3242] rounded-lg px-3 py-1.5 text-[12px] text-gray-200 outline-none focus:border-[#4285f4]" placeholder="এখানে type করো — সাথে সাথে পেজে যাবে · Enter = ↵ · ← = Backspace" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="vpcTypeLive(event)" onkeydown="vpcTypeKey(event)" />
+                        <button class="icon-btn" onclick="vpcSendType()" title="Press Enter">↵</button>
+                    </div>
+                </div>
+                <div id="vpcProxyBox" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
+                    <div class="w-full max-w-md bg-[#0d1117] border border-[#262c36] rounded-xl p-4">
+                        <div class="text-xs font-bold text-gray-200 mb-1"><i class="fas fa-network-wired text-[10px] text-gray-400"></i> Proxy Pool</div>
+                        <div class="text-[10px] text-gray-500 mb-2">প্রতি লাইনে একটা — host:port অথবা http://user:pass@host:port — # দিয়ে comment। প্রতি নতুন identity random proxy নেয়।</div>
+                        <textarea id="vpcProxyText" class="w-full h-36 bg-[#161b22] border border-[#262c36] rounded-md p-2 text-[10px] font-mono text-gray-300 focus:outline-none focus:border-[#1a4fcc]" placeholder="example:&#10;45.155.204.123:8080&#10;http://user:pass@104.248.10.5:3128"></textarea>
+                        <div class="flex justify-end gap-2 mt-3">
+                            <button class="btn btn-gray text-[10px]" onclick="vpcHideProxy()">Cancel</button>
+                            <button class="btn btn-primary text-[10px]" onclick="vpcSaveProxy()">Save Proxies</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: CONSOLE / TERMINAL ─────── -->
+            <div id="viewConsole">
+                <div class="panel p-4 mb-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2 bg-[#161b22] border border-[#262c36] rounded-lg px-3 py-2">
+                            <i class="fas fa-file-code text-gray-500 text-xs"></i>
+                            <select id="runFileSelect" class="bg-transparent text-xs text-gray-200 outline-none w-44"></select>
+                        </div>
+                        <button class="btn btn-green" onclick="control('run')"><i class="fas fa-play"></i> Start</button>
+                        <button class="btn btn-gray" onclick="control('restart')"><i class="fas fa-sync-alt"></i> Restart</button>
+                        <button class="btn btn-red" onclick="control('stop')"><i class="fas fa-stop"></i> Stop</button>
+                        <div class="ml-auto flex items-center gap-2 text-[10px] text-gray-500">
+                            <i class="fas fa-circle text-green-500 animate-pulse text-[8px]"></i> Live Terminal
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel relative overflow-hidden mb-4">
+                    <!-- Tab bar: multiple terminals -->
+                    <div class="flex items-center gap-1 px-2 pt-1.5 bg-[#0a0d14] border-b border-[#1b2030] overflow-x-auto no-scrollbar">
+                        <div id="termTabs" class="flex items-end gap-1"></div>
+                        <button id="addTermBtn" onclick="addTermTab()" class="ml-1 mb-1 shrink-0 w-7 h-7 rounded-lg bg-[#161b22] border border-[#262c36] text-gray-400 hover:text-white hover:border-[#1a4fcc] transition flex items-center justify-center" title="New Terminal"><i class="fas fa-plus text-[10px]"></i></button>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-2 bg-[#0b0e15] border-b border-[#1b2030]">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-green-500/80"></span>
+                            <span class="text-[10px] text-gray-500 font-mono ml-2"><span id="termTitle">Developer X</span> — <span id="termCwd">~</span></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="modeToggle" onclick="toggleTermMode()" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md border transition" style="color:#3b82f6;border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.1)" title="Switch shell (cmd / PowerShell)">CMD</button>
+                            <button id="liveToggle" onclick="toggleLiveView()" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md border transition" style="color:#f43f5e;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.1)" title="Live Browser View — mobile থেকে দেখার জন্য">📺 LIVE</button>
+                            <button onclick="clearTerminal()" class="icon-btn" title="Clear (Ctrl+L)"><i class="fas fa-eraser"></i></button>
+                        </div>
+                    </div>
+                    <div id="termHost"></div>
+                    <div id="liveView" style="display:none; position:absolute; inset:0; background:#04070d; z-index:30; overflow:auto; border-radius:0 0 14px 14px;">
+                        <div class="flex items-center justify-between px-3 py-2 bg-[#0e111a] border-b border-[#1b2030] sticky top-0">
+                            <span class="text-[10px] text-gray-400 font-mono"><span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1 animate-pulse"></span>Live Browser — VPS-এ চলা browser-এর live view (প্রতি ৩ সেকেন্ডে refresh)</span>
+                            <button onclick="toggleLiveView()" class="icon-btn" title="Close"><i class="fas fa-times"></i></button>
+                        </div>
+                        <img id="liveImg" src="/live?t=0" alt="Live Browser" style="width:100%; display:block; border-radius:0 0 14px 14px;">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">
+                    <div class="stat-card" style="border-left-color:#3b82f6;"><p class="text-[9px] uppercase text-gray-500 font-bold">Address</p><p class="text-xs font-bold text-white" id="server-address">—</p></div>
+                    <div class="stat-card" style="border-left-color:#ef4444;"><p class="text-[9px] uppercase text-gray-500 font-bold">Uptime</p><p class="text-xs font-bold text-white" id="uptime">Offline</p></div>
+                    <div class="stat-card" style="border-left-color:#1a4fcc;"><p class="text-[9px] uppercase text-gray-500 font-bold">CPU</p><p class="text-xs font-bold text-white" id="cpu">—</p></div>
+                    <div class="stat-card" style="border-left-color:#9333ea;"><p class="text-[9px] uppercase text-gray-500 font-bold">RAM</p><p class="text-xs font-bold text-white" id="ram">—</p></div>
+                    <div class="stat-card" style="border-left-color:#10b981;"><p class="text-[9px] uppercase text-gray-500 font-bold">Net In</p><p class="text-xs font-bold text-white" id="net_in">—</p></div>
+                    <div class="stat-card" style="border-left-color:#f59e0b;"><p class="text-[9px] uppercase text-gray-500 font-bold">Net Out</p><p class="text-xs font-bold text-white" id="net_out">—</p></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">CPU Load</h4><div class="h-40"><canvas id="cpuChart"></canvas></div></div>
+                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">Memory</h4><div class="h-40"><canvas id="ramChart"></canvas></div></div>
+                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">Network I/O</h4><div class="h-40"><canvas id="netChart"></canvas></div></div>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: FILE MANAGER ─────── -->
+            <div id="viewFiles" class="hidden">
+                <div class="panel overflow-hidden">
+                    <div class="p-4 border-b border-[#1b2030] flex flex-wrap items-center gap-2">
+                        <div id="breadcrumb" class="flex items-center gap-1 text-xs flex-1 min-w-[200px] overflow-x-auto no-scrollbar font-mono"></div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="fileSearch" oninput="filterFileRows(this.value)" placeholder="Search files..." class="bg-[#161b22] border border-[#262c36] rounded-lg px-3 py-2 text-xs outline-none focus:border-blue-500 w-40">
+                            <button class="btn btn-gray" onclick="loadFiles(curPath)"><i class="fas fa-sync-alt"></i></button>
+                        </div>
+                    </div>
+                    <div class="p-3 border-b border-[#1b2030] flex flex-wrap items-center gap-2">
+                        <button class="btn btn-primary" onclick="actionPrompt('file')"><i class="fas fa-file-circle-plus"></i> New File</button>
+                        <button class="btn btn-gray" onclick="actionPrompt('folder')"><i class="fas fa-folder-plus"></i> New Folder</button>
+                        <button class="btn btn-gray" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Upload</button>
+                        <span class="text-[10px] text-gray-600 ml-auto">Double-click ফাইল = এডিট · ফোল্ডার = ঢোকা</span>
+                        <input type="file" id="fileInput" class="hidden" onchange="uploadFile()">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm" id="fileTable">
+                            <thead>
+                                <tr class="text-left text-[10px] uppercase tracking-wider text-gray-500 border-b border-[#1b2030]">
+                                    <th class="px-4 py-2.5 font-bold">Name</th>
+                                    <th class="px-4 py-2.5 font-bold w-24">Size</th>
+                                    <th class="px-4 py-2.5 font-bold w-36">Modified</th>
+                                    <th class="px-4 py-2.5 font-bold text-right w-56">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fileTbody">
+                                <tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: PROCESSES ─────── -->
+            <div id="viewProcesses" class="hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Running Processes</h2>
+                        <p class="text-[10px] text-gray-500">তোমার চলমান Python / Node.js স্ক্রিপ্ট</p>
+                    </div>
+                    <button class="btn btn-gray" onclick="loadProcesses()"><i class="fas fa-sync-alt"></i> Refresh</button>
+                </div>
+                <div class="panel overflow-hidden">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-[10px] uppercase tracking-wider text-gray-500 border-b border-[#1b2030]">
+                                <th class="px-4 py-2.5 font-bold">File</th>
+                                <th class="px-4 py-2.5 font-bold">Runtime</th>
+                                <th class="px-4 py-2.5 font-bold">PID</th>
+                                <th class="px-4 py-2.5 font-bold">Status</th>
+                                <th class="px-4 py-2.5 font-bold">Uptime</th>
+                                <th class="px-4 py-2.5 font-bold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="procTbody">
+                            <tr><td colspan="6" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: AI AGENT ─────── -->
+            <div id="viewAgent" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 h-[calc(100vh-200px)] min-h-[460px]">
+                    <div class="md:col-span-3 panel flex flex-col overflow-hidden">
+                        <div class="bg-[#161b22] px-4 py-3 border-b border-[#1b2030] flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 bg-purple-500 rounded-full animate-ping"></span>
+                                <h3 class="text-xs font-bold text-purple-400 uppercase tracking-wider">DevX Agent</h3>
+                            </div>
+                            <button onclick="clearAiChat()" class="icon-btn red text-xs"><i class="fas fa-eraser mr-1"></i>Clear</button>
+                        </div>
+                        <div id="aiChatLogs" class="flex-1 p-4 overflow-y-auto space-y-4 font-mono text-xs bg-black/30 min-h-0">
+                            <div class="flex gap-3 max-w-[85%] bg-purple-600/10 border border-purple-500/20 p-3 rounded-xl rounded-tl-none">
+                                <i class="fas fa-robot text-purple-400 mt-0.5"></i>
+                                <div>
+                                    <p class="text-purple-300 font-bold mb-1">[Agent]</p>
+                                    <p class="text-green-400">Hello Developer! কোড বানানো, error ফিক্স, pip install — যেকোনো প্রশ্ন করো।</p>
+                                </div>
+                            </div>
+                        </div>
+                        <form onsubmit="sendAiQuery(event)" class="p-3 bg-[#12141c] border-t border-[#1b2030] flex items-center gap-2">
+                            <input type="text" id="aiInput" placeholder="Ask anything, or type: fix / run / pip install ..." class="flex-1 bg-[#0c0e14] border border-[#262c36] rounded-lg px-4 py-3 text-xs text-cyan-300 outline-none focus:border-purple-500">
+                            <button type="submit" class="btn btn-primary h-11"><i class="fas fa-paper-plane"></i> Send</button>
+                        </form>
+                    </div>
+                    <div class="panel p-4 space-y-4 h-fit">
+                        <h4 class="text-[10px] font-black uppercase text-gray-400 tracking-widest border-b border-[#1b2030] pb-2">Quick Actions</h4>
+                        <button onclick="triggerAiMacro('fix_all')" class="w-full bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-400 text-left p-3 rounded-lg text-xs font-bold"><i class="fas fa-magic mr-2"></i> Auto Scan Tracebacks</button>
+                        <button onclick="triggerAiMacro('optimize')" class="w-full bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/30 text-blue-400 text-left p-3 rounded-lg text-xs font-bold"><i class="fas fa-bolt mr-2"></i> Speed-Up Script</button>
+                        <button onclick="triggerAiMacro('run')" class="w-full bg-green-600/10 hover:bg-green-600/20 border border-green-500/30 text-green-400 text-left p-3 rounded-lg text-xs font-bold"><i class="fas fa-play mr-2"></i> Run main.py</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: GITHUB ─────── -->
+            <div id="viewGithub" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="panel p-5">
+                        <h4 class="text-xs font-bold text-blue-400 uppercase mb-4 flex items-center gap-2"><i class="fas fa-shield-alt"></i> Private Repository</h4>
+                        <div class="flex flex-col gap-3">
+                            <input type="text" id="pvtRepoUrl" placeholder="https://github.com/user/repo" class="w-full bg-[#0c0e14] border border-[#1c212a] px-3 py-2.5 rounded text-xs outline-none focus:border-blue-500 text-gray-200">
+                            <input type="password" id="pvtGhToken" placeholder="ghp_xxxxxxxxxxxx" class="w-full bg-[#0c0e14] border border-[#1c212a] px-3 py-2.5 rounded text-xs outline-none focus:border-blue-500 text-gray-200">
+                            <button onclick="deployFromGithub('pvt')" class="btn btn-primary justify-center py-3"><i class="fas fa-cloud-download-alt"></i> Deploy</button>
+                        </div>
+                    </div>
+                    <div class="panel p-5">
+                        <h4 class="text-xs font-bold text-green-400 uppercase mb-4 flex items-center gap-2"><i class="fab fa-github"></i> Public Repository</h4>
+                        <div class="flex flex-col gap-3">
+                            <input type="text" id="pubRepoUrl" placeholder="https://github.com/user/repo" class="w-full bg-[#0c0e14] border border-[#1c212a] px-3 py-2.5 rounded text-xs outline-none focus:border-green-500 text-gray-200">
+                            <button onclick="deployFromGithub('pub')" class="btn justify-center py-3 bg-green-600 hover:bg-green-500 text-white"><i class="fas fa-rocket"></i> Deploy</button>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 panel p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Deployment Status</h4>
+                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                        </div>
+                        <div id="ghStatus" class="bg-black/60 border border-white/5 rounded p-3 h-28 overflow-y-auto font-mono text-[10px] text-green-400/80">
+                            <p>> Ready for deployment...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: ACTIVITY / REQUIREMENTS ─────── -->
+            <div id="viewActivity" class="hidden">
+                <div id="activityContent" class="panel min-h-[420px]">
+                    <p class="p-10 text-center text-gray-500 animate-pulse text-xs">INITIALIZING ACTIVITY LOGS...</p>
+                </div>
+            </div>
+
+            <div id="viewRequirements" class="hidden">
+                <div id="requirementsContent" class="panel min-h-[420px]">
+                    <p class="p-10 text-center text-gray-500 animate-pulse text-xs">CHECKING DEPENDENCIES...</p>
+                </div>
+            </div>
+
+            <!-- ─────── VIEW: PROFILE ─────── -->
+            <div id="viewProfile" class="hidden">
+                <div class="max-w-2xl mx-auto space-y-4 pb-10">
+                    <div class="panel p-6">
+                        <div class="text-center mb-6">
+                            <div class="w-14 h-14 bg-[#1a4fcc]/10 border border-[#1a4fcc]/40 rounded-full flex items-center justify-center mx-auto mb-2">
+                                <i class="fas fa-user-shield text-[#1a4fcc] text-xl"></i>
+                            </div>
+                            <h2 class="text-sm font-bold uppercase tracking-widest text-white">Account Settings</h2>
+                            <p class="text-[10px] text-gray-500 mt-1">Update your hosting credentials</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Username</label>
+                                <input type="text" id="new_user" placeholder="{{ user }}" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 rounded-lg text-xs outline-none focus:border-[#1a4fcc] text-gray-200">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Password</label>
+                                <div class="relative">
+                                    <input type="password" id="new_pass" placeholder="••••••••" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 pr-10 rounded-lg text-xs outline-none focus:border-[#1a4fcc] text-gray-200">
+                                    <button onclick="togglePass()" class="absolute inset-y-0 right-3 text-gray-500 hover:text-[#1a4fcc]"><i id="eye-icon" class="fas fa-eye text-xs"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="updateProfile()" class="w-full btn btn-primary justify-center py-3 uppercase mt-6"><i class="fas fa-save"></i> Update Credentials</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="panel p-4">
+                            <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-3 tracking-widest">System Info</h3>
+                            <div class="space-y-2 text-[10px]">
+                                <div class="flex justify-between"><span class="text-gray-500">Python:</span><span class="text-green-500">Available</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Node.js:</span><span class="text-green-500">Available</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Storage:</span><span class="text-white" id="profile-storage">—</span></div>
+                            </div>
+                        </div>
+                        <div class="panel p-4">
+                            <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-3 tracking-widest text-center">Support</h3>
+                            <div class="flex justify-around items-center h-full gap-2">
+                                <a href="https://t.me/+w5PCPmSjPCQ2Nzhl" target="_blank" class="flex-1 bg-[#24A1DE]/10 border border-[#24A1DE]/30 p-2.5 rounded-lg text-center hover:bg-[#24A1DE]/20"><i class="fab fa-telegram text-[#24A1DE] text-lg"></i></a>
+                                <a href="https://instagram.com/SHADOW_VIP_MODS" target="_blank" class="flex-1 bg-pink-600/10 border border-pink-600/30 p-2.5 rounded-lg text-center hover:bg-pink-600/20"><i class="fab fa-instagram text-pink-600 text-lg"></i></a>
+                                <a href="https://github.com/Manohar81020" target="_blank" class="flex-1 bg-white/5 border border-white/10 p-2.5 rounded-lg text-center hover:bg-white/10"><i class="fab fa-github text-white text-lg"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
     </div>
 
-    <section class="quick-grid" aria-label="More tools">
-      <article class="card quick">
-        <h4>Live View</h4><p>Latest live browser screenshot দেখো। Screenshot না থাকলে backend 404 দিতে পারে।</p>
-        <a class="btn" href="/live" target="_blank" rel="noopener">Open /live</a>
-      </article>
-      <article class="card quick">
-        <h4>VPC Browser Status</h4><p>Built-in VPC browser engine ready কিনা check করো।</p>
-        <button class="btn" id="vpcStatusBtn" type="button">Check status</button>
-        <p id="vpcStatus" style="margin-top:10px"></p>
-      </article>
-      <article class="card quick">
-        <h4>Admin Broadcast</h4><p>Secure key দিয়ে admin page-এ ঢুকে সব user-কে notification পাঠাও।</p>
-        <a class="btn primary" href="/sendnotification">Open admin</a>
-      </article>
-    </section>
-
-    <div class="grid2" style="margin-top:18px">
-      <section class="card section" id="activity">
-        <div class="section-head">
-          <div><h3>Activity</h3><p>Recent file/process activity।</p></div>
-          <button class="btn small" data-frame-refresh="activityFrame" data-frame-src="/activity.html" type="button">↻ Refresh</button>
+    <!-- ═══════════ EDIT MODAL ═══════════ -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black/90 z-50">
+        <div class="h-full flex flex-col">
+            <div class="bg-[#161b22] px-4 py-3 border-b border-[#262c36] flex justify-between items-center">
+                <h3 id="editTitle" class="text-xs font-bold text-white uppercase tracking-widest">Editing</h3>
+                <div class="flex items-center gap-4 text-[10px] font-bold text-gray-400">
+                    <span id="lang-label" class="text-blue-400">AUTO</span>
+                    <button onclick="closeEdit()" class="text-red-500 hover:text-red-400"><i class="fas fa-times text-lg"></i></button>
+                </div>
+            </div>
+            <div class="editor-container flex-1">
+                <pre id="highlight-layer" aria-hidden="true"><code id="highlight-code"></code></pre>
+                <textarea id="editor" spellcheck="false" oninput="syncEditor()" onscroll="syncScroll()"></textarea>
+            </div>
+            <div class="bg-[#161b22] p-3 border-t border-[#262c36] flex justify-end gap-3">
+                <button onclick="closeEdit()" class="btn btn-gray">Cancel</button>
+                <button onclick="saveFile()" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+            </div>
         </div>
-        <iframe class="page-frame" id="activityFrame" title="Activity" loading="lazy"></iframe>
-      </section>
-      <section class="card section" id="requirements">
-        <div class="section-head">
-          <div><h3>Requirements</h3><p>Package / runtime help।</p></div>
-          <button class="btn small" data-frame-refresh="requirementsFrame" data-frame-src="/requirements.html" type="button">↻ Refresh</button>
+    </div>
+
+    <!-- ═══════════ LOGS MODAL ═══════════ -->
+    <div id="logsModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-[#0e111a] border border-[#1b2030] rounded-xl w-full max-w-3xl overflow-hidden shadow-2xl">
+            <div class="px-4 py-3 bg-[#161b22] border-b border-[#262c36] flex justify-between items-center">
+                <h3 class="text-xs font-bold text-white uppercase tracking-widest font-mono"><i class="fas fa-scroll text-green-500 mr-2"></i><span id="logTitle">Logs</span></h3>
+                <button onclick="closeLogsModal()" class="text-red-500 hover:text-red-400"><i class="fas fa-times"></i></button>
+            </div>
+            <pre id="logViewer" class="p-4 h-96 overflow-auto text-[11px] leading-relaxed text-green-400 font-mono bg-black/40 whitespace-pre-wrap">Waiting for logs...</pre>
         </div>
-        <iframe class="page-frame" id="requirementsFrame" title="Requirements" loading="lazy"></iframe>
-      </section>
     </div>
-
-    <p class="footer-note">DeveloperX VPS · Files/processes survive only while the current Render instance/filesystem lives. Keep backups of important bots and data.</p>
-  </main>
-</div>
-
-<div class="modal-backdrop" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
-  <div class="modal">
-    <div class="modal-head"><h3 id="editorTitle">Edit file</h3><button class="btn small" data-close-modal="editorModal" type="button">✕ Close</button></div>
-    <div class="modal-body">
-      <textarea class="editor" id="editorText" spellcheck="false" placeholder="Loading…"></textarea>
-      <p class="muted small-text">Save করলে file overwrite হবে। বড়/binary file edit না করাই ভালো।</p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" data-close-modal="editorModal" type="button">Cancel</button>
-      <button class="btn primary" id="saveEditorBtn" type="button">Save file</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logTitle">
-  <div class="modal">
-    <div class="modal-head"><h3 id="logTitle">Logs</h3><button class="btn small" data-close-modal="logModal" type="button">✕ Close</button></div>
-    <div class="modal-body"><div class="log-view" id="logView">Loading…</div></div>
-    <div class="modal-foot">
-      <label class="muted small-text"><input type="checkbox" id="logAutoRefresh" checked> Auto refresh</label>
-      <button class="btn" id="refreshLogBtn" type="button">↻ Refresh</button>
-      <button class="btn primary" data-close-modal="logModal" type="button">Done</button>
-    </div>
-  </div>
-</div>
-
-<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
-'use strict';
-const initialFiles = {{ files|tojson }};
-const initialPath = {{ current_path|tojson }};
-const currentUser = {{ user|tojson }};
-const $ = (id) => document.getElementById(id);
-const state = {
-  path: normalizePath(initialPath || ''),
-  entries: [],
-  processes: [],
-  editorPath: '',
-  logPath: '',
-  logTimer: null,
-  activeTerm: 'main',
-  terminals: new Map()
-};
+/* ═══════════ UTILITIES ═══════════ */
+const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2200, timerProgressBar: true, background: '#1a1d27', color: '#fff' });
+function escapeHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function stripHtml(h) { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || ''; }
+function formatTimeAgo(t) { try { const p = new Date(t); if (isNaN(p.getTime())) return t; const d = Math.floor((Date.now() - p) / 86400000); if (d > 0) return d + 'd ago'; const h = Math.floor((Date.now() - p) / 3600000); if (h > 0) return h + 'h ago'; const m = Math.floor((Date.now() - p) / 60000); if (m < 1) return 'Just now'; return m + 'm ago'; } catch (e) { return t; } }
 
-function normalizePath(p) {
-  return String(p || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+/* ═══════════ TABS ═══════════ */
+const TAB_IDS = ['console', 'files', 'processes', 'agent', 'github', 'activity', 'requirements', 'profile', 'vpc', 'pc'];
+function showTab(tab) {
+    TAB_IDS.forEach(t => {
+        const v = document.getElementById('view' + t[0].toUpperCase() + t.slice(1));
+        if (v) v.classList.add('hidden');
+        const b = document.getElementById('t-' + t);
+        if (b) b.classList.remove('active');
+    });
+    const v = document.getElementById('view' + tab[0].toUpperCase() + tab.slice(1));
+    if (v) v.classList.remove('hidden');
+    const b = document.getElementById('t-' + tab);
+    if (b) b.classList.add('active');
+    if (tab === 'github') { const tk = localStorage.getItem('gh_token'); if (tk) document.getElementById('pvtGhToken').value = tk; }
+    if (tab === 'activity') fetchTab('activity', 'activityContent');
+    if (tab === 'requirements') fetchTab('requirements', 'requirementsContent');
+    if (tab === 'files') loadFiles(curPath);
+    if (tab === 'processes') loadProcesses();
+    if (tab === 'console' && !termStarted) initTerm();
+    if (tab === 'console' && termTabs.length && termTabs[activeTermIdx]) { try { termTabs[activeTermIdx].fit.fit(); } catch (e) {} }
+    if (tab === 'vpc') startVpcRefresh(); else stopVpcRefresh();
+    if (tab === 'pc') startPcClock(); else stopPcClock();
+    document.body.classList.toggle('pc-mode', tab === 'pc');
 }
-function encodePath(p) {
-  return normalizePath(p).split('/').filter(Boolean).map(encodeURIComponent).join('/');
-}
-function cleanMessage(value) {
-  const text = String(value ?? '');
-  try {
-    return new DOMParser().parseFromString(text, 'text/html').body.textContent.trim();
-  } catch (_) {
-    return text.replace(/<[^>]*>/g, '').trim();
-  }
-}
-function stripLogHtml(value) {
-  return cleanMessage(String(value ?? '').replace(/<br\s*\/?>/gi, '\n'));
-}
-function toast(message, type = 'success') {
-  const box = document.createElement('div');
-  box.className = 'toast ' + type;
-  box.textContent = cleanMessage(message) || (type === 'error' ? 'Something went wrong' : 'Done');
-  $('toasts').appendChild(box);
-  setTimeout(() => box.remove(), 5200);
-}
-async function apiJson(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    headers: {'Accept': 'application/json', ...(options.headers || {})},
-    ...options
-  });
-  let data = {};
-  try { data = await response.json(); } catch (_) { data = {}; }
-  if (response.status === 401) {
-    toast('Session expired. Login page-e jaccho…', 'error');
-    setTimeout(() => { location.href = '/login'; }, 700);
-  }
-  if (!response.ok || data.status === 'error') {
-    throw new Error(cleanMessage(data.msg || data.message || ('Request failed: ' + response.status)));
-  }
-  return data;
-}
-function postJson(url, payload) {
-  return apiJson(url, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(payload)
-  });
-}
-function makeButton(label, className, handler) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn small ' + (className || '');
-  button.textContent = label;
-  button.addEventListener('click', handler);
-  return button;
-}
-function fileIcon(entry) {
-  if (entry.is_dir) return '📁';
-  const ext = String(entry.ext || entry.name.split('.').pop() || '').toLowerCase();
-  if (ext === 'py') return '🐍';
-  if (['js','mjs','cjs'].includes(ext)) return '🟨';
-  if (ext === 'json') return '🧩';
-  if (ext === 'zip') return '🗜️';
-  if (['png','jpg','jpeg','gif','webp','svg'].includes(ext)) return '🖼️';
-  if (['txt','md','log'].includes(ext)) return '📄';
-  if (['html','css'].includes(ext)) return '🌐';
-  return '📄';
-}
-function isRunnable(name) { return /\.(py|js|mjs|cjs)$/i.test(name); }
-function isTextLike(name) {
-  return !/\.(zip|png|jpg|jpeg|gif|webp|ico|pdf|mp3|mp4|exe|dll|so|pyc)$/i.test(name);
-}
-function parentPath(p) {
-  const parts = normalizePath(p).split('/').filter(Boolean);
-  parts.pop();
-  return parts.join('/');
-}
-function joinPath(base, name) {
-  return normalizePath([normalizePath(base), String(name || '').replace(/^\/+/, '')].filter(Boolean).join('/'));
+function fetchTab(name, contentId) {
+    const el = document.getElementById(contentId); if (!el) return;
+    fetch('/' + name + '.html').then(r => { if (!r.ok) throw 0; return r.text(); }).then(h => el.innerHTML = h).catch(() => {});
 }
 
-function renderBreadcrumbs() {
-  const box = $('breadcrumbs');
-  box.replaceChildren();
-  const root = document.createElement('button');
-  root.type = 'button'; root.className = 'crumb'; root.textContent = '⌂ /';
-  root.addEventListener('click', () => loadFiles(''));
-  box.appendChild(root);
-  const parts = state.path.split('/').filter(Boolean);
-  parts.forEach((part, index) => {
-    const sep = document.createElement('span'); sep.textContent = '›'; box.appendChild(sep);
-    const crumb = document.createElement('button');
-    crumb.type = 'button'; crumb.className = 'crumb'; crumb.textContent = part;
-    const target = parts.slice(0, index + 1).join('/');
-    crumb.addEventListener('click', () => loadFiles(target));
-    box.appendChild(crumb);
-  });
-  if (state.path) {
-    const up = makeButton('↑ Up', '', () => loadFiles(parentPath(state.path)));
-    box.appendChild(up);
-  }
-  $('statPath').textContent = '/' + state.path;
+/* ═══════════ FILE MANAGER ═══════════ */
+let curPath = '';
+let fileList = [];
+let scriptFiles = new Set();
+
+function fileIconHTML(e, isDir) {
+    if (isDir) return '<i class="fas fa-folder text-yellow-500 mr-2"></i>';
+    const m = {
+        'py': ['fab fa-python', 'text-blue-400'], 'js': ['fab fa-js', 'text-yellow-300'],
+        'html': ['fab fa-html5', 'text-orange-500'], 'css': ['fab fa-css3-alt', 'text-purple-400'],
+        'json': ['fas fa-brackets-curly', 'text-green-400'], 'txt': ['fas fa-file-lines', 'text-gray-400'],
+        'log': ['fas fa-scroll', 'text-gray-400'], 'zip': ['fas fa-file-zipper', 'text-amber-400'],
+        'png': ['fas fa-image', 'text-pink-400'], 'jpg': ['fas fa-image', 'text-pink-400'],
+        'mp4': ['fas fa-video', 'text-cyan-400'], 'md': ['fas fa-book', 'text-blue-300']
+    };
+    const ic = m[e] || ['fas fa-file', 'text-gray-500'];
+    return '<i class="' + ic[0] + ' ' + ic[1] + ' mr-2"></i>';
 }
 
-function renderFiles() {
-  renderBreadcrumbs();
-  const query = $('fileSearch').value.trim().toLowerCase();
-  const entries = state.entries.filter((entry) => !query || entry.name.toLowerCase().includes(query));
-  const tbody = $('fileRows');
-  tbody.replaceChildren();
-  $('fileEmpty').classList.toggle('hidden', entries.length !== 0);
-  $('statFiles').textContent = state.entries.length + ' items in current folder';
+function loadFiles(path) {
+    curPath = path || '';
+    const tb = document.getElementById('fileTbody');
+    tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>';
+    fetch('/api/list?path=' + encodeURIComponent(curPath))
+        .then(r => r.json())
+        .then(d => {
+            if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">' + escapeHtml(d.msg || 'Error') + '</td></tr>'; return; }
+            fileList = d.entries;
+            renderBreadcrumb(d.path);
+            renderFiles(d.entries);
+            collectScripts(d.entries);
+        })
+        .catch(() => { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">Failed to load</td></tr>'; });
+}
 
-  entries.forEach((entry) => {
-    const rel = normalizePath(entry.rel_path || joinPath(state.path, entry.name));
-    const row = document.createElement('tr');
+function renderBreadcrumb(path) {
+    const bc = document.getElementById('breadcrumb');
+    const parts = path ? path.split('/') : [];
+    let html = '<span class="crumb" onclick="loadFiles(\'\')"><i class="fas fa-home mr-1"></i>Home</span>';
+    let acc = '';
+    parts.forEach(p => {
+        acc = acc ? acc + '/' + p : p;
+        html += '<span class="text-gray-600 mx-1">/</span><span class="crumb" onclick="loadFiles(\'' + acc + '\')">' + escapeHtml(p) + '</span>';
+    });
+    bc.innerHTML = html;
+}
 
-    const nameCell = document.createElement('td');
-    const nameWrap = document.createElement('div'); nameWrap.className = 'file-name';
-    const icon = document.createElement('span'); icon.className = 'file-icon'; icon.textContent = fileIcon(entry);
-    const nameText = document.createElement('span');
-    if (entry.is_dir) {
-      const link = document.createElement('a');
-      link.href = '#files'; link.textContent = entry.name;
-      link.addEventListener('click', (event) => { event.preventDefault(); loadFiles(rel); });
-      nameText.appendChild(link);
+function collectScripts(entries) {
+    entries.forEach(e => { if (!e.is_dir && (e.ext === 'py' || e.ext === 'js')) scriptFiles.add(e.rel_path); });
+    populateRunSelect();
+}
+function populateRunSelect() {
+    const sel = document.getElementById('runFileSelect');
+    if (!sel) return;
+    const arr = [...scriptFiles].sort();
+    const cur = sel.value || 'main.py';
+    sel.innerHTML = arr.map(f => '<option value="' + escapeHtml(f) + '">' + escapeHtml(f) + '</option>').join('');
+    if (!arr.length) sel.innerHTML = '<option value="">(no scripts)</option>';
+    else if (arr.includes(cur)) sel.value = cur;
+    else if (arr.includes('main.py')) sel.value = 'main.py';
+}
+
+function renderFiles(entries) {
+    const tb = document.getElementById('fileTbody');
+    if (!entries.length) { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs">Empty folder</td></tr>'; return; }
+    let html = '';
+    if (curPath) html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" onclick="goUp()"><td class="px-4 py-2.5 font-mono text-yellow-500" colspan="4"><i class="fas fa-level-up-alt mr-2"></i> ..</td></tr>';
+    entries.forEach(f => {
+        const runBtn = (!f.is_dir && (f.ext === 'py' || f.ext === 'js')) ? '<button class="icon-btn green" title="Run" onclick="event.stopPropagation();runFile(\'' + f.rel_path + '\')"><i class="fas fa-play"></i></button>' : '';
+        const editBtn = f.is_dir ? '' : '<button class="icon-btn blue" title="Edit" onclick="event.stopPropagation();editFile(\'' + f.rel_path + '\')"><i class="fas fa-edit"></i></button>';
+        const zipBtn = f.is_dir ? '<button class="icon-btn amber" title="Zip" onclick="event.stopPropagation();zipItem(\'' + f.rel_path + '\')"><i class="fas fa-file-zipper"></i></button>'
+            : (f.ext === 'zip' ? '<button class="icon-btn amber" title="Unzip" onclick="event.stopPropagation();unzipItem(\'' + f.rel_path + '\')"><i class="fas fa-file-export"></i></button>' : '');
+        const badge = f.is_dir ? '' : (f.ext === 'py' ? '<span class="badge badge-py ml-2">py</span>' : (f.ext === 'js' ? '<span class="badge badge-js ml-2">js</span>' : ''));
+        const action = f.is_dir ? 'loadFiles(\'' + f.rel_path + '\')' : 'editFile(\'' + f.rel_path + '\')';
+        html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" ondblclick="' + action + '" onclick="selectRow(this,\'' + f.rel_path + '\',' + f.is_dir + ')">'
+            + '<td class="px-4 py-2.5 font-mono text-sm">' + fileIconHTML(f.ext, f.is_dir) + '<span class="' + (f.is_dir ? 'text-yellow-500' : 'text-gray-200') + '">' + escapeHtml(f.name) + '</span>' + badge + '</td>'
+            + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.size_h + '</td>'
+            + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.mtime + '</td>'
+            + '<td class="px-4 py-2.5 text-right whitespace-nowrap">'
+            + (f.is_dir ? '' : '<a class="icon-btn green" title="Download" href="/download/' + f.rel_path + '" onclick="event.stopPropagation()"><i class="fas fa-download"></i></a>')
+            + runBtn + editBtn + zipBtn
+            + '<button class="icon-btn" title="Rename" onclick="event.stopPropagation();renameFile(\'' + f.rel_path + '\')"><i class="fas fa-i-cursor"></i></button>'
+            + '<button class="icon-btn red" title="Delete" onclick="event.stopPropagation();deleteFile(\'' + f.rel_path + '\')"><i class="fas fa-trash"></i></button>'
+            + '</td></tr>';
+    });
+    tb.innerHTML = html;
+    document.getElementById('fileSearch').value = '';
+}
+function selectRow(tr, rel, isDir) {
+    document.querySelectorAll('#fileTbody tr').forEach(r => r.classList.remove('selected'));
+    tr.classList.add('selected');
+    if (!isDir && (rel.endsWith('.py') || rel.endsWith('.js'))) { activeFile = rel; const sel = document.getElementById('runFileSelect'); if (sel) sel.value = rel; }
+}
+function goUp() { const p = curPath.split('/'); p.pop(); loadFiles(p.join('/')); }
+function filterFileRows(q) {
+    q = (q || '').toLowerCase();
+    document.querySelectorAll('#fileTbody tr.file-row').forEach(r => {
+        if (!q) { r.style.display = ''; return; }
+        r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+    });
+}
+
+function actionPrompt(type) {
+    Swal.fire({
+        title: type === 'file' ? 'New File' : 'New Folder', input: 'text', background: '#12141c', color: '#fff',
+        showCancelButton: true, confirmButtonColor: '#1a4fcc', inputPlaceholder: type === 'file' ? 'main.py' : 'myfolder'
+    }).then(res => {
+        if (!res.value) return;
+        const url = type === 'file' ? '/create_file' : '/create_folder';
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: res.value, path: curPath }) })
+            .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
+    });
+}
+function uploadFile() {
+    const inp = document.getElementById('fileInput'); if (!inp.files.length) return;
+    const fd = new FormData(); fd.append('file', inp.files[0]); fd.append('path', curPath);
+    Toast.fire({ icon: 'info', title: 'Uploading...' });
+    fetch('/upload', { method: 'POST', body: fd }).then(r => r.json()).then(d => {
+        Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
+        if (d.status === 'success') loadFiles(curPath);
+    });
+}
+function deleteFile(name) {
+    Swal.fire({ title: 'Delete?', text: name, icon: 'warning', background: '#12141c', color: '#fff', showCancelButton: true, confirmButtonColor: '#e53e3e', confirmButtonText: 'Delete' })
+        .then(res => { if (res.isConfirmed) fetch('/delete/' + name).then(() => { Toast.fire({ icon: 'success', title: 'Deleted' }); loadFiles(curPath); }); });
+}
+function renameFile(name) {
+    Swal.fire({ title: 'Rename', input: 'text', inputValue: name, background: '#12141c', color: '#fff', showCancelButton: true })
+        .then(res => { if (res.value && res.value !== name) fetch('/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ old: name, new: res.value }) }).then(() => loadFiles(curPath)); });
+}
+function zipItem(path) {
+    Toast.fire({ icon: 'info', title: 'Zipping...' });
+    fetch('/api/zip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: path }) })
+        .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
+}
+function unzipItem(path) {
+    Toast.fire({ icon: 'info', title: 'Unzipping...' });
+    fetch('/api/unzip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: path }) })
+        .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
+}
+function runFile(name) {
+    fetch('/run/' + name).then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadProcesses(); });
+}
+
+/* ═══════════ PROCESSES ═══════════ */
+function loadProcesses() {
+    const tb = document.getElementById('procTbody');
+    fetch('/api/processes').then(r => r.json()).then(d => {
+        if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-red-400 text-xs">Unauthorized</td></tr>'; return; }
+        const ps = d.processes || [];
+        if (!ps.length) { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-gray-500 text-xs">কোনো চলমান প্রসেস নেই — File Manager থেকে কোনো .py / .js ফাইল Run করো।</td></tr>'; return; }
+        tb.innerHTML = ps.map(p => {
+            const badge = p.runtime === 'Node.js' ? '<span class="badge badge-js ml-2">js</span>' : '<span class="badge badge-py ml-2">py</span>';
+            const status = p.alive ? '<span class="flex items-center gap-1.5 text-green-400 text-xs"><span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>Running</span>' : '<span class="text-red-400 text-xs">Stopped</span>';
+            return '<tr class="border-b border-[#161b22] hover:bg-[#161b22]/40">'
+                + '<td class="px-4 py-3 font-mono text-xs text-gray-200">' + escapeHtml(p.file) + badge + '</td>'
+                + '<td class="px-4 py-3 text-xs text-gray-400">' + p.runtime + '</td>'
+                + '<td class="px-4 py-3 text-xs text-gray-400">' + p.pid + '</td>'
+                + '<td class="px-4 py-3">' + status + '</td>'
+                + '<td class="px-4 py-3 text-xs text-gray-400">' + p.uptime + '</td>'
+                + '<td class="px-4 py-3 text-right whitespace-nowrap">'
+                + '<button class="icon-btn green" title="Restart" onclick="controlFile(\'restart\',\'' + p.file + '\')"><i class="fas fa-sync-alt"></i></button>'
+                + '<button class="icon-btn blue" title="Live Logs" onclick="openLogs(\'' + p.file + '\')"><i class="fas fa-scroll"></i></button>'
+                + '<button class="icon-btn red" title="Stop" onclick="controlFile(\'stop\',\'' + p.file + '\')"><i class="fas fa-stop"></i></button>'
+                + '</td></tr>';
+        }).join('');
+    }).catch(() => {});
+}
+function controlFile(action, file) {
+    fetch('/' + action + '/' + file).then(r => r.json()).then(d => {
+        Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
+        setTimeout(loadProcesses, 800);
+    });
+}
+function control(action) {
+    const file = document.getElementById('runFileSelect').value;
+    if (!file) { Toast.fire({ icon: 'warning', title: 'Select a script first' }); return; }
+    controlFile(action, file);
+}
+
+/* ═══════════ LOGS MODAL ═══════════ */
+let logTimer = null;
+function openLogs(file) {
+    document.getElementById('logTitle').innerText = file + ' — live logs';
+    document.getElementById('logsModal').classList.remove('hidden');
+    const v = document.getElementById('logViewer');
+    v.innerText = 'Connecting...';
+    if (logTimer) clearInterval(logTimer);
+    const tick = () => { fetch('/logs/' + file).then(r => r.json()).then(d => { v.innerText = stripHtml(d.logs || ''); v.scrollTop = v.scrollHeight; }).catch(() => {}); };
+    tick(); logTimer = setInterval(tick, 1500);
+}
+function closeLogsModal() { document.getElementById('logsModal').classList.add('hidden'); if (logTimer) { clearInterval(logTimer); logTimer = null; } }
+
+/* ═══════════ EDITOR ═══════════ */
+let editingFileName = '';
+let activeFile = 'main.py';
+function editFile(name) {
+    editingFileName = name;
+    document.getElementById('editTitle').innerText = 'Editing: ' + name;
+    fetch('/edit/' + name).then(r => r.json()).then(data => {
+        document.getElementById('editor').value = data.content;
+        document.getElementById('editModal').classList.remove('hidden');
+        setTimeout(() => { syncEditor(); syncScroll(); }, 60);
+    });
+}
+function saveFile() {
+    fetch('/edit/' + editingFileName, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: document.getElementById('editor').value }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') { closeEdit(); Toast.fire({ icon: 'success', title: 'Saved!' }); } else Toast.fire({ icon: 'error', title: d.msg || 'Error' }); });
+}
+function closeEdit() { document.getElementById('editModal').classList.add('hidden'); }
+function syncScroll() { const e = document.getElementById('editor'), h = document.getElementById('highlight-layer'); if (e && h) { h.scrollTop = e.scrollTop; h.scrollLeft = e.scrollLeft; } }
+function syncEditor() {
+    const e = document.getElementById('editor'), c = document.getElementById('highlight-code');
+    if (!e || !c) return;
+    let code = e.value; c.textContent = code + (code.endsWith('\n') ? ' ' : '');
+    const ext = editingFileName.split('.').pop().toLowerCase();
+    const map = { 'py': 'python', 'js': 'javascript', 'html': 'markup', 'css': 'css', 'json': 'json' };
+    c.className = 'language-' + (map[ext] || 'clike');
+    if (window.Prism) Prism.highlightElement(c);
+    syncScroll();
+}
+
+/* ═══════════ NOTIFICATIONS ═══════════ */
+let lastReadCount = 0;
+function checkNotifications() {
+    fetch('/get_latest_notif').then(r => r.json()).then(data => {
+        const b = document.getElementById('notif-count');
+        const n = data.all_msgs ? data.all_msgs.length : 0;
+        if (n > lastReadCount) { b.innerText = n - lastReadCount; b.classList.remove('hidden'); } else b.classList.add('hidden');
+    }).catch(() => {});
+}
+function showNotifications() {
+    fetch('/get_latest_notif').then(r => r.json()).then(data => {
+        let msgList = '';
+        const total = data.all_msgs ? data.all_msgs.length : 0;
+        if (total) {
+            data.all_msgs.forEach(m => {
+                msgList += '<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:10px;">'
+                    + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:#4483eb;font-size:11px;font-weight:bold;"><i class="fas fa-bullhorn mr-1"></i> Broadcast</span>'
+                    + '<span style="color:#565f89;font-size:10px;font-family:monospace;">' + escapeHtml(m.time || '') + '</span></div>'
+                    + '<div style="color:#e6edf3;font-size:12px;line-height:1.6;word-break:break-word;">' + escapeHtml(m.text) + '</div></div>';
+            });
+        } else msgList = '<div style="text-align:center;padding:24px;color:#565f89;">No announcements</div>';
+        Swal.fire({
+            title: 'Notifications', html: '<div style="max-height:300px;overflow-y:auto;text-align:left;">' + msgList + '</div>',
+            background: '#0c0e14', color: '#fff', showConfirmButton: false, showCloseButton: true, width: '340px',
+            willClose: () => { lastReadCount = total; document.getElementById('notif-count').classList.add('hidden'); }
+        });
+    }).catch(() => {});
+}
+
+/* ═══════════ FULL PC DESKTOP (windows + taskbar) ═══════════ */
+let pcZ = 100;
+let pcClockT = null;
+const PC_APPS = { vpc: ['Browser', 'fa-chrome'], console: ['Terminal', 'fa-terminal'], files: ['Files', 'fa-folder-open'], processes: ['Processes', 'fa-microchip'], agent: ['Agent', 'fa-robot'], profile: ['Settings', 'fa-user-cog'] };
+
+function openApp(id) {
+    const app = PC_APPS[id];
+    if (!app) return;
+    const existing = document.getElementById('win-' + id);
+    if (existing) { existing.style.display = 'flex'; existing.style.zIndex = ++pcZ; return; }
+    const isM = window.innerWidth < 768;
+    const w = document.createElement('div');
+    w.className = 'pc-window';
+    w.id = 'win-' + id;
+    w.style.zIndex = ++pcZ;
+    if (!isM) {
+        w.style.left = (Math.max(8, Math.min(80, (window.innerWidth - 800) / 2))) + 'px';
+        w.style.top = '10px';
+        w.style.width = 'min(96%, calc(100% - 30px))';
+        w.style.height = 'calc(100% - 40px)';
+    }
+    w.innerHTML = '<div class="pc-win-title"><span><i class="fas ' + app[1] + ' mr-1"></i>' + app[0] + '</span>' +
+        '<div><button onclick="event.stopPropagation();minWin(\'' + id + '\')" title="Minimize">–</button>' +
+        '<button class="pc-win-max" onclick="event.stopPropagation();maxWin(\'' + id + '\')" title="Maximize"><i class="fas fa-square"></i></button>' +
+        '<button onclick="event.stopPropagation();closeWin(\'' + id + '\')" title="Close">✕</button></div></div>' +
+                        '<iframe class="pc-win-frame" src="/?view=' + id + '&clean=1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>' +
+                        '<div class="pc-win-resize"></div>';
+    document.getElementById('pcWindows').appendChild(w);
+    if (!isM) {
+        const title = w.querySelector('.pc-win-title');
+        let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+        title.addEventListener('pointerdown', e => {
+            if (e.target.tagName === 'BUTTON') return;
+            drag = true; sx = e.clientX; sy = e.clientY; ox = w.offsetLeft; oy = w.offsetTop;
+            w.style.zIndex = ++pcZ;
+            try { title.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        title.addEventListener('pointermove', e => {
+            if (!drag) return;
+            w.style.left = Math.max(0, ox + e.clientX - sx) + 'px';
+            w.style.top = Math.max(0, oy + e.clientY - sy) + 'px';
+        });
+        title.addEventListener('pointerup', () => { drag = false; });
+        title.addEventListener('dblclick', () => { maxWin(id); });
+        /* window size ছোট/বড় করা — নিচ-ডান কোণার handle টেনে */
+        const rz = w.querySelector('.pc-win-resize');
+        if (rz) {
+            let rd = false, rx = 0, ry = 0, rw = 0, rh = 0;
+            rz.addEventListener('pointerdown', e => {
+                e.stopPropagation();
+                rd = true; rx = e.clientX; ry = e.clientY;
+                rw = w.offsetWidth; rh = w.offsetHeight;
+                w.style.zIndex = ++pcZ;
+                try { rz.setPointerCapture(e.pointerId); } catch (err) {}
+            });
+            rz.addEventListener('pointermove', e => {
+                if (!rd) return;
+                const mw = Math.max(360, Math.min(window.innerWidth - 16, rw + e.clientX - rx));
+                const mh = Math.max(240, Math.min(window.innerHeight - 90, rh + e.clientY - ry));
+                w.style.width = mw + 'px';
+                w.style.height = mh + 'px';
+            });
+            rz.addEventListener('pointerup', () => { rd = false; });
+        }
+    }
+    addTaskBtn(id, app[0], app[1]);
+}
+function minWin(id) { const w = document.getElementById('win-' + id); if (w) w.style.display = 'none'; }
+function maxWin(id) {
+    const w = document.getElementById('win-' + id);
+    if (!w) return;
+    const desk = document.getElementById('pcDesktop');
+    if (!desk) return;
+    if (w.dataset.max === '1') {  // restore
+        w.style.left = (w.dataset.l || 0) + 'px';
+        w.style.top = (w.dataset.t || 0) + 'px';
+        w.style.width = w.dataset.w || '';
+        w.style.height = w.dataset.h || '';
+        w.dataset.max = '0';
+        const ic = w.querySelector('.pc-win-max i');
+        if (ic) ic.className = 'fas fa-square';
+    } else {  // maximize (fill the desktop area)
+        w.dataset.l = w.offsetLeft;
+        w.dataset.t = w.offsetTop;
+        w.dataset.w = w.style.width;
+        w.dataset.h = w.style.height;
+        const r = desk.getBoundingClientRect();
+        w.style.left = '0px';
+        w.style.top = '0px';
+        w.style.width = r.width + 'px';
+        w.style.height = r.height + 'px';
+        w.dataset.max = '1';
+        const ic = w.querySelector('.pc-win-max i');
+        if (ic) ic.className = 'fas fa-window-restore';
+    }
+    w.style.zIndex = ++pcZ;
+}
+function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; w.style.zIndex = ++pcZ; } }
+function closeWin(id) {
+    const w = document.getElementById('win-' + id); if (w) w.remove();
+    const b = document.getElementById('task-' + id); if (b) b.remove();
+}
+function addTaskBtn(id, name, ico) {
+    const bar = document.getElementById('pcTaskApps');
+    if (!bar) return;
+    const b = document.createElement('button');
+    b.className = 'pc-task-btn active';
+    b.id = 'task-' + id;
+    b.innerHTML = '<i class="fas ' + ico + '"></i> ' + name;
+    b.onclick = () => { const w = document.getElementById('win-' + id); if (w && w.style.display === 'none') focusWin(id); else minWin(id); };
+    bar.appendChild(b);
+}
+function startPcClock() {
+    if (!pcClockT) pcClockT = setInterval(() => {
+        const c = document.getElementById('pcClock');
+        if (c) { const d = new Date(); c.innerText = d.toLocaleDateString() + ' ' + d.toLocaleTimeString(); }
+    }, 1000);
+}
+function stopPcClock() { if (pcClockT) { clearInterval(pcClockT); pcClockT = null; } }
+function pcStartMenu() {
+    let m = document.getElementById('pcStartMenu');
+    if (m) { m.remove(); return; }
+    m = document.createElement('div');
+    m.id = 'pcStartMenu';
+    m.className = 'pc-start-menu';
+    const apps = [['vpc', 'Browser', 'fa-globe'], ['console', 'Terminal', 'fa-terminal'], ['files', 'Files', 'fa-folder-open'], ['processes', 'Processes', 'fa-microchip'], ['agent', 'Agent', 'fa-robot'], ['profile', 'Settings', 'fa-user-cog']];
+    apps.forEach(a => {
+        const b = document.createElement('button');
+        b.innerHTML = '<i class="fas ' + a[2] + '"></i> ' + a[1];
+        b.onclick = () => { openApp(a[0]); m.remove(); };
+        m.appendChild(b);
+    });
+    const sep = document.createElement('div');
+    sep.className = 'pc-start-sep';
+    m.appendChild(sep);
+    const cl = document.createElement('button');
+    cl.innerHTML = '<i class="fas fa-border-all"></i> Classic Panel View';
+    cl.onclick = () => { document.body.classList.remove('pc-mode'); m.remove(); };
+    m.appendChild(cl);
+    document.body.appendChild(m);
+}
+
+/* ═══════════ VIRTUAL PC (anonymous browser-in-browser) ═══════════ */
+let vpcTimer = null;
+let VPC_W = 1280, VPC_H = 800;
+function refreshVpcScreen() { const img = document.getElementById('vpcImg'); if (img) img.src = '/vpc/screen?t=' + Date.now(); }
+let vpcBusy = false;
+let vpcSeqTimer = null;
+let vpcLastSeq = -1;
+/* smart screen refresh: ছোট JSON (seq) check → শুধু বদল হলে ছবি fetch (ট্রাফিক/ফ্লিকার কম) */
+function vpcSeqTick() {
+    fetch('/vpc/seq').then(r => r.json()).then(d => {
+        if (!d || d.status !== 'success') return;
+        if (d.ready) {
+            if (d.seq !== vpcLastSeq) { vpcLastSeq = d.seq; refreshVpcScreen(); }
+        } else {
+            vpcLastSeq = -1;
+        }
+    }).catch(() => {});
+}
+let vpcAnonTimer = null;
+let vpcAnonData = null;
+let vpcRotUntil = 0;
+function vpcAnonRefresh() {
+    fetch('/vpc/anon').then(r => r.json()).then(d => {
+        if (!d || d.status !== 'success') return;
+        vpcAnonData = d;
+        const bar = document.getElementById('vpcAnon');
+        if (bar) {
+            if (d.ready) { bar.classList.remove('hidden'); bar.classList.add('flex'); }
+            else bar.classList.add('hidden');
+        }
+        const ipEl = document.getElementById('anonIp');
+        if (ipEl) {
+            if (d.ip) { ipEl.textContent = 'IP: ' + d.ip; ipEl.className = d.ip_ok ? 'text-green-400' : 'text-amber-300'; }
+            else ipEl.textContent = d.proxy ? 'IP: …' : 'IP: —';
+        }
+        const uaEl = document.getElementById('anonUa');
+        if (uaEl) uaEl.textContent = d.ua_short ? 'UA: ' + d.ua_short : 'UA: —';
+        const fpEl = document.getElementById('anonFp');
+        if (fpEl) fpEl.textContent = 'FP#' + d.fp_id;
+        const warn = document.getElementById('vpcNoProxy');
+        if (warn) warn.classList.toggle('hidden', !d.ready || d.proxy_count > 0);
+        const sel = document.getElementById('vpcRotSel');
+        if (sel) sel.value = String(d.rotate_on ? d.rotate_every : 0);
+        if (d.rotate_on) vpcRotUntil = Date.now() + d.rotate_every * 1000;
+        else vpcRotUntil = 0;
+    }).catch(() => {});
+}
+function vpcAnonTick() {
+    const t = document.getElementById('vpcRotTimer');
+    if (!t) return;
+    if (vpcRotUntil > Date.now()) t.textContent = '⏱ ' + Math.max(0, Math.round((vpcRotUntil - Date.now()) / 1000)) + 's';
+    else if (vpcAnonData && vpcAnonData.rotate_on) t.textContent = '⏱ …';
+    else t.textContent = '';
+}
+function vpcRotate() {
+    if (vpcBusy) return;
+    vpcBusy = true;
+    fetch('/vpc/rotate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') { refreshVpcScreen(); vpcAnonRefresh(); } }).catch(() => {})
+        .finally(() => { vpcBusy = false; });
+}
+function vpcSetRotate(v) {
+    fetch('/vpc/anon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ interval: parseInt(v, 10) || 0 }) })
+        .then(r => r.json()).then(d => { vpcAnonRefresh(); }).catch(() => {});
+}
+function vpcShowProxy() { const b = document.getElementById('vpcProxyBox'); if (b) b.classList.remove('hidden'); }
+function vpcHideProxy() { const b = document.getElementById('vpcProxyBox'); if (b) b.classList.add('hidden'); }
+function vpcSaveProxy() {
+    const tx = document.getElementById('vpcProxyText').value;
+    fetch('/vpc/proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: tx }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') { vpcHideProxy(); vpcAnonRefresh(); } }).catch(() => {});
+}
+function startVpcRefresh() {
+    refreshVpcScreen(); vpcTabsRender(); vpcAnonRefresh(); initVpcTouch();
+    if (!vpcTimer) vpcTimer = setInterval(() => {
+        const v = document.getElementById('viewVpc');
+        if (!v || v.classList.contains('hidden')) return;
+        vpcTabsRender();
+    }, 2500);
+    if (!vpcSeqTimer) vpcSeqTimer = setInterval(() => {
+        const v = document.getElementById('viewVpc');
+        if (!v || v.classList.contains('hidden')) return;
+        vpcSeqTick();
+    }, 1100);
+    if (!vpcAnonTimer) vpcAnonTimer = setInterval(() => {
+        const v = document.getElementById('viewVpc');
+        if (!v || v.classList.contains('hidden')) return;
+        vpcAnonRefresh(); vpcAnonTick();
+    }, 3000);
+    setTimeout(() => { const h = document.getElementById('vpcHint'); if (h) h.style.display = 'none'; }, 4000);
+}
+function stopVpcRefresh() {
+    if (vpcTimer) { clearInterval(vpcTimer); vpcTimer = null; }
+    if (vpcSeqTimer) { clearInterval(vpcSeqTimer); vpcSeqTimer = null; }
+}
+function vpcGo() {
+    const u = document.getElementById('vpcUrl').value.trim();
+    if (!u) return;
+    fetch('/vpc/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') { document.getElementById('vpcUrl').value = d.url; refreshVpcScreen(); } }).catch(() => {});
+}
+function vpcNav(act) {
+    fetch('/vpc/' + act).then(r => r.json()).then(d => { if (d && d.status === 'success' && d.url) document.getElementById('vpcUrl').value = d.url; refreshVpcScreen(); }).catch(() => {});
+}
+function vpcClick(e) {
+    if (vpcBusy) return;
+    const img = document.getElementById('vpcImg');
+    if (!img || !img.src) return;
+    const r = img.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = Math.max(0, Math.min(VPC_W - 1, Math.round((e.clientX - r.left) * (VPC_W / r.width))));
+    const y = Math.max(0, Math.min(VPC_H - 1, Math.round((e.clientY - r.top) * (VPC_H / r.height))));
+    vpcBusy = true;
+    fetch('/vpc/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
+        .then(r => r.json()).then(d => {
+            if (d.status === 'success') {
+                refreshVpcScreen();
+                // input-এ click করলে mobile/tablet-এ type bar-এ focus → keyboard auto খোলে
+                if (window.matchMedia('(pointer: coarse)').matches) {
+                    const openKb = () => { const tb = document.getElementById('vpcType'); if (tb) tb.focus(); };
+                    if (d.focus) openKb();
+                    else { // click focus না ধরলে hover probe — input হলে keyboard খুলে দাও
+                        fetch('/vpc/hover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
+                            .then(r2 => r2.json()).then(h => { if (h && h.kind === 'text') openKb(); }).catch(() => {});
+                    }
+                }
+            }
+        }).catch(() => {})
+        .finally(() => { vpcBusy = false; });
+}
+/* টাইপ বার = live bridge: যা লেখা হয় সাথে সাথে পেজে পাঠায়, Enter = পেজে ↵, ← = Backspace */
+let vpcTypeBuf = '';
+let vpcTypeBufT = null;
+function vpcTypeSend(text) {
+    return fetch('/vpc/type', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {});
+}
+function vpcKeySendQ(k) {
+    return fetch('/vpc/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {});
+}
+function vpcKeySend(k) { vpcKeySendQ(k); }
+/* typing debounce: দ্রুত টাইপ করা chars 80ms-এ এক ব্যাচে যায় → একবার screenshot (স্মুথ) */
+function vpcTypeFlush() {
+    if (vpcTypeBuf) {
+        const t = vpcTypeBuf;
+        vpcTypeBuf = '';
+        return vpcTypeSend(t);
+    }
+    return Promise.resolve();
+}
+function vpcTypeLive(e) {
+    const inp = e.target;
+    const t = inp.value;
+    inp.value = '';
+    if (!t) return;
+    vpcTypeBuf += t;
+    if (vpcTypeBufT) clearTimeout(vpcTypeBufT);
+    vpcTypeBufT = setTimeout(vpcTypeFlush, 80);
+}
+function vpcTypeKey(e) {
+    if (e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Tab') {
+        e.preventDefault();
+        if (vpcTypeBufT) { clearTimeout(vpcTypeBufT); vpcTypeBufT = null; }
+        const key = { 'Enter': 'Enter', 'Backspace': 'Backspace', 'Tab': 'Tab' }[e.key];
+        vpcTypeFlush().then(() => vpcKeySendQ(key));
+    } else if (e.key.length === 1) { /* printable — input event পাঠাবে */ }
+}
+function vpcSendType() {
+    if (vpcTypeBufT) { clearTimeout(vpcTypeBufT); vpcTypeBufT = null; }
+    vpcTypeFlush().then(() => vpcKeySendQ('Enter'));
+}
+/* desktop: পেজে click করে সরাসরি physical keyboard-এ type করো — key গুলো পেজে চলে যায় */
+let vpcKbBuf = '';
+let vpcKbT = null;
+const VPC_SPECIAL = { 'Enter': 'Enter', 'Backspace': 'Backspace', 'Tab': 'Tab', 'Escape': 'Escape', 'Delete': 'Delete', 'Home': 'Home', 'End': 'End', 'PageUp': 'PageUp', 'PageDown': 'PageDown', 'ArrowUp': 'ArrowUp', 'ArrowDown': 'ArrowDown', 'ArrowLeft': 'ArrowLeft', 'ArrowRight': 'ArrowRight' };
+function vpcKbFlush() {
+    if (!vpcKbBuf) return Promise.resolve();
+    const t = vpcKbBuf; vpcKbBuf = '';
+    return vpcTypeSend(t);
+}
+function vpcOnKey(e) {
+    const v = document.getElementById('viewVpc');
+    if (!v || v.classList.contains('hidden')) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (VPC_SPECIAL[k] !== undefined) {
+        e.preventDefault();
+        if (vpcKbT) { clearTimeout(vpcKbT); vpcKbT = null; }
+        vpcKbFlush().then(() => vpcKeySendQ(VPC_SPECIAL[k]));
+        return;
+    }
+    if (k.length === 1) {
+        e.preventDefault();
+        vpcKbBuf += k;
+        if (vpcKbT) clearTimeout(vpcKbT);
+        vpcKbT = setTimeout(vpcKbFlush, 110);
+    }
+}
+document.addEventListener('keydown', vpcOnKey);
+/* hover → cursor context-aware: input=text(⎸), link=pointer(👆), নাহলে default — real Chrome-এর মতো */
+let vpcHovBusy = false, vpcHovPend = null, vpcHovLast = 0;
+function vpcHovReq(x, y) {
+    vpcHovBusy = true;
+    fetch('/vpc/hover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
+        .then(r => r.json()).then(d => {
+            const img = document.getElementById('vpcImg');
+            if (img && d && d.status === 'success') {
+                img.style.cursor = d.kind === 'text' ? 'text' : (d.kind === 'link' ? 'pointer' : 'default');
+            }
+        }).catch(() => {})
+        .finally(() => {
+            vpcHovBusy = false;
+            if (vpcHovPend) { const p = vpcHovPend; vpcHovPend = null; vpcHovReq(p[0], p[1]); }
+        });
+}
+function vpcHover(e) {
+    const img = document.getElementById('vpcImg');
+    if (!img || !img.src) return;
+    const r = img.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = Math.max(0, Math.min(VPC_W - 1, Math.round((e.clientX - r.left) * (VPC_W / r.width))));
+    const y = Math.max(0, Math.min(VPC_H - 1, Math.round((e.clientY - r.top) * (VPC_H / r.height))));
+    const nowTs = Date.now();
+    if (nowTs - vpcHovLast < 90) { vpcHovPend = [x, y]; return; }
+    vpcHovLast = nowTs;
+    if (vpcHovBusy) { vpcHovPend = [x, y]; return; }
+    vpcHovReq(x, y);
+}
+function vpcClose() { fetch('/vpc/close').then(() => { const img = document.getElementById('vpcImg'); if (img) img.src = ''; }).catch(() => {}); }
+/* স্ক্রিন zoom — Chrome-এর মতো ছোট/বড় (Fit ↔ % zoom) */
+let vpcZoomFit = true, vpcZoomPct = 100;
+function vpcZoomApply() {
+    const img = document.getElementById('vpcImg');
+    if (!img) return;
+    if (vpcZoomFit) {
+        img.style.width = '';
+        img.style.maxWidth = '100%';
     } else {
-      nameText.textContent = entry.name;
+        img.style.maxWidth = 'none';
+        img.style.width = Math.max(200, Math.round(VPC_W * vpcZoomPct / 100)) + 'px';
     }
-    const meta = document.createElement('div'); meta.className = 'file-meta';
-    meta.textContent = entry.is_dir ? 'Folder' : ('/' + rel);
-    nameText.appendChild(meta);
-    nameWrap.append(icon, nameText);
-    nameCell.appendChild(nameWrap);
+    const lbl = document.getElementById('vpcZoomLbl');
+    if (lbl) lbl.textContent = vpcZoomFit ? 'Fit' : vpcZoomPct + '%';
+}
+function vpcZoomStep(d) {
+    vpcZoomPct = Math.max(25, Math.min(400, vpcZoomPct + d));
+    vpcZoomFit = false;
+    vpcZoomApply();
+}
+function vpcZoomFitMode() { vpcZoomFit = true; vpcZoomApply(); }
+function vpcZoomToggle() { if (vpcZoomFit) { vpcZoomFit = false; vpcZoomPct = 100; } else vpcZoomFit = true; vpcZoomApply(); }
+/* VPC tabs + scroll (real Chrome feel) */
+function vpcScroll(dx, dy) {
+    fetch('/vpc/scroll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dx, dy }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {});
+}
+let vpcWheelT = null;
+let vpcWheelAcc = 0;
+function vpcWheel(e) {
+    e.preventDefault();
+    if (e.ctrlKey) {  // Ctrl+Wheel = zoom (real Chrome-এর মতো)
+        vpcZoomPct = Math.max(25, Math.min(400, vpcZoomPct + (e.deltaY < 0 ? 15 : -15)));
+        vpcZoomFit = false;
+        vpcZoomApply();
+        return;
+    }
+    vpcWheelAcc += e.deltaY;
+    if (vpcWheelT) return;  // debounce
+    vpcWheelT = setTimeout(() => {
+        vpcWheelT = null;
+        const dy = Math.max(-1500, Math.min(1500, vpcWheelAcc * 1.8));
+        vpcWheelAcc = 0;
+        vpcScroll(0, Math.round(dy));
+    }, 150);
+}
+function vpcNewTab() {
+    fetch('/vpc/newtab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') vpcTabsRender(); refreshVpcScreen(); }).catch(() => {});
+}
+function vpcSwitchTab(idx) {
+    fetch('/vpc/switchtab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') vpcTabsRender(); refreshVpcScreen(); }).catch(() => {});
+}
+function vpcCloseTab(idx) {
+    fetch('/vpc/closetab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') vpcTabsRender(); refreshVpcScreen(); }).catch(() => {});
+}
+function vpcTabsRender() {
+    const bar = document.getElementById('vpcTabs');
+    if (!bar) return;
+    fetch('/vpc/status').then(r => r.json()).then(d => {
+        const info = d.tab_info || [];
+        if (d.vw) { VPC_W = d.vw; VPC_H = d.vh; }
+        const n = d.tabs || 0, act = d.active || 0;
+        bar.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+            const t = document.createElement('button');
+            t.className = 'vpc-tab' + (i === act ? ' active' : '');
+            let host = 'New Tab';
+            try { host = new URL(info[i] ? info[i].url : 'about:blank').hostname || 'New Tab'; } catch (e) {}
+            t.innerHTML = '<span>' + host + '</span><i class="fas fa-times vpc-tab-x" onclick="event.stopPropagation();vpcCloseTab(' + i + ')"></i>';
+            t.onclick = () => vpcSwitchTab(i);
+            bar.appendChild(t);
+        }
+        const add = document.createElement('button');
+        add.className = 'vpc-tab add';
+        add.innerHTML = '<i class="fas fa-plus"></i>';
+        add.onclick = vpcNewTab;
+        bar.appendChild(add);
+        // active tab-এর URL omnibox-এ sync করো (real Chrome-এর মতো)
+        const u = document.getElementById('vpcUrl');
+        const lk = document.getElementById('vpcLock');
+        const cur = info[act] || {};
+        if (u && cur.url) {
+            if (document.activeElement !== u) u.value = cur.url;
+            if (lk) {
+                const isHttps = /^https:\/\//i.test(cur.url || '');
+                lk.className = 'fas ' + (isHttps ? 'fa-lock' : 'fa-globe');
+                lk.style.color = isHttps ? '#188038' : '#5f6368';
+            }
+        }
+    }).catch(() => {});
+}
+/* mobile swipe = scroll, tap = click */
+function vpcTouch(e) {
+    const img = document.getElementById('vpcImg');
+    if (!img || !img.src) return;
+    if (e.type === 'pointerdown') {
+        img._tx = e.clientX; img._ty = e.clientY; img._tm = Date.now();
+    } else if (e.type === 'pointerup') {
+        if (img._tx === undefined) return;
+        const dx = e.clientX - img._tx, dy = e.clientY - img._ty;
+        const dt = Date.now() - img._tm;
+        if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) vpcScroll(0, Math.round(-dy * 1.6));
+        else if (dt < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20) vpcClick(e);
+        img._tx = img._ty = undefined;
+    }
+}
+/* initialize touch handling on vpc screen */
+function initVpcTouch() {
+    const img = document.getElementById('vpcImg');
+    if (img && !img._touchInit) {
+        img._touchInit = true;
+        img.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') vpcTouch(e); });
+        img.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') vpcTouch(e); });
+        img.addEventListener('mousemove', vpcHover);
+        img.addEventListener('mouseleave', () => { if (img) img.style.cursor = 'default'; });
+    }
+}
+setTimeout(initVpcTouch, 1500);
 
-    const sizeCell = document.createElement('td');
-    sizeCell.textContent = entry.is_dir ? '—' : (entry.size_h || (entry.size != null ? entry.size + ' B' : '—'));
-    const modifiedCell = document.createElement('td');
-    modifiedCell.textContent = entry.mtime || '—';
+/* ═══════════ XTERM MULTI-TERMINAL (real terminal feel: tabs, cmd/PS, prompt, history, complete) ═══════════ */
+let termStarted = false;
+let termTabs = [];          // [{id, name, mode, buf, hist, histIdx, lastLog, winCwd, busy, term, fit, btn, el}]
+let activeTermIdx = -1;
+const TERM_CMDS = ['help','ls','dir','cd','pwd','cat','echo','mkdir','touch','rm','cp','mv','whoami','date','clear','cls','python','python3','node','npm','pip','pip3','where','type','ver','Get-ChildItem','Get-Process','Get-Location','Get-Date','Get-Content','powershell','pwsh'];
 
-    const actionCell = document.createElement('td');
-    const actions = document.createElement('div'); actions.className = 'actions';
-    if (entry.is_dir) {
-      actions.appendChild(makeButton('Open', 'primary', () => loadFiles(rel)));
+function ansiFromHex(h) {
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return '\x1b[38;2;' + r + ';' + g + ';' + b + 'm';
+}
+function htmlToAnsi(html) {
+    let s = html || '';
+    s = s.replace(/<div[^>]*>/g, '').replace(/<\/div>/g, '\n');
+    s = s.replace(/<span[^>]*color:\s*#([0-9a-fA-F]{6})[^>]*>/g, (m, h) => ansiFromHex(h));
+    s = s.replace(/<span[^>]*>/g, '').replace(/<\/span>/g, '\x1b[0m');
+    s = s.replace(/<[^>]+>/g, '');
+    // xterm-এ প্রতিটা লাইন বাম থেকে শুরু করতে সব নিউলাইন CRLF করো (bare \n দিলে আউটপুট বেঁকে যায়)
+    s = s.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+    return s;
+}
+function termPrompt(tab) {
+    const cwd = tab.winCwd || '~';
+    const v = tab.venv ? '\x1b[38;2;80;250;123m(' + tab.venv + ') \x1b[0m' : '';
+    if (tab.mode === 'ps') return v + '\x1b[38;2;56;189;248mPS \x1b[0m\x1b[38;2;241;245;249m' + cwd + '\x1b[0m\x1b[38;2;251;191;36m>\x1b[0m ';
+    return v + '\x1b[38;2;241;245;249m' + cwd + '\x1b[0m\x1b[38;2;251;191;36m>\x1b[0m ';
+}
+function drawPrompt(tab) {
+    if (!tab || !tab.term || tab.busy) return;
+    tab.term.write('\r\x1b[K' + termPrompt(tab));
+}
+function updateTermHeader() {
+    const tab = termTabs[activeTermIdx];
+    if (!tab) return;
+    const c = document.getElementById('termCwd'); if (c) c.innerText = tab.winCwd || '~';
+    const m = document.getElementById('modeToggle');
+    if (m) {
+        m.innerText = tab.mode === 'ps' ? 'PS' : 'CMD';
+        m.style.color = tab.mode === 'ps' ? '#22d3ee' : '#3b82f6';
+        m.style.borderColor = tab.mode === 'ps' ? 'rgba(34,211,238,.35)' : 'rgba(59,130,246,.35)';
+        m.style.background = tab.mode === 'ps' ? 'rgba(34,211,238,.1)' : 'rgba(59,130,246,.1)';
+    }
+}
+function replaceBuf(tab, text) {
+    tab.buf = text;
+    tab.term.write('\r\x1b[K' + termPrompt(tab) + text);
+}
+function handleTermData(tab, data) {
+    const t = tab.term;
+    if (data === '\r') {
+        const val = tab.buf.trim(); tab.buf = '';
+        t.write('\r\n');
+        if (!val) { drawPrompt(tab); return; }
+        tab.hist.push(val); if (tab.hist.length > 100) tab.hist.shift(); tab.histIdx = -1;
+        if (val === 'clear' || val === 'cls') { clearTerminal(); return; }
+        tab.busy = true;
+        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: val, term: tab.id, mode: tab.mode }) })
+            .then(r => r.json())
+            .catch(() => { tab.busy = false; t.write('\x1b[38;2;248;113;113mNetwork error\x1b[0m\r\n'); drawPrompt(tab); });
+        return;
+    }
+    if (data === '\x7f') { if (tab.buf) { tab.buf = tab.buf.slice(0, -1); t.write('\b \b'); } return; }
+    if (data === '\x03') {
+        tab.buf = ''; t.write('^C\r\n');
+        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: true, term: tab.id, mode: tab.mode }) }).catch(() => {});
+        tab.busy = false;
+        setTimeout(() => drawPrompt(tab), 200);
+        return;
+    }
+    if (data === '\x0c') { clearTerminal(); return; }
+    if (data === '\x1b[A') {
+        if (tab.hist.length) { tab.histIdx = (tab.histIdx < 0) ? tab.hist.length - 1 : Math.max(0, tab.histIdx - 1); replaceBuf(tab, tab.hist[tab.histIdx]); }
+        return;
+    }
+    if (data === '\x1b[B') {
+        if (tab.histIdx >= 0) { tab.histIdx++; replaceBuf(tab, (tab.histIdx >= tab.hist.length) ? '' : tab.hist[tab.histIdx]); if (tab.histIdx >= tab.hist.length) tab.histIdx = -1; }
+        return;
+    }
+    if (data === '\t') {
+        const cur = tab.buf.trim();
+        const words = TERM_CMDS.concat(tab.hist.slice(-20));
+        const matches = words.filter(w => w.startsWith(cur) && w !== cur);
+        if (matches.length) replaceBuf(tab, matches[0]);
+        return;
+    }
+    if (data >= ' ' || data === '\t') { tab.buf += data; t.write(data); }
+}
+function createTerminalTab(id, name, mode) {
+    const tab = { id: id || 'main', name: name || 'Terminal', mode: mode || 'cmd', buf: '', hist: [], histIdx: -1, lastLog: '', winCwd: '~', busy: false, venv: '' };
+    const btn = document.createElement('button');
+    btn.className = 'term-tab';
+    btn.innerHTML = '<span class="term-tab-name">' + tab.name + '</span><i class="fas fa-times term-tab-x" onclick="event.stopPropagation();closeTermTab(\'' + tab.id + '\')"></i>';
+    btn.onclick = () => switchTermTab(tab.id);
+    tab.btn = btn;
+    document.getElementById('termTabs').appendChild(btn);
+    const host = document.getElementById('termHost');
+    const tel = document.createElement('div');
+    tel.className = 'term-instance';
+    tel.style.display = 'none';
+    host.appendChild(tel);
+    tab.el = tel;
+    tab.term = new Terminal({
+        cursorBlink: true,
+        fontFamily: "'Fira Code', monospace",
+        fontSize: 13,
+        theme: { background: '#04070d', foreground: '#4ade80', cursor: '#4ade80', selectionBackground: 'rgba(26,79,204,.4)' },
+        scrollback: 5000,
+        rightClickSelectsWord: false
+    });
+    tab.fit = new FitAddon.FitAddon();
+    tab.term.loadAddon(tab.fit);
+    tab.term.open(tel);
+    tab.term.writeln('\x1b[38;2;26;79;204mDeveloper X VPS Terminal — ' + tab.name + '\x1b[0m');
+    tab.term.writeln('Type "help" · ↑↓ history · Tab complete · Ctrl+L clear · Ctrl+C cancel · Ctrl+V / right-click paste');
+    tab.term.writeln('');
+    tab.term.onData(d => handleTermData(tab, d));
+    tab.term.attachCustomKeyEventHandler(e => {
+        if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+            if (tab.term.hasSelection()) {
+                // text selected + Ctrl+C = COPY (program kill হবে না)
+                e.preventDefault();
+                const sel = tab.term.getSelection();
+                navigator.clipboard.writeText(sel).then(() => { tab.term.clearSelection(); }).catch(() => {});
+                return false;
+            }
+            return true;  // selection নেই → ^C যায় → program kill
+        }
+        if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+            e.preventDefault();
+            navigator.clipboard.readText().then(t => { if (t) tab.term.paste(t.replace(/\r?\n/g, ' ')); }).catch(() => {});
+            return false;
+        }
+        return true;
+    });
+    tel.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        navigator.clipboard.readText().then(t => { if (t) tab.term.paste(t.replace(/\r?\n/g, ' ')); }).catch(() => {});
+    });
+    termTabs.push(tab);
+    return tab;
+}
+function switchTermTab(id) {
+    const idx = termTabs.findIndex(t => t.id === id);
+    if (idx < 0) return;
+    activeTermIdx = idx;
+    termTabs.forEach((t, i) => {
+        t.el.style.display = (i === idx) ? 'block' : 'none';
+        t.btn.classList.toggle('active', i === idx);
+    });
+    try { termTabs[idx].fit.fit(); } catch (e) {}
+    updateTermHeader();
+    pollTerm(termTabs[idx]);
+    try { termTabs[idx].term.focus(); } catch (e) {}
+}
+function addTermTab() {
+    const n = termTabs.length + 1;
+    fetch('/terminal/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(r => r.json()).then(d => { if (d.status === 'success' && d.term) { createTerminalTab(d.term, 'Terminal ' + n, 'cmd'); switchTermTab(d.term); } });
+}
+function closeTermTab(id) {
+    if (!id || id === 'main') return;
+    const idx = termTabs.findIndex(t => t.id === id);
+    if (idx < 0) return;
+    fetch('/terminal/close', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ term: id }) }).catch(() => {});
+    const tab = termTabs[idx];
+    try { tab.term.dispose(); } catch (e) {}
+    tab.el.remove(); tab.btn.remove();
+    termTabs.splice(idx, 1);
+    if (termTabs.length === 0) { createTerminalTab('main', 'Terminal', 'cmd'); }
+    activeTermIdx = Math.max(0, Math.min(activeTermIdx, termTabs.length - 1));
+    switchTermTab(termTabs[activeTermIdx].id);
+}
+function toggleTermMode() {
+    const tab = termTabs[activeTermIdx];
+    if (!tab) return;
+    tab.mode = (tab.mode === 'ps') ? 'cmd' : 'ps';
+    updateTermHeader();
+    if (tab.buf) replaceBuf(tab, tab.buf); else drawPrompt(tab);
+    pollTerm(tab);
+    try { tab.term.focus(); } catch (e) {}
+}
+let liveViewTimer = null;
+function toggleLiveView() {
+    const lv = document.getElementById('liveView');
+    const img = document.getElementById('liveImg');
+    if (!lv || !img) return;
+    const show = lv.style.display === 'none';
+    lv.style.display = show ? 'block' : 'none';
+    if (show) {
+        const refresh = () => { img.src = '/live?t=' + Date.now(); };
+        refresh();
+        liveViewTimer = setInterval(refresh, 3000);
+        try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
     } else {
-      if (isTextLike(entry.name)) actions.appendChild(makeButton('Edit', 'primary', () => openEditor(rel)));
-      if (isRunnable(entry.name)) {
-        actions.appendChild(makeButton('▶ Run', 'green', () => fileAction('run', rel)));
-        actions.appendChild(makeButton('■ Stop', 'red', () => fileAction('stop', rel, true)));
-        actions.appendChild(makeButton('↻ Restart', 'amber', () => fileAction('restart', rel, true)));
-      }
-      actions.appendChild(makeButton('Logs', '', () => openLogs(rel)));
-      const download = document.createElement('a');
-      download.className = 'btn small'; download.textContent = 'Download';
-      download.href = '/download/' + encodePath(rel);
-      actions.appendChild(download);
-      if (/\.zip$/i.test(entry.name)) actions.appendChild(makeButton('Unzip', 'amber', () => unzipFile(rel)));
+        if (liveViewTimer) { clearInterval(liveViewTimer); liveViewTimer = null; }
+        try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
     }
-    actions.appendChild(makeButton('Zip', '', () => zipItem(rel, entry.name)));
-    actions.appendChild(makeButton('Rename', '', () => renameItem(rel, entry.name)));
-    actions.appendChild(makeButton('Delete', 'red', () => deleteItem(rel, entry)));
-    actionCell.appendChild(actions);
-
-    row.append(nameCell, sizeCell, modifiedCell, actionCell);
-    tbody.appendChild(row);
-  });
+}
+function clearTerminal() {
+    const tab = termTabs[activeTermIdx];
+    if (!tab || !tab.term) return;
+    tab.lastLog = '';
+    // cls-এর সময় poll যেন পুরনো output আবার না লিখে — সাময়িকভাবে skip
+    tab.skipWrite = true;
+    setTimeout(() => { tab.skipWrite = false; }, 800);
+    // আসল cls: স্ক্রিন + scrollback দুটোই মুছো (xterm-এর clear() scrollback রাখে — reset() সব মুছে)
+    try { tab.term.reset(); } catch (e) { tab.term.clear(); }
+    fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: 'clear', term: tab.id, mode: tab.mode }) }).catch(() => {});
+    setTimeout(() => drawPrompt(tab), 80);
+    try { tab.term.focus(); } catch (e) {}
+}
+function pollTerm(tab) {
+    if (!tab || !tab.term) return;
+    if (tab.skipWrite) return;  // cls-এর পর পুরনো output ফিরে আসতে দিও না
+    fetch('/logs/terminal?term=' + encodeURIComponent(tab.id)).then(r => r.json()).then(d => {
+        if (!d) return;
+        if (d.win_cwd) { tab.winCwd = d.win_cwd; if (termTabs[activeTermIdx] === tab) updateTermHeader(); }
+        const venvChanged = (tab.venv || '') !== (d.venv || '');
+        if ('venv' in d) tab.venv = d.venv || '';
+        if (typeof d.busy === 'boolean') tab.busy = d.busy;
+        const logs = d.logs || '';
+        const delta = (tab.lastLog && logs.startsWith(tab.lastLog)) ? logs.substring(tab.lastLog.length) : logs;
+        const hasNew = logs !== tab.lastLog;
+        tab.lastLog = logs;
+        if (hasNew && delta) {
+            if (tab.buf) {
+                // typing অবস্থায় output এলো — ইনপুট লাইন মুছে output দেখাও, তারপর prompt+input পুনরায় আঁকো
+                tab.term.write('\r\x1b[K');
+                tab.term.write(htmlToAnsi(delta));
+                tab.term.write('\r\n' + termPrompt(tab) + tab.buf);
+            } else {
+                tab.term.write(htmlToAnsi(delta));
+            }
+        }
+        // venv বদলালে বা নতুন output এলে prompt আঁকো (venv prefix-সহ — real terminal)
+        if (venvChanged || (hasNew && delta)) {
+            if (!tab.busy && !tab.buf) drawPrompt(tab);
+        }
+    }).catch(() => {});
+}
+function initTerm() {
+    if (termStarted || !window.Terminal) return;
+    termStarted = true;
+    createTerminalTab('main', 'Terminal', 'cmd');
+    switchTermTab('main');
+    window.addEventListener('resize', () => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} });
+    window.addEventListener('load', () => { setTimeout(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} }, 300); });
+    // ফন্ট load হওয়ার পর আবার fit — নাহলে scroll ঠিকমতো কাজ করে না
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} });
+    setInterval(() => { termTabs.forEach(t => pollTerm(t)); }, 1000);
 }
 
-async function loadFiles(path = state.path, silent = false) {
-  const target = normalizePath(path);
-  try {
-    const data = await apiJson('/api/list?path=' + encodeURIComponent(target));
-    state.path = normalizePath(data.path ?? target);
-    state.entries = Array.isArray(data.entries) ? data.entries : [];
-    const url = state.path ? '/?path=' + encodeURIComponent(state.path) : '/';
-    history.replaceState(null, '', url + location.hash);
-    renderFiles();
-  } catch (error) {
-    if (!silent) toast(error.message, 'error');
-    if (!state.entries.length && target === normalizePath(initialPath || '')) {
-      state.entries = initialFiles.map((entry) => ({...entry, rel_path: normalizePath(entry.rel_path)}));
-      renderFiles();
-    }
-  }
+/* ═══════════ STATS + CHARTS ═══════════ */
+function updateStats() {
+    fetch('/stats?file=' + activeFile).then(r => r.json()).then(d => {
+        const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+        set('cpu', d.cpu); set('ram', d.ram); set('uptime', d.uptime);
+        set('net_in', d.net_in); set('net_out', d.net_out);
+        set('sb-cpu', d.cpu); set('sb-ram', d.ram); set('profile-storage', d.disk);
+        const c = parseFloat(d.cpu) || 0;
+        /* RAM: real host percentage (fallback for old payloads) */
+        const r = (d.ram_percent === null || d.ram_percent === undefined) ? (parseFloat(d.ram) || 0) : Number(d.ram_percent);
+        /* NET: real MiB delta from /stats instead of random noise */
+        const n = (parseFloat(d.net_in) || 0) + (parseFloat(d.net_out) || 0);
+        const cb = document.getElementById('sb-cpu-bar'); if (cb) cb.style.width = Math.min(c, 100) + '%';
+        const rb = document.getElementById('sb-ram-bar'); if (rb) rb.style.width = Math.min(r, 100) + '%';
+        if (cpuChart) { cpuChart.data.datasets[0].data.shift(); cpuChart.data.datasets[0].data.push(Math.min(c, 100)); cpuChart.update('none'); }
+        if (ramChart) { ramChart.data.datasets[0].data.shift(); ramChart.data.datasets[0].data.push(Math.min(r, 100)); ramChart.update('none'); }
+        if (netChart) { netChart.data.datasets[0].data.shift(); netChart.data.datasets[0].data.push(n); netChart.update('none'); }
+    }).catch(() => {});
 }
-
-async function uploadFiles(fileList) {
-  const files = Array.from(fileList || []);
-  if (!files.length) return;
-  let ok = 0;
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    $('uploadStatus').textContent = 'Uploading ' + (i + 1) + '/' + files.length + ': ' + file.name;
-    const form = new FormData();
-    form.append('file', file);
-    form.append('path', state.path);
-    try {
-      const data = await apiJson('/upload', {method: 'POST', body: form});
-      ok++;
-      toast(data.msg || (file.name + ' uploaded'));
-    } catch (error) {
-      toast(file.name + ': ' + error.message, 'error');
-    }
-  }
-  $('uploadStatus').textContent = ok + '/' + files.length + ' file uploaded.';
-  $('uploadInput').value = '';
-  await loadFiles(state.path, true);
-  loadStats(true);
-}
-
-function validItemName(name) {
-  return name && !name.includes('/') && !name.includes('\\') && name !== '.' && name !== '..';
-}
-async function createItem(kind) {
-  const input = $('newItemName');
-  const name = input.value.trim();
-  if (!validItemName(name)) { toast('Valid file/folder name dao; slash use kora jabe na.', 'error'); input.focus(); return; }
-  try {
-    const data = await postJson(kind === 'folder' ? '/create_folder' : '/create_file', {name, path: state.path});
-    toast(data.msg || (kind === 'folder' ? 'Folder created' : 'File created'));
-    input.value = '';
-    await loadFiles(state.path, true);
-    if (kind === 'file') openEditor(joinPath(state.path, name));
-  } catch (error) { toast(error.message, 'error'); }
-}
-
-async function fileAction(action, rel, confirmFirst = false) {
-  if (confirmFirst && !confirm(action.toUpperCase() + ' korte chao?\n' + rel)) return;
-  try {
-    const data = await apiJson('/' + action + '/' + encodePath(rel));
-    toast(data.msg || (action + ' done'));
-    if (action === 'run' || action === 'restart') setTimeout(() => openLogs(rel), 650);
-    setTimeout(() => { loadProcesses(true); loadStats(true); }, 500);
-  } catch (error) { toast(error.message, 'error'); }
-}
-async function deleteItem(rel, entry) {
-  const warning = entry.is_dir
-    ? 'Folder shoho bhitore sob file permanently delete hobe:\n' + rel + '\n\nSure?'
-    : 'File permanently delete hobe:\n' + rel + '\n\nSure?';
-  if (!confirm(warning)) return;
-  try {
-    const data = await apiJson('/delete/' + encodePath(rel));
-    toast(data.msg || 'Deleted');
-    await loadFiles(state.path, true);
-    loadProcesses(true); loadStats(true);
-  } catch (error) { toast(error.message, 'error'); }
-}
-async function renameItem(rel, oldName) {
-  const newName = prompt('New name dao:', oldName);
-  if (newName === null) return;
-  const clean = newName.trim();
-  if (!validItemName(clean)) { toast('Valid name dao; slash use kora jabe na.', 'error'); return; }
-  const target = joinPath(parentPath(rel), clean);
-  if (target === rel) return;
-  try {
-    const data = await postJson('/rename', {old: rel, new: target});
-    toast(data.msg || 'Renamed');
-    await loadFiles(state.path, true);
-  } catch (error) { toast(error.message, 'error'); }
-}
-async function zipItem(rel, name) {
-  const zipName = (name.replace(/\.[^.]+$/, '') || 'archive') + '.zip';
-  if (!confirm('Zip banabe?\n' + rel + '\n→ /' + zipName + '\n\nSame name thakle overwrite hote pare.')) return;
-  try {
-    const data = await postJson('/api/zip', {path: rel, name: zipName});
-    toast(data.msg || 'Zip created');
-    await loadFiles(state.path, true);
-  } catch (error) { toast(error.message, 'error'); }
-}
-async function unzipFile(rel) {
-  if (!confirm('Zip extract korbe? Existing same-name file overwrite hote pare.\n' + rel)) return;
-  try {
-    const data = await postJson('/api/unzip', {path: rel});
-    toast(data.msg || 'Unzipped');
-    await loadFiles(state.path, true);
-  } catch (error) { toast(error.message, 'error'); }
-}
-
-function openModal(id) { $(id).classList.add('open'); }
-function closeModal(id) {
-  $(id).classList.remove('open');
-  if (id === 'logModal' && state.logTimer) { clearInterval(state.logTimer); state.logTimer = null; }
-}
-async function openEditor(rel) {
-  state.editorPath = rel;
-  $('editorTitle').textContent = 'Edit — ' + rel;
-  $('editorText').value = '';
-  $('editorText').placeholder = 'Loading…';
-  openModal('editorModal');
-  try {
-    const data = await apiJson('/edit/' + encodePath(rel));
-    $('editorText').value = String(data.content ?? '');
-    $('editorText').focus();
-  } catch (error) {
-    $('editorText').placeholder = 'File load hoyni.';
-    toast(error.message, 'error');
-  }
-}
-async function saveEditor() {
-  if (!state.editorPath) return;
-  const button = $('saveEditorBtn');
-  button.disabled = true; button.textContent = 'Saving…';
-  try {
-    const data = await postJson('/edit/' + encodePath(state.editorPath), {content: $('editorText').value});
-    toast(data.msg || 'File saved');
-    closeModal('editorModal');
-    await loadFiles(state.path, true);
-  } catch (error) { toast(error.message, 'error'); }
-  finally { button.disabled = false; button.textContent = 'Save file'; }
-}
-
-async function refreshLogs() {
-  if (!state.logPath) return;
-  try {
-    const data = await apiJson('/logs/' + encodePath(state.logPath));
-    const view = $('logView');
-    const nearBottom = view.scrollTop + view.clientHeight >= view.scrollHeight - 80;
-    view.textContent = stripLogHtml(data.logs || '') || 'No logs yet.';
-    if (nearBottom) view.scrollTop = view.scrollHeight;
-  } catch (error) {
-    $('logView').textContent = error.message;
-  }
-}
-function openLogs(rel) {
-  state.logPath = rel;
-  $('logTitle').textContent = 'Logs — ' + rel;
-  $('logView').textContent = 'Loading…';
-  openModal('logModal');
-  refreshLogs();
-  if (state.logTimer) clearInterval(state.logTimer);
-  state.logTimer = setInterval(() => {
-    if ($('logModal').classList.contains('open') && $('logAutoRefresh').checked && !document.hidden) refreshLogs();
-  }, 2000);
-}
-
-async function loadStats(silent = false) {
-  try {
-    const data = await apiJson('/stats');
-    $('statCpu').textContent = data.cpu ?? '—';
-    $('statRam').textContent = data.ram ?? '—';
-    $('statDisk').textContent = data.disk ?? '—';
-    $('statUptime').textContent = data.uptime ?? 'Offline';
-    $('statNetIn').textContent = data.net_in ?? '—';
-    $('statNetOut').textContent = data.net_out ?? '—';
-    $('statTime').textContent = 'Server time: ' + (data.current_time || '—');
-    $('statExpiry').textContent = 'Expiry: ' + (data.expiry_date || 'N/A');
-  } catch (error) { if (!silent) toast(error.message, 'error'); }
-}
-
-function renderProcesses() {
-  const list = $('processList');
-  list.replaceChildren();
-  const aliveCount = state.processes.filter((p) => p.alive).length;
-  $('processBadge').textContent = aliveCount;
-  $('statProcesses').textContent = aliveCount;
-  $('processEmpty').classList.toggle('hidden', state.processes.length !== 0);
-  state.processes.forEach((proc) => {
-    const card = document.createElement('div'); card.className = 'process';
-    const head = document.createElement('div'); head.className = 'process-head';
-    const title = document.createElement('div'); title.className = 'process-title'; title.textContent = proc.file || 'Unknown';
-    const pill = document.createElement('span'); pill.className = 'status-pill' + (proc.alive ? '' : ' off');
-    pill.textContent = proc.alive ? 'Running' : 'Stopped';
-    head.append(title, pill);
-    const meta = document.createElement('div'); meta.className = 'muted small-text';
-    meta.textContent = (proc.runtime || 'Process') + ' · PID ' + (proc.pid ?? '—') + ' · Uptime ' + (proc.uptime || '—');
-    const actions = document.createElement('div'); actions.className = 'actions'; actions.style.marginTop = '10px';
-    if (proc.file) {
-      actions.appendChild(makeButton('Logs', '', () => openLogs(proc.file)));
-      actions.appendChild(makeButton('↻ Restart', 'amber', () => fileAction('restart', proc.file, true)));
-      actions.appendChild(makeButton('■ Stop', 'red', () => fileAction('stop', proc.file, true)));
-    }
-    card.append(head, meta, actions);
-    list.appendChild(card);
-  });
-}
-async function loadProcesses(silent = false) {
-  try {
-    const data = await apiJson('/api/processes');
-    state.processes = Array.isArray(data.processes) ? data.processes : [];
-    renderProcesses();
-  } catch (error) { if (!silent) toast(error.message, 'error'); }
-}
-
-async function loadNotifications(silent = false) {
-  try {
-    const data = await apiJson('/get_latest_notif');
-    const messages = Array.isArray(data.all_msgs) ? data.all_msgs.slice().reverse() : [];
-    $('noticeBadge').textContent = messages.length;
-    const list = $('noticeList');
-    list.replaceChildren();
-    $('noticeEmpty').classList.toggle('hidden', messages.length !== 0);
-    messages.slice(0, 20).forEach((item) => {
-      const card = document.createElement('article'); card.className = 'notice';
-      const head = document.createElement('div'); head.className = 'notice-head';
-      const title = document.createElement('div'); title.className = 'notice-title'; title.textContent = '📢 Broadcast';
-      const time = document.createElement('span'); time.className = 'muted small-text'; time.textContent = item.time || '';
-      const body = document.createElement('p'); body.textContent = String(item.text ?? '');
-      head.append(title, time);
-      card.append(head, body);
-      list.appendChild(card);
+function makeChart(id, label, color) {
+    const c = document.getElementById(id); if (!c) return null;
+    return new Chart(c, {
+        type: 'line',
+        data: { labels: Array(30).fill(''), datasets: [{ label, data: Array(30).fill(0), borderColor: color, backgroundColor: color + '22', borderWidth: 1.5, fill: true, tension: .4, pointRadius: 0 }] },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { display: false }, y: { beginAtZero: true, grid: { color: '#1c212a' }, ticks: { color: '#4b5563', font: { size: 9 } } } }
+        }
     });
-  } catch (error) { if (!silent) toast(error.message, 'error'); }
 }
-</script>
+let cpuChart = null, ramChart = null, netChart = null;
 
-<script>
-'use strict';
-function ensureTerminal(id, label) {
-  if (!state.terminals.has(id)) {
-    state.terminals.set(id, {id, label: label || (id === 'main' ? 'Main' : 'Terminal ' + id), logs: '', cwd: '', busy: false, history: [], historyIndex: -1});
-  }
-  return state.terminals.get(id);
+/* ═══════════ AI AGENT ═══════════ */
+function sendAiQuery(event) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    const input = document.getElementById('aiInput'); if (!input) return;
+    const q = input.value.trim(); if (!q) return;
+    const logs = document.getElementById('aiChatLogs');
+    logs.insertAdjacentHTML('beforeend', '<div class="flex gap-3 max-w-[85%] bg-blue-600/10 border border-blue-500/20 p-3 rounded-xl rounded-tr-none ml-auto mb-3"><div class="text-right w-full"><p class="text-blue-300 font-bold mb-1 text-[11px]">[You]</p><p class="text-xs font-mono">' + escapeHtml(q) + '</p></div></div>');
+    input.value = ''; input.focus(); logs.scrollTop = logs.scrollHeight;
+    const id = 'ai_' + Date.now();
+    logs.insertAdjacentHTML('beforeend', '<div class="flex gap-3 max-w-[90%] bg-purple-600/10 border border-purple-500/20 p-3 rounded-xl rounded-tl-none mb-3" id="' + id + '"><i class="fas fa-robot text-purple-400 mt-0.5 text-xs"></i><div class="w-full"><div class="ai-status-log font-mono text-[10px] text-yellow-500 mb-1 animate-pulse">⚙️ Processing...</div><div class="ai-text-content text-green-400 text-xs font-mono whitespace-pre-wrap"><span class="inline-block w-2 h-3 bg-purple-500 animate-ping"></span></div></div></div>');
+    logs.scrollTop = logs.scrollHeight;
+    const wrap = document.getElementById(id), status = wrap.querySelector('.ai-status-log'), content = wrap.querySelector('.ai-text-content');
+    let full = '';
+    fetch('/api/ai-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: q, current_file: activeFile }) })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.body.getReader(); })
+        .then(reader => {
+            const dec = new TextDecoder(); let buf = '';
+            const pump = () => reader.read().then(({ done, value }) => {
+                if (done) { status.style.display = 'none'; status.classList.remove('animate-pulse'); return; }
+                buf += dec.decode(value, { stream: true });
+                const lines = buf.split('\n'); buf = lines.pop();
+                lines.forEach(line => {
+                    let cl = line.trim(); if (!cl.startsWith('data: ')) return;
+                    const raw = cl.substring(6).trim(); if (raw === '[DONE]') return;
+                    try {
+                        const p = JSON.parse(raw);
+                        if (p.mode) { status.innerHTML = p.mode === 'code' ? '⚡ Fixing code...' : '💬 Chatting...'; return; }
+                        if (p.token) { full += p.token; content.innerHTML = window.marked ? marked.parse(full) : full; if (window.Prism) content.querySelectorAll('pre code').forEach(b => Prism.highlightElement(b)); logs.scrollTop = logs.scrollHeight; }
+                        if (p.error) content.innerHTML = '<span class="text-red-500">' + escapeHtml(p.error) + '</span>';
+                    } catch (e) {}
+                });
+                return pump();
+            });
+            return pump();
+        })
+        .catch(err => { status.innerHTML = '❌ Failed'; content.innerHTML = '<span class="text-red-500">' + escapeHtml(err.message) + '</span>'; });
 }
-function renderTerminalTabs() {
-  const box = $('termTabs');
-  box.replaceChildren();
-  state.terminals.forEach((term) => {
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.className = 'term-tab' + (term.id === state.activeTerm ? ' active' : '');
-    tab.textContent = (term.busy ? '● ' : '') + term.label;
-    tab.addEventListener('click', () => switchTerminal(term.id));
-    if (term.id !== 'main') {
-      const close = document.createElement('span');
-      close.className = 'close'; close.textContent = '✕'; close.title = 'Close terminal';
-      close.addEventListener('click', (event) => { event.stopPropagation(); closeTerminal(term.id); });
-      tab.appendChild(close);
-    }
-    box.appendChild(tab);
-  });
+function clearAiChat() {
+    document.getElementById('aiChatLogs').innerHTML = '<div class="flex gap-3 max-w-[85%] bg-purple-600/10 border border-purple-500/20 p-3 rounded-xl rounded-tl-none"><i class="fas fa-robot text-purple-400 mt-0.5"></i><div><p class="text-purple-300 font-bold mb-1">[Agent]</p><p class="text-green-400">Chat history cleared.</p></div></div>';
 }
-function renderTerminal() {
-  const term = ensureTerminal(state.activeTerm);
-  const output = $('termOutput');
-  const nearBottom = output.scrollTop + output.clientHeight >= output.scrollHeight - 90;
-  output.textContent = term.logs || 'DeveloperX terminal ready. Type “help” and press Enter.';
-  $('termPrompt').textContent = (term.cwd ? '~/' + term.cwd : '~') + ' $';
-  $('termPrompt').title = term.cwd || '/';
-  if (nearBottom) output.scrollTop = output.scrollHeight;
-  renderTerminalTabs();
-}
-async function refreshTerminal(termId = state.activeTerm) {
-  const term = ensureTerminal(termId);
-  try {
-    const data = await apiJson('/logs/terminal?term=' + encodeURIComponent(termId));
-    term.logs = stripLogHtml(data.logs || '');
-    term.cwd = normalizePath(data.cwd || '');
-    term.busy = Boolean(data.busy);
-    if (termId === state.activeTerm) renderTerminal(); else renderTerminalTabs();
-  } catch (_) {
-    // Polling failure should not spam toasts; command actions still report errors.
-  }
-}
-function switchTerminal(id) {
-  state.activeTerm = id;
-  ensureTerminal(id);
-  renderTerminal();
-  refreshTerminal(id);
-  $('termInput').focus();
-}
-async function newTerminal() {
-  try {
-    const data = await postJson('/terminal/new', {});
-    if (!data.term) throw new Error('Terminal create hoyni');
-    ensureTerminal(data.term, 'Terminal ' + state.terminals.size);
-    switchTerminal(data.term);
-    toast('New terminal tab created');
-  } catch (error) { toast(error.message, 'error'); }
-}
-async function closeTerminal(id) {
-  if (!confirm('Ei terminal tab close korbe? Running command thakle stop hote pare.')) return;
-  try {
-    await postJson('/terminal/close', {term: id});
-    state.terminals.delete(id);
-    if (state.activeTerm === id) state.activeTerm = 'main';
-    renderTerminal();
-    refreshTerminal(state.activeTerm);
-    toast('Terminal closed');
-  } catch (error) { toast(error.message, 'error'); }
-}
-async function sendCommand(command) {
-  const cmd = String(command || '').trim();
-  if (!cmd) return;
-  const term = ensureTerminal(state.activeTerm);
-  term.history.push(cmd);
-  term.historyIndex = term.history.length;
-  term.logs += (term.logs && !term.logs.endsWith('\n') ? '\n' : '') + '$ ' + cmd + '\n';
-  renderTerminal();
-  try {
-    const data = await postJson('/command', {cmd, term: state.activeTerm, mode: 'cmd'});
-    if (data.cwd !== undefined) term.cwd = normalizePath(data.cwd || '');
-    if (data.msg) toast(data.msg);
-    setTimeout(() => refreshTerminal(state.activeTerm), 350);
-    setTimeout(() => { refreshTerminal(state.activeTerm); loadFiles(state.path, true); loadProcesses(true); }, 1400);
-  } catch (error) {
-    term.logs += '[Error] ' + error.message + '\n';
-    renderTerminal();
-    toast(error.message, 'error');
-  }
-}
-async function cancelTerminal() {
-  try {
-    await postJson('/command', {cancel: true, term: state.activeTerm});
-    toast('Cancel signal pathano hoyeche');
-    setTimeout(() => refreshTerminal(state.activeTerm), 350);
-  } catch (error) { toast(error.message, 'error'); }
+function triggerAiMacro(type) {
+    const map = { fix_all: 'Scan logs and provide runtime logs configuration patch for main.py', optimize: 'Optimize performance structures loops', run: 'r' };
+    const i = document.getElementById('aiInput'); if (i) { i.value = map[type] || ''; sendAiQuery(null); }
 }
 
-function loadFrames() {
-  $('activityFrame').src = '/activity.html';
-  $('requirementsFrame').src = '/requirements.html';
+/* ═══════════ GITHUB DEPLOY ═══════════ */
+function deployFromGithub(type) {
+    const url = type === 'pvt' ? document.getElementById('pvtRepoUrl').value : document.getElementById('pubRepoUrl').value;
+    const token = type === 'pvt' ? document.getElementById('pvtGhToken').value : '';
+    const st = document.getElementById('ghStatus');
+    if (!url) { Toast.fire({ icon: 'error', title: 'URL required' }); return; }
+    if (type === 'pvt' && !token) { Toast.fire({ icon: 'warning', title: 'Token required' }); return; }
+    if (type === 'pvt') localStorage.setItem('gh_token', token);
+    st.innerHTML += '<p class="text-blue-400">> Deploying ' + type.toUpperCase() + '...</p>';
+    fetch('/github_deploy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ repo_url: url, token: token }) })
+        .then(r => r.json()).then(d => {
+            st.innerHTML += '<p class="' + (d.status === 'success' ? 'text-green-400' : 'text-red-500') + '">> ' + (d.status === 'success' ? '[SUCCESS] Repository synced.' : '[ERROR] ' + escapeHtml(d.msg)) + '</p>';
+            Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
+            if (d.status === 'success') setTimeout(() => location.reload(), 1500);
+        });
 }
-async function refreshAll() {
-  await Promise.allSettled([
-    loadFiles(state.path, true),
-    loadStats(true),
-    loadProcesses(true),
-    loadNotifications(true),
-    refreshTerminal(state.activeTerm)
-  ]);
-  toast('Dashboard refreshed');
+
+/* ═══════════ PROFILE ═══════════ */
+function updateProfile() {
+    const u = document.getElementById('new_user').value.trim(), p = document.getElementById('new_pass').value.trim();
+    if (!u && !p) { Toast.fire({ icon: 'warning', title: 'Type something to update' }); return; }
+    fetch('/update_profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) })
+        .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); if (d.status === 'success') setTimeout(() => location.reload(), 1200); });
+}
+function togglePass() {
+    const i = document.getElementById('new_pass'), e = document.getElementById('eye-icon');
+    if (i.type === 'password') { i.type = 'text'; e.classList.replace('fa-eye', 'fa-eye-slash'); }
+    else { i.type = 'password'; e.classList.replace('fa-eye-slash', 'fa-eye'); }
 }
 
-function bindEvents() {
-  $('refreshAllBtn').addEventListener('click', refreshAll);
-  $('refreshFilesBtn').addEventListener('click', () => loadFiles(state.path));
-  $('refreshProcessesBtn').addEventListener('click', () => loadProcesses());
-  $('fileSearch').addEventListener('input', renderFiles);
-  $('createFileBtn').addEventListener('click', () => createItem('file'));
-  $('createFolderBtn').addEventListener('click', () => createItem('folder'));
-  $('newItemName').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') { event.preventDefault(); createItem('file'); }
-  });
-  $('uploadInput').addEventListener('change', (event) => uploadFiles(event.target.files));
-
-  const dropzone = $('dropzone');
-  ['dragenter', 'dragover'].forEach((name) => dropzone.addEventListener(name, (event) => {
-    event.preventDefault(); dropzone.classList.add('drag');
-  }));
-  ['dragleave', 'drop'].forEach((name) => dropzone.addEventListener(name, (event) => {
-    event.preventDefault(); dropzone.classList.remove('drag');
-  }));
-  dropzone.addEventListener('drop', (event) => uploadFiles(event.dataTransfer.files));
-
-  document.querySelectorAll('[data-close-modal]').forEach((button) => {
-    button.addEventListener('click', () => closeModal(button.dataset.closeModal));
-  });
-  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-    backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(backdrop.id); });
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { closeModal('editorModal'); closeModal('logModal'); }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && $('editorModal').classList.contains('open')) {
-      event.preventDefault(); saveEditor();
-    }
-  });
-  $('saveEditorBtn').addEventListener('click', saveEditor);
-  $('refreshLogBtn').addEventListener('click', refreshLogs);
-
-  $('newTerminalBtn').addEventListener('click', newTerminal);
-  $('termCancelBtn').addEventListener('click', cancelTerminal);
-  $('termForm').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const input = $('termInput');
-    const command = input.value;
-    input.value = '';
-    sendCommand(command);
-  });
-  $('termInput').addEventListener('keydown', (event) => {
-    const term = ensureTerminal(state.activeTerm);
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (term.history.length) {
-        term.historyIndex = Math.max(0, term.historyIndex - 1);
-        event.target.value = term.history[term.historyIndex] || '';
-      }
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      if (term.history.length) {
-        term.historyIndex = Math.min(term.history.length, term.historyIndex + 1);
-        event.target.value = term.history[term.historyIndex] || '';
-      }
-    } else if (event.ctrlKey && event.key.toLowerCase() === 'l') {
-      event.preventDefault(); sendCommand('clear');
-    } else if (event.ctrlKey && event.key.toLowerCase() === 'c' && !event.target.value) {
-      event.preventDefault(); cancelTerminal();
-    }
-  });
-  document.querySelectorAll('[data-quick-command]').forEach((button) => {
-    button.addEventListener('click', () => {
-      document.querySelector('#terminal').scrollIntoView({behavior: 'smooth'});
-      sendCommand(button.dataset.quickCommand);
+/* ═══════════ INIT ═══════════ */
+document.addEventListener('DOMContentLoaded', () => {
+    const ed = document.getElementById('editor');
+    if (ed) ed.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const s = this.selectionStart, en = this.selectionEnd;
+            this.value = this.value.substring(0, s) + '    ' + this.value.substring(en);
+            this.selectionStart = this.selectionEnd = s + 4;
+            syncEditor();
+        }
     });
-  });
-
-  $('packageForm').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const manager = $('packageManager').value;
-    const pkg = $('packageName').value.trim();
-    if (!/^[A-Za-z0-9@][A-Za-z0-9@._\-/\[\],<>=!~ ]*$/.test(pkg) || pkg.includes('..')) {
-      toast('Valid package name dao.', 'error'); return;
-    }
-    document.querySelector('#terminal').scrollIntoView({behavior: 'smooth'});
-    sendCommand(manager + ' install ' + pkg);
-    $('packageName').value = '';
-  });
-
-  $('githubForm').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const repoUrl = $('githubRepo').value.trim();
-    const tokenInput = $('githubToken');
-    if (!/^https:\/\/github\.com\/[^\s]+\/[^\s]+$/i.test(repoUrl)) {
-      toast('Valid GitHub HTTPS repo URL dao.', 'error'); return;
-    }
-    if (!confirm('GitHub repo clone kore current folder-e bosabe. Same-name file/folder overwrite hote pare. Continue?')) return;
-    const button = event.target.querySelector('button[type="submit"]');
-    button.disabled = true; button.textContent = 'Deploying…';
-    try {
-      const data = await postJson('/github_deploy', {repo_url: repoUrl, token: tokenInput.value.trim()});
-      toast(data.msg || 'GitHub deploy done');
-      await loadFiles('', true);
-    } catch (error) { toast(error.message, 'error'); }
-    finally {
-      tokenInput.value = '';
-      button.disabled = false; button.textContent = 'Deploy from GitHub';
-    }
-  });
-
-  $('profileForm').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const username = $('profileUsername').value.trim();
-    const passwordInput = $('profilePassword');
-    if (!username && !passwordInput.value) { toast('New username ba password dao.', 'error'); return; }
-    if (!confirm('Profile update korbe? Username change hole folder/session change hote pare.')) return;
-    try {
-      const data = await postJson('/update_profile', {username, password: passwordInput.value});
-      toast(data.msg || 'Profile updated');
-      $('profileUsername').value = '';
-      if (username) setTimeout(() => location.reload(), 900);
-    } catch (error) { toast(error.message, 'error'); }
-    finally { passwordInput.value = ''; }
-  });
-
-  $('vpcStatusBtn').addEventListener('click', async () => {
-    const output = $('vpcStatus');
-    output.textContent = 'Checking…';
-    try {
-      const data = await apiJson('/vpc/status');
-      const anon = data.anon || {};
-      output.textContent = 'Ready: ' + (data.ready ? 'yes' : 'no') +
-        ' · Tabs: ' + (data.tabs ?? 0) +
-        ' · Screenshot: ' + (data.shot ? 'available' : 'none') +
-        (anon.err ? ' · Error: ' + cleanMessage(anon.err) : '');
-    } catch (error) {
-      output.textContent = error.message;
-      toast(error.message, 'error');
-    }
-  });
-
-  document.querySelectorAll('[data-frame-refresh]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const frame = $(button.dataset.frameRefresh);
-      frame.src = button.dataset.frameSrc + '?t=' + Date.now();
-    });
-  });
-}
-
-async function init() {
-  ensureTerminal('main', 'Main');
-  state.entries = initialFiles.map((entry) => ({...entry, rel_path: normalizePath(entry.rel_path)}));
-  bindEvents();
-  renderFiles();
-  renderTerminal();
-  loadFrames();
-  await Promise.allSettled([
-    loadFiles(state.path, true),
-    loadStats(true),
-    loadProcesses(true),
-    loadNotifications(true),
-    refreshTerminal('main')
-  ]);
-  setInterval(() => { if (!document.hidden) { loadStats(true); loadProcesses(true); } }, 5000);
-  setInterval(() => { if (!document.hidden) refreshTerminal(state.activeTerm); }, 1800);
-  setInterval(() => { if (!document.hidden) loadNotifications(true); }, 15000);
-}
-document.addEventListener('DOMContentLoaded', init);
+    document.getElementById('server-address').innerText = window.location.host;
+    const qv = new URLSearchParams(location.search).get('view');
+    const clean = new URLSearchParams(location.search).get('clean') === '1';
+    if (clean) document.body.classList.add('clean-mode');
+    showTab((qv && TAB_IDS.includes(qv)) ? qv : 'pc');
+    loadFiles('');
+    loadProcesses();
+    populateRunSelect();
+    initTerm();
+    cpuChart = makeChart('cpuChart', 'CPU', '#3b82f6');
+    ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
+    netChart = makeChart('netChart', 'NET', '#9d50bb');
+    setInterval(updateStats, 3000);
+    setInterval(loadProcesses, 5000);
+    setInterval(checkNotifications, 10000);
+    updateStats();
+});
 </script>
 </body>
 </html>
