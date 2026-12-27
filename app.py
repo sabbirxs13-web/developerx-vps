@@ -409,11 +409,18 @@ def get_user_path():
     for _seed_name in ('test_bot.py', 'playwright_test.py', 'chatbot_stream.py',
                        'mini_python_bot.py', 'mini_node_bot.js', 'build.bat',
                        'node_website.js', 'python_website.py',
-                       'python_programme.py', 'run_python.bat', 'interactive_test.py'):
+                       'python_programme.py', 'run_python.bat', 'interactive_test.py',
+                       'video_downloader.py'):
         _seed = os.path.join(BASE_DIR, _seed_name)
         _dest = os.path.join(path, _seed_name)
         if os.path.exists(_seed) and not os.path.exists(_dest):
             try: shutil.copyfile(_seed, _dest)
+            except Exception: pass
+        elif _seed_name == 'video_downloader.py' and os.path.exists(_seed) and os.path.exists(_dest):
+            try:
+                with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
+                if 'dx-seed-video-downloader-v1' not in _old:
+                    shutil.copyfile(_seed, _dest)
             except Exception: pass
         elif _seed_name == 'playwright_test.py' and os.path.exists(_seed) and os.path.exists(_dest):
             # purono version-e visible preview chilo na — ekbar update kore dao
