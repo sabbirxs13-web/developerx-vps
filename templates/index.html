@@ -6,24 +6,25 @@
     <meta name="google" content="notranslate">
     <title>Developer X | VPS Panel</title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="/static/vendor/tailwind.js"></script>
+    <script src="/static/vendor/chart.umd.min.js"></script>
+    <script src="/static/vendor/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="/static/vendor/font-awesome.min.css">
 
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="/static/vendor/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="/static/vendor/prism.min.js"></script>
+    <script src="/static/vendor/prism-python.min.js"></script>
+    <script src="/static/vendor/prism-javascript.min.js"></script>
+    <script src="/static/vendor/prism-markup.min.js"></script>
+    <script src="/static/vendor/prism-json.min.js"></script>
+    <script src="/static/vendor/prism-css.min.js"></script>
+    <script src="/static/vendor/prism-markdown.min.js"></script>
+    <script src="/static/vendor/marked.min.js"></script>
 
     <!-- xterm.js — আসল ডেস্কটপ টার্মিনাল -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+    <link rel="stylesheet" href="/static/vendor/xterm.min.css" />
+    <script src="/static/vendor/xterm.min.js"></script>
+    <script src="/static/vendor/addon-fit.min.js"></script>
 
     <style>
         body {
@@ -178,18 +179,36 @@
         .swal2-title { color: #fff !important; }
         .swal2-confirm { background: #1a4fcc !important; }
 
-        /* Editor overlay (Prism) */
-        .editor-container { position: relative; width: 100%; height: calc(100vh - 150px); background: #040508; overflow: hidden; }
+        /* Default code editor: Prism highlight overlay + line numbers (vendored, no CDN) */
+        .editor-container { position: relative; width: 100%; height: calc(100vh - 150px); overflow: hidden;
+            background: radial-gradient(900px 500px at 15% 0%, rgba(37,99,235,.22), transparent 60%),
+                        radial-gradient(800px 500px at 90% 100%, rgba(147,51,234,.20), transparent 60%), #04060d; }
+        #editor-gutter { position: absolute; top: 0; left: 0; bottom: 0; width: 52px; z-index: 3; overflow: hidden;
+            padding: 16px 10px 16px 0; box-sizing: border-box; text-align: right; user-select: none;
+            background: rgba(8,12,24,.72); border-right: 1px solid rgba(96,165,250,.18); backdrop-filter: blur(8px);
+            color: #64748b; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px; line-height: 1.65; white-space: pre; }
         #highlight-layer, #editor {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            position: absolute; top: 0; left: 52px; width: calc(100% - 52px); height: 100%;
             padding: 16px !important; margin: 0 !important; box-sizing: border-box;
             white-space: pre !important; word-wrap: normal !important; overflow: auto !important;
-            border: none; outline: none; font-family: 'Fira Code', monospace !important;
+            border: none; outline: none; tab-size: 4;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
             font-size: 12.5px !important; line-height: 1.65 !important;
         }
         #editor { z-index: 5; background: transparent !important; color: transparent !important; caret-color: #fff !important; resize: none; -webkit-text-fill-color: transparent; }
-        #highlight-layer { z-index: 1; pointer-events: none; background: #040508; color: #cbd5e1; scrollbar-width: none; }
+        #editor::selection { background: rgba(59,130,246,.38); }
+        #highlight-layer { z-index: 1; pointer-events: none; background: transparent; color: #cbd5e1; scrollbar-width: none; }
         #highlight-layer::-webkit-scrollbar { display: none; }
+        #editor-find { background: rgba(10,15,30,.92); border: 1px solid rgba(96,165,250,.35); color: #e2e8f0;
+            border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none; width: 170px; }
+        #editor-find:focus { border-color: #38bdf8; }
+        #editor-dirty { color: #fbbf24; }
+        @media (max-width: 640px) {
+            #editor-gutter { width: 40px; padding-right: 7px; font-size: 11.5px; }
+            #highlight-layer, #editor { left: 40px; width: calc(100% - 40px); padding: 12px !important; font-size: 11.5px !important; }
+            #editor-find { width: 105px; }
+        }
         .ai-text-content pre { background: #040508; padding: 12px; border-radius: 8px; border: 1px solid #1b2030; overflow-x: auto; }
         .ai-text-content code { font-family: 'Fira Code', monospace !important; font-size: 12px !important; }
 
@@ -271,7 +290,7 @@
         }
         .chrome-page img { display: block; margin: 0 auto; box-shadow: 0 0 0 1px rgba(0,0,0,.08); background: #fff; max-width: 100%; height: auto; }
         .chrome-zoom {
-            position: sticky; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; height: 0;
+            position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 5;
         }
         .chrome-zoom > div {
             pointer-events: auto; display: flex; align-items: center; gap: 2px; background: rgba(32,33,36,.92); color: #fff;
@@ -335,7 +354,7 @@
         .pc-icon{width:72px!important;padding:9px 4px!important;gap:5px!important}
         .pc-ico{width:44px!important;height:44px!important;border-radius:12px!important;font-size:19px!important}
         .pc-window{background:linear-gradient(150deg,rgba(30,41,82,.94),rgba(15,23,42,.96) 58%,rgba(46,16,101,.90))!important;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
-        #pcDesktop{min-height:380px!important}
+        #pcDesktop{min-height:380px!important;background:radial-gradient(900px 520px at 10% 0%,rgba(37,99,235,.55),transparent 62%),radial-gradient(850px 520px at 95% 8%,rgba(34,211,238,.38),transparent 60%),radial-gradient(900px 620px at 55% 115%,rgba(168,85,247,.42),transparent 64%),linear-gradient(145deg,#172554 0%,#0f172a 45%,#2e1065 100%)!important}
         #termHost .term-instance{height:clamp(300px,52vh,420px)!important;background:linear-gradient(160deg,rgba(2,6,23,.96),rgba(17,24,39,.94),rgba(30,27,75,.90))!important}
         table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
         @media(max-width:768px){html{font-size:14px}main{padding:12px 10px 84px!important}.pc-icon{width:64px!important}.pc-ico{width:40px!important;height:40px!important}#pcDesktop{height:calc(100dvh - 112px)!important;min-height:340px!important}.panel{border-radius:12px!important}}
@@ -582,7 +601,7 @@
                         <button class="btn btn-gray" onclick="actionPrompt('folder')"><i class="fas fa-folder-plus"></i> New Folder</button>
                         <button class="btn btn-gray" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Upload</button>
                         <span class="text-[10px] text-gray-600 ml-auto">Double-click ফাইল = এডিট · ফোল্ডার = ঢোকা</span>
-                        <input type="file" id="fileInput" class="hidden" onchange="uploadFile()">
+                        <input type="file" id="fileInput" class="hidden" multiple onchange="uploadFile()">
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm" id="fileTable">
@@ -760,20 +779,27 @@
     <!-- ═══════════ EDIT MODAL ═══════════ -->
     <div id="editModal" class="hidden fixed inset-0 bg-black/90 z-50">
         <div class="h-full flex flex-col">
-            <div class="bg-[#161b22] px-4 py-3 border-b border-[#262c36] flex justify-between items-center">
+            <div class="px-4 py-3 border-b border-blue-500/20 flex flex-wrap gap-3 justify-between items-center" style="background:linear-gradient(90deg,rgba(30,64,175,.35),rgba(88,28,135,.28),rgba(8,47,73,.35));backdrop-filter:blur(10px)">
                 <h3 id="editTitle" class="text-xs font-bold text-white uppercase tracking-widest">Editing</h3>
-                <div class="flex items-center gap-4 text-[10px] font-bold text-gray-400">
-                    <span id="lang-label" class="text-blue-400">AUTO</span>
-                    <button onclick="closeEdit()" class="text-red-500 hover:text-red-400"><i class="fas fa-times text-lg"></i></button>
+                <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold text-gray-400">
+                    <span id="editor-dirty" class="hidden">● Unsaved</span>
+                    <span id="editor-status" class="text-emerald-400"></span>
+                    <input id="editor-find" type="text" placeholder="Find… (Enter)" onkeydown="editorFindKey(event)">
+                    <span id="lang-label" class="text-cyan-300">AUTO</span>
+                    <button onclick="closeEdit()" class="text-red-500 hover:text-red-400" title="Close"><i class="fas fa-times text-lg"></i></button>
                 </div>
             </div>
             <div class="editor-container flex-1">
+                <div id="editor-gutter" aria-hidden="true">1</div>
                 <pre id="highlight-layer" aria-hidden="true"><code id="highlight-code"></code></pre>
-                <textarea id="editor" spellcheck="false" oninput="syncEditor()" onscroll="syncScroll()"></textarea>
+                <textarea id="editor" spellcheck="false" wrap="off" oninput="syncEditor()" onscroll="syncScroll()" onkeydown="editorKeydown(event)"></textarea>
             </div>
-            <div class="bg-[#161b22] p-3 border-t border-[#262c36] flex justify-end gap-3">
-                <button onclick="closeEdit()" class="btn btn-gray">Cancel</button>
-                <button onclick="saveFile()" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+            <div class="bg-[#161b22] p-3 border-t border-[#262c36] flex flex-wrap items-center justify-between gap-3">
+                <span class="text-[10px] text-gray-500 font-mono">Tab = indent · Ctrl/Cmd+S = save · Ctrl/Cmd+F = find</span>
+                <span class="flex gap-3">
+                    <button onclick="closeEdit()" class="btn btn-gray">Cancel</button>
+                    <button id="editor-save-btn" onclick="saveFile()" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                </span>
             </div>
         </div>
     </div>
@@ -904,7 +930,7 @@ function renderFiles(entries) {
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.size_h + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.mtime + '</td>'
             + '<td class="px-4 py-2.5 text-right whitespace-nowrap">'
-            + (f.is_dir ? '' : '<a class="icon-btn green" title="Download" href="/download/' + f.rel_path + '" onclick="event.stopPropagation()"><i class="fas fa-download"></i></a>')
+            + (f.is_dir ? '' : '<a class="icon-btn green" title="Download" href="/download/' + encodeURI(f.rel_path) + '" onclick="event.stopPropagation()"><i class="fas fa-download"></i></a>')
             + runBtn + editBtn + zipBtn
             + '<button class="icon-btn" title="Rename" onclick="event.stopPropagation();renameFile(\'' + f.rel_path + '\')"><i class="fas fa-i-cursor"></i></button>'
             + '<button class="icon-btn red" title="Delete" onclick="event.stopPropagation();deleteFile(\'' + f.rel_path + '\')"><i class="fas fa-trash"></i></button>'
@@ -938,18 +964,22 @@ function actionPrompt(type) {
             .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
     });
 }
-function uploadFile() {
+async function uploadFile() {
     const inp = document.getElementById('fileInput'); if (!inp.files.length) return;
-    const fd = new FormData(); fd.append('file', inp.files[0]); fd.append('path', curPath);
-    Toast.fire({ icon: 'info', title: 'Uploading...' });
-    fetch('/upload', { method: 'POST', body: fd }).then(r => r.json()).then(d => {
-        Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
-        if (d.status === 'success') loadFiles(curPath);
-    });
+    const files = [...inp.files]; inp.value = '';
+    Toast.fire({ icon: 'info', title: 'Uploading ' + files.length + ' file(s)...' });
+    let ok = 0;
+    for (const file of files) {
+        const fd = new FormData(); fd.append('file', file); fd.append('path', curPath);
+        try { const d = await fetch('/upload', { method: 'POST', body: fd }).then(r => r.json()); if (d.status === 'success') ok++; else Toast.fire({ icon: 'error', title: file.name + ': ' + (d.msg || 'failed') }); }
+        catch (e) { Toast.fire({ icon: 'error', title: file.name + ': upload failed' }); }
+    }
+    Toast.fire({ icon: ok ? 'success' : 'error', title: ok + '/' + files.length + ' uploaded' });
+    loadFiles(curPath);
 }
 function deleteFile(name) {
     Swal.fire({ title: 'Delete?', text: name, icon: 'warning', background: '#12141c', color: '#fff', showCancelButton: true, confirmButtonColor: '#e53e3e', confirmButtonText: 'Delete' })
-        .then(res => { if (res.isConfirmed) fetch('/delete/' + name).then(() => { Toast.fire({ icon: 'success', title: 'Deleted' }); loadFiles(curPath); }); });
+        .then(res => { if (res.isConfirmed) fetch('/delete/' + encodeURI(name)).then(() => { Toast.fire({ icon: 'success', title: 'Deleted' }); loadFiles(curPath); }); });
 }
 function renameFile(name) {
     Swal.fire({ title: 'Rename', input: 'text', inputValue: name, background: '#12141c', color: '#fff', showCancelButton: true })
@@ -966,7 +996,7 @@ function unzipItem(path) {
         .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
 }
 function runFile(name) {
-    fetch('/run/' + name).then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadProcesses(); });
+    fetch('/run/' + encodeURI(name)).then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadProcesses(); });
 }
 
 /* ═══════════ PROCESSES ═══════════ */
@@ -994,9 +1024,9 @@ function loadProcesses() {
     }).catch(() => {});
 }
 function controlFile(action, file) {
-    fetch('/' + action + '/' + file).then(r => r.json()).then(d => {
+    fetch('/' + action + '/' + encodeURI(file)).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
-        setTimeout(loadProcesses, 800);
+        setTimeout(loadProcesses, 800); setTimeout(loadProcesses, 2600); setTimeout(loadProcesses, 5200);
     });
 }
 function control(action) {
@@ -1013,7 +1043,7 @@ function openLogs(file) {
     const v = document.getElementById('logViewer');
     v.innerText = 'Connecting...';
     if (logTimer) clearInterval(logTimer);
-    const tick = () => { fetch('/logs/' + file).then(r => r.json()).then(d => { v.innerText = stripHtml(d.logs || ''); v.scrollTop = v.scrollHeight; }).catch(() => {}); };
+    const tick = () => { fetch('/logs/' + encodeURI(file)).then(r => r.json()).then(d => { v.innerText = stripHtml(d.logs || ''); v.scrollTop = v.scrollHeight; }).catch(() => {}); };
     tick(); logTimer = setInterval(tick, 1500);
 }
 function closeLogsModal() { document.getElementById('logsModal').classList.add('hidden'); if (logTimer) { clearInterval(logTimer); logTimer = null; } }
@@ -1021,30 +1051,103 @@ function closeLogsModal() { document.getElementById('logsModal').classList.add('
 /* ═══════════ EDITOR ═══════════ */
 let editingFileName = '';
 let activeFile = 'main.py';
+let editorOriginal = '';
+let editorFindIdx = -1;
+function editorLang(name) {
+    const ext = (name || '').split('.').pop().toLowerCase();
+    const map = { py:'python', js:'javascript', mjs:'javascript', html:'markup', htm:'markup', xml:'markup',
+                  css:'css', json:'json', md:'markdown', markdown:'markdown', txt:'none', log:'none' };
+    return { ext, lang: map[ext] || 'clike' };
+}
+function setEditorDirty() {
+    const dirty = document.getElementById('editor').value !== editorOriginal;
+    document.getElementById('editor-dirty').classList.toggle('hidden', !dirty);
+    return dirty;
+}
 function editFile(name) {
     editingFileName = name;
     document.getElementById('editTitle').innerText = 'Editing: ' + name;
-    fetch('/edit/' + name).then(r => r.json()).then(data => {
-        document.getElementById('editor').value = data.content;
+    const info = editorLang(name);
+    document.getElementById('lang-label').innerText = info.lang === 'none' ? 'TEXT' : info.lang.toUpperCase();
+    document.getElementById('editor-status').innerText = 'Loading…';
+    fetch('/edit/' + encodeURI(name)).then(r => r.json()).then(data => {
+        if (data.content === undefined) throw new Error(data.msg || 'Could not open file');
+        const e = document.getElementById('editor');
+        e.value = data.content; editorOriginal = data.content; editorFindIdx = -1;
+        document.getElementById('editor-find').value = '';
+        document.getElementById('editor-status').innerText = '';
         document.getElementById('editModal').classList.remove('hidden');
-        setTimeout(() => { syncEditor(); syncScroll(); }, 60);
-    });
+        setTimeout(() => { syncEditor(); e.scrollTop = 0; e.scrollLeft = 0; syncScroll(); e.focus(); }, 60);
+    }).catch(err => Toast.fire({ icon: 'error', title: String(err.message || err) }));
 }
 function saveFile() {
-    fetch('/edit/' + editingFileName, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: document.getElementById('editor').value }) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') { closeEdit(); Toast.fire({ icon: 'success', title: 'Saved!' }); } else Toast.fire({ icon: 'error', title: d.msg || 'Error' }); });
+    const btn = document.getElementById('editor-save-btn');
+    const status = document.getElementById('editor-status');
+    btn.disabled = true; status.innerText = 'Saving…'; status.className = 'text-cyan-300';
+    fetch('/edit/' + encodeURI(editingFileName), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: document.getElementById('editor').value }) })
+        .then(r => r.json()).then(d => {
+            if (d.status === 'success') {
+                editorOriginal = document.getElementById('editor').value; setEditorDirty();
+                status.innerText = 'Saved ✓'; status.className = 'text-emerald-400';
+                Toast.fire({ icon: 'success', title: 'Saved!' });
+                if (typeof loadFiles === 'function') loadFiles(curPath || '');
+            } else { status.innerText = 'Save failed'; status.className = 'text-red-400'; Toast.fire({ icon: 'error', title: stripHtml(d.msg || 'Error') }); }
+        }).catch(() => { status.innerText = 'Save failed'; status.className = 'text-red-400'; Toast.fire({ icon: 'error', title: 'Network error — save hoyni' }); })
+        .finally(() => { btn.disabled = false; });
 }
-function closeEdit() { document.getElementById('editModal').classList.add('hidden'); }
-function syncScroll() { const e = document.getElementById('editor'), h = document.getElementById('highlight-layer'); if (e && h) { h.scrollTop = e.scrollTop; h.scrollLeft = e.scrollLeft; } }
+function closeEdit() {
+    if (setEditorDirty() && !confirm('Unsaved changes ache. Close korle hariye jabe — sure?')) return;
+    document.getElementById('editModal').classList.add('hidden');
+}
+function syncScroll() {
+    const e = document.getElementById('editor'), h = document.getElementById('highlight-layer'), g = document.getElementById('editor-gutter');
+    if (e && h) { h.scrollTop = e.scrollTop; h.scrollLeft = e.scrollLeft; }
+    if (e && g) g.scrollTop = e.scrollTop;
+}
 function syncEditor() {
-    const e = document.getElementById('editor'), c = document.getElementById('highlight-code');
+    const e = document.getElementById('editor'), c = document.getElementById('highlight-code'), g = document.getElementById('editor-gutter');
     if (!e || !c) return;
     let code = e.value; c.textContent = code + (code.endsWith('\n') ? ' ' : '');
-    const ext = editingFileName.split('.').pop().toLowerCase();
-    const map = { 'py': 'python', 'js': 'javascript', 'html': 'markup', 'css': 'css', 'json': 'json' };
-    c.className = 'language-' + (map[ext] || 'clike');
-    if (window.Prism) Prism.highlightElement(c);
-    syncScroll();
+    const info = editorLang(editingFileName);
+    c.className = 'language-' + info.lang;
+    if (window.Prism && info.lang !== 'none' && Prism.languages[info.lang]) Prism.highlightElement(c);
+    if (g) { const n = code.split('\n').length; g.textContent = Array.from({length:n}, (_,i) => i+1).join('\n'); }
+    setEditorDirty(); syncScroll();
+}
+function editorKeydown(ev) {
+    const e = ev.target;
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); saveFile(); return; }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f') { ev.preventDefault(); document.getElementById('editor-find').focus(); document.getElementById('editor-find').select(); return; }
+    if (ev.key === 'Tab') {
+        ev.preventDefault();
+        const start = e.selectionStart, end = e.selectionEnd;
+        if (start !== end && e.value.slice(start, end).includes('\n')) {
+            const lineStart = e.value.lastIndexOf('\n', start - 1) + 1;
+            const block = e.value.slice(lineStart, end);
+            const indented = ev.shiftKey ? block.replace(/^ {1,4}/gm, '') : block.replace(/^/gm, '    ');
+            e.setRangeText(indented, lineStart, end, 'select');
+        } else if (ev.shiftKey) {
+            const lineStart = e.value.lastIndexOf('\n', start - 1) + 1;
+            const m = e.value.slice(lineStart, start).match(/^( {1,4}|\t)/);
+            if (m) { e.setRangeText('', lineStart, lineStart + m[0].length, 'end'); }
+        } else {
+            e.setRangeText('    ', start, end, 'end');
+        }
+        syncEditor();
+    }
+}
+function editorFindKey(ev) {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    const q = ev.target.value; if (!q) return;
+    const e = document.getElementById('editor');
+    let idx = e.value.indexOf(q, editorFindIdx + 1);
+    if (idx < 0) idx = e.value.indexOf(q);
+    const status = document.getElementById('editor-status');
+    if (idx < 0) { status.innerText = 'Not found'; status.className = 'text-red-400'; return; }
+    editorFindIdx = idx; status.innerText = ''; e.focus(); e.setSelectionRange(idx, idx + q.length);
+    const line = e.value.slice(0, idx).split('\n').length - 1;
+    e.scrollTop = Math.max(0, line * 20.625 - 80); syncScroll();
 }
 
 /* ═══════════ NOTIFICATIONS ═══════════ */
@@ -1291,7 +1394,7 @@ function vpcSaveProxy() {
         .then(r => r.json()).then(d => { if (d.status === 'success') { vpcHideProxy(); vpcAnonRefresh(); } }).catch(() => {});
 }
 function startVpcRefresh() {
-    refreshVpcScreen(); vpcTabsRender(); vpcAnonRefresh(); initVpcTouch();
+    vpcSeqTick(); vpcTabsRender(); vpcAnonRefresh(); initVpcTouch();
     if (!vpcTimer) vpcTimer = setInterval(() => {
         const v = document.getElementById('viewVpc');
         if (!v || v.classList.contains('hidden')) return;
@@ -1315,12 +1418,19 @@ function stopVpcRefresh() {
 }
 function vpcGo() {
     const u = document.getElementById('vpcUrl').value.trim();
-    if (!u) return;
+    if (!u || vpcBusy) return;
+    vpcBusy = true;
+    const hint = document.getElementById('vpcHint'); if (hint) { hint.style.display = ''; hint.textContent = 'Loading ' + u + ' ...'; }
     fetch('/vpc/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u }) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') { document.getElementById('vpcUrl').value = d.url; refreshVpcScreen(); } }).catch(() => {});
+        .then(r => r.json()).then(d => {
+            if (d.status === 'success') { document.getElementById('vpcUrl').value = d.url || u; refreshVpcScreen(); vpcTabsRender(); if (hint) hint.textContent = d.note ? ('Loaded (partial): ' + d.note) : 'Wheel = scroll · Tap = click · নিচে টাইপ করো'; }
+            else { Toast.fire({ icon: 'error', title: d.msg || 'Browser open failed' }); if (hint) hint.textContent = d.msg || 'Browser open failed'; }
+        }).catch(e => { Toast.fire({ icon: 'error', title: 'Browser request failed' }); if (hint) hint.textContent = 'Browser request failed'; })
+        .finally(() => { vpcBusy = false; });
 }
 function vpcNav(act) {
-    fetch('/vpc/' + act).then(r => r.json()).then(d => { if (d && d.status === 'success' && d.url) document.getElementById('vpcUrl').value = d.url; refreshVpcScreen(); }).catch(() => {});
+    if (vpcBusy) return; vpcBusy = true;
+    fetch('/vpc/' + act).then(r => r.json()).then(d => { if (d && d.status === 'success' && d.url) document.getElementById('vpcUrl').value = d.url; else if (d && d.msg) Toast.fire({ icon: 'error', title: d.msg }); refreshVpcScreen(); vpcTabsRender(); }).catch(() => Toast.fire({ icon: 'error', title: 'Browser navigation failed' })).finally(() => { vpcBusy = false; });
 }
 function vpcClick(e) {
     if (vpcBusy) return;
@@ -1449,7 +1559,7 @@ function vpcHover(e) {
     if (vpcHovBusy) { vpcHovPend = [x, y]; return; }
     vpcHovReq(x, y);
 }
-function vpcClose() { fetch('/vpc/close').then(() => { const img = document.getElementById('vpcImg'); if (img) img.src = ''; }).catch(() => {}); }
+function vpcClose() { vpcBusy = true; fetch('/vpc/close').then(r => r.json()).then(d => { const img = document.getElementById('vpcImg'); if (img) img.removeAttribute('src'); vpcLastSeq = -1; const hint = document.getElementById('vpcHint'); if (hint) { hint.style.display = ''; hint.textContent = 'Browser closed — address লিখে Enter চাপো'; } vpcTabsRender(); }).catch(() => {}).finally(() => { vpcBusy = false; }); }
 /* স্ক্রিন zoom — Chrome-এর মতো ছোট/বড় (Fit ↔ % zoom) */
 let vpcZoomFit = true, vpcZoomPct = 100;
 function vpcZoomApply() {
@@ -1473,8 +1583,8 @@ function vpcZoomStep(d) {
 function vpcZoomFitMode() { vpcZoomFit = true; vpcZoomApply(); }
 function vpcZoomToggle() { if (vpcZoomFit) { vpcZoomFit = false; vpcZoomPct = 100; } else vpcZoomFit = true; vpcZoomApply(); }
 /* VPC tabs + scroll (real Chrome feel) */
-function vpcScroll(dx, dy) {
-    fetch('/vpc/scroll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dx, dy }) })
+function vpcScroll(dx, dy, x, y) {
+    fetch('/vpc/scroll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dx, dy, x: x || Math.round(VPC_W / 2), y: y || Math.round(VPC_H / 2) }) })
         .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {});
 }
 let vpcWheelT = null;
@@ -1493,12 +1603,16 @@ function vpcWheel(e) {
         vpcWheelT = null;
         const dy = Math.max(-1500, Math.min(1500, vpcWheelAcc * 1.8));
         vpcWheelAcc = 0;
-        vpcScroll(0, Math.round(dy));
+        const img = document.getElementById('vpcImg'); const r = img ? img.getBoundingClientRect() : null;
+        const x = r && e.clientX ? Math.round((e.clientX - r.left) * (VPC_W / r.width)) : Math.round(VPC_W / 2);
+        const y = r && e.clientY ? Math.round((e.clientY - r.top) * (VPC_H / r.height)) : Math.round(VPC_H / 2);
+        vpcScroll(0, Math.round(dy), x, y);
     }, 150);
 }
 function vpcNewTab() {
+    if (vpcBusy) return; vpcBusy = true;
     fetch('/vpc/newtab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') vpcTabsRender(); refreshVpcScreen(); }).catch(() => {});
+        .then(r => r.json()).then(d => { if (d.status === 'success') { vpcTabsRender(); refreshVpcScreen(); if (d.url) document.getElementById('vpcUrl').value = d.url; } else Toast.fire({ icon: 'error', title: d.msg || 'New tab failed' }); }).catch(() => {}).finally(() => { vpcBusy = false; });
 }
 function vpcSwitchTab(idx) {
     fetch('/vpc/switchtab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx }) })
@@ -1618,6 +1732,13 @@ function replaceBuf(tab, text) {
     tab.buf = text;
     tab.term.write('\r\x1b[K' + termPrompt(tab) + text);
 }
+function submitTermCommand(tab, val) {
+    tab.busy = true;
+    fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: val, term: tab.id, mode: tab.mode }) })
+        .then(r => r.json())
+        .then(() => { setTimeout(() => pollTerm(tab), 250); })
+        .catch(() => { tab.busy = false; tab.term.write('\x1b[38;2;248;113;113mNetwork error\x1b[0m\r\n'); drawPrompt(tab); });
+}
 function handleTermData(tab, data) {
     const t = tab.term;
     if (data === '\r') {
@@ -1626,18 +1747,16 @@ function handleTermData(tab, data) {
         if (!val) { drawPrompt(tab); return; }
         tab.hist.push(val); if (tab.hist.length > 100) tab.hist.shift(); tab.histIdx = -1;
         if (val === 'clear' || val === 'cls') { clearTerminal(); return; }
-        tab.busy = true;
-        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: val, term: tab.id, mode: tab.mode }) })
-            .then(r => r.json())
-            .catch(() => { tab.busy = false; t.write('\x1b[38;2;248;113;113mNetwork error\x1b[0m\r\n'); drawPrompt(tab); });
+        if (tab.busy) { tab.queue.push(val); t.write('\x1b[38;2;148;163;184m[queued]\x1b[0m\r\n'); return; }
+        submitTermCommand(tab, val);
         return;
     }
     if (data === '\x7f') { if (tab.buf) { tab.buf = tab.buf.slice(0, -1); t.write('\b \b'); } return; }
     if (data === '\x03') {
         tab.buf = ''; t.write('^C\r\n');
-        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: true, term: tab.id, mode: tab.mode }) }).catch(() => {});
-        tab.busy = false;
-        setTimeout(() => drawPrompt(tab), 200);
+        tab.queue = [];
+        tab.busy = true;
+        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: true, term: tab.id, mode: tab.mode }) }).then(() => setTimeout(() => pollTerm(tab), 300)).catch(() => {});
         return;
     }
     if (data === '\x0c') { clearTerminal(); return; }
@@ -1659,7 +1778,7 @@ function handleTermData(tab, data) {
     if (data >= ' ' || data === '\t') { tab.buf += data; t.write(data); }
 }
 function createTerminalTab(id, name, mode) {
-    const tab = { id: id || 'main', name: name || 'Terminal', mode: mode || 'cmd', buf: '', hist: [], histIdx: -1, lastLog: '', winCwd: '~', busy: false, venv: '' };
+    const tab = { id: id || 'main', name: name || 'Terminal', mode: mode || 'cmd', buf: '', hist: [], histIdx: -1, lastLog: '', winCwd: '~', busy: false, queue: [], venv: '' };
     const btn = document.createElement('button');
     btn.className = 'term-tab';
     btn.innerHTML = '<span class="term-tab-name">' + tab.name + '</span><i class="fas fa-times term-tab-x" onclick="event.stopPropagation();closeTermTab(\'' + tab.id + '\')"></i>';
@@ -1792,7 +1911,17 @@ function pollTerm(tab) {
         if ('venv' in d) tab.venv = d.venv || '';
         if (typeof d.busy === 'boolean') tab.busy = d.busy;
         const logs = d.logs || '';
-        const delta = (tab.lastLog && logs.startsWith(tab.lastLog)) ? logs.substring(tab.lastLog.length) : logs;
+        let delta = '';
+        if (tab.lastLog && logs.startsWith(tab.lastLog)) delta = logs.substring(tab.lastLog.length);
+        else if (!tab.lastLog) delta = logs;
+        else {
+            // log truncated/rotated on server: write only the non-overlapping tail
+            let overlap = 0;
+            const maxOverlap = Math.min(tab.lastLog.length, logs.length);
+            for (let i = maxOverlap; i > 0; i--) { if (tab.lastLog.endsWith(logs.substring(0, i))) { overlap = i; break; } }
+            delta = logs.substring(overlap);
+            if (logs.length < tab.lastLog.length && !delta) delta = '';
+        }
         const hasNew = logs !== tab.lastLog;
         tab.lastLog = logs;
         if (hasNew && delta) {
@@ -1806,7 +1935,11 @@ function pollTerm(tab) {
             }
         }
         // venv বদলালে বা নতুন output এলে prompt আঁকো (venv prefix-সহ — real terminal)
-        if (venvChanged || (hasNew && delta)) {
+        if (!tab.busy && tab.queue && tab.queue.length && !tab.buf) {
+            const next = tab.queue.shift();
+            tab.term.write(termPrompt(tab) + next + '\r\n');
+            submitTermCommand(tab, next);
+        } else if (venvChanged || (hasNew && delta)) {
             if (!tab.busy && !tab.buf) drawPrompt(tab);
         }
     }).catch(() => {});
@@ -1933,16 +2066,7 @@ function togglePass() {
 
 /* ═══════════ INIT ═══════════ */
 document.addEventListener('DOMContentLoaded', () => {
-    const ed = document.getElementById('editor');
-    if (ed) ed.addEventListener('keydown', function (e) {
-        if (e.key === 'Tab') {
-            e.preventDefault();
-            const s = this.selectionStart, en = this.selectionEnd;
-            this.value = this.value.substring(0, s) + '    ' + this.value.substring(en);
-            this.selectionStart = this.selectionEnd = s + 4;
-            syncEditor();
-        }
-    });
+    // Editor Tab/Ctrl+S handled by editorKeydown (single handler).
     document.getElementById('server-address').innerText = window.location.host;
     const qv = new URLSearchParams(location.search).get('view');
     const clean = new URLSearchParams(location.search).get('clean') === '1';
