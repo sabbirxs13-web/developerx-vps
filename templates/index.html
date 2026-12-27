@@ -1329,7 +1329,9 @@ let vpcBusy = false;
 let vpcSeqTimer = null;
 let vpcLastSeq = -1;
 /* smart screen refresh: ছোট JSON (seq) check → শুধু বদল হলে ছবি fetch (ট্রাফিক/ফ্লিকার কম) */
+let vpcSeqBusy = false;
 function vpcSeqTick() {
+    if (vpcSeqBusy || document.hidden) return; vpcSeqBusy = true;
     fetch('/vpc/seq').then(r => r.json()).then(d => {
         if (!d || d.status !== 'success') return;
         if (d.ready) {
@@ -1337,7 +1339,7 @@ function vpcSeqTick() {
         } else {
             vpcLastSeq = -1;
         }
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { vpcSeqBusy = false; });
 }
 let vpcAnonTimer = null;
 let vpcAnonData = null;
@@ -1399,22 +1401,23 @@ function startVpcRefresh() {
         const v = document.getElementById('viewVpc');
         if (!v || v.classList.contains('hidden')) return;
         vpcTabsRender();
-    }, 2500);
+    }, 4000);
     if (!vpcSeqTimer) vpcSeqTimer = setInterval(() => {
         const v = document.getElementById('viewVpc');
         if (!v || v.classList.contains('hidden')) return;
         vpcSeqTick();
-    }, 1100);
+    }, 450);
     if (!vpcAnonTimer) vpcAnonTimer = setInterval(() => {
         const v = document.getElementById('viewVpc');
         if (!v || v.classList.contains('hidden')) return;
         vpcAnonRefresh(); vpcAnonTick();
-    }, 3000);
+    }, 6000);
     setTimeout(() => { const h = document.getElementById('vpcHint'); if (h) h.style.display = 'none'; }, 4000);
 }
 function stopVpcRefresh() {
     if (vpcTimer) { clearInterval(vpcTimer); vpcTimer = null; }
     if (vpcSeqTimer) { clearInterval(vpcSeqTimer); vpcSeqTimer = null; }
+    if (vpcAnonTimer) { clearInterval(vpcAnonTimer); vpcAnonTimer = null; }
 }
 function vpcGo() {
     const u = document.getElementById('vpcUrl').value.trim();
@@ -1461,13 +1464,18 @@ function vpcClick(e) {
 /* টাইপ বার = live bridge: যা লেখা হয় সাথে সাথে পেজে পাঠায়, Enter = পেজে ↵, ← = Backspace */
 let vpcTypeBuf = '';
 let vpcTypeBufT = null;
+/* Serialize type/key requests: parallel fetches could arrive out of order
+   and garble/duplicate text in the page. One chain = exact order typed. */
+let vpcInputChain = Promise.resolve();
 function vpcTypeSend(text) {
-    return fetch('/vpc/type', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {});
+    vpcInputChain = vpcInputChain.then(() => fetch('/vpc/type', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {}));
+    return vpcInputChain;
 }
 function vpcKeySendQ(k) {
-    return fetch('/vpc/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k }) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {});
+    vpcInputChain = vpcInputChain.then(() => fetch('/vpc/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k }) })
+        .then(r => r.json()).then(d => { if (d.status === 'success') refreshVpcScreen(); }).catch(() => {}));
+    return vpcInputChain;
 }
 function vpcKeySend(k) { vpcKeySendQ(k); }
 /* typing debounce: দ্রুত টাইপ করা chars 80ms-এ এক ব্যাচে যায় → একবার screenshot (স্মুথ) */
@@ -1480,13 +1488,14 @@ function vpcTypeFlush() {
     return Promise.resolve();
 }
 function vpcTypeLive(e) {
+    if (e.isComposing) return; /* IME/Bangla composition sesh holei pathabe, majhe na */
     const inp = e.target;
     const t = inp.value;
     inp.value = '';
     if (!t) return;
     vpcTypeBuf += t;
     if (vpcTypeBufT) clearTimeout(vpcTypeBufT);
-    vpcTypeBufT = setTimeout(vpcTypeFlush, 80);
+    vpcTypeBufT = setTimeout(vpcTypeFlush, 40);
 }
 function vpcTypeKey(e) {
     if (e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Tab') {
@@ -1510,6 +1519,7 @@ function vpcKbFlush() {
     return vpcTypeSend(t);
 }
 function vpcOnKey(e) {
+    if (e.isComposing || e.repeat) return;
     const v = document.getElementById('viewVpc');
     if (!v || v.classList.contains('hidden')) return;
     const t = e.target;
@@ -1526,7 +1536,7 @@ function vpcOnKey(e) {
         e.preventDefault();
         vpcKbBuf += k;
         if (vpcKbT) clearTimeout(vpcKbT);
-        vpcKbT = setTimeout(vpcKbFlush, 110);
+        vpcKbT = setTimeout(vpcKbFlush, 50);
     }
 }
 document.addEventListener('keydown', vpcOnKey);
@@ -1597,7 +1607,7 @@ function vpcWheel(e) {
         vpcZoomApply();
         return;
     }
-    vpcWheelAcc += e.deltaY;
+    vpcWheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
     if (vpcWheelT) return;  // debounce
     vpcWheelT = setTimeout(() => {
         vpcWheelT = null;
@@ -1607,10 +1617,10 @@ function vpcWheel(e) {
         const x = r && e.clientX ? Math.round((e.clientX - r.left) * (VPC_W / r.width)) : Math.round(VPC_W / 2);
         const y = r && e.clientY ? Math.round((e.clientY - r.top) * (VPC_H / r.height)) : Math.round(VPC_H / 2);
         vpcScroll(0, Math.round(dy), x, y);
-    }, 150);
+    }, 70);
 }
 function vpcNewTab() {
-    if (vpcBusy) return; vpcBusy = true;
+    if (vpcBusy) { Toast.fire({ icon: 'info', title: 'Browser busy — ektu wait koro' }); return; } vpcBusy = true;
     fetch('/vpc/newtab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
         .then(r => r.json()).then(d => { if (d.status === 'success') { vpcTabsRender(); refreshVpcScreen(); if (d.url) document.getElementById('vpcUrl').value = d.url; } else Toast.fire({ icon: 'error', title: d.msg || 'New tab failed' }); }).catch(() => {}).finally(() => { vpcBusy = false; });
 }
@@ -1736,7 +1746,7 @@ function submitTermCommand(tab, val) {
     tab.busy = true;
     fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: val, term: tab.id, mode: tab.mode }) })
         .then(r => r.json())
-        .then(() => { setTimeout(() => pollTerm(tab), 250); })
+        .then(() => { setTimeout(() => pollTerm(tab), 30); })
         .catch(() => { tab.busy = false; tab.term.write('\x1b[38;2;248;113;113mNetwork error\x1b[0m\r\n'); drawPrompt(tab); });
 }
 function handleTermData(tab, data) {
@@ -1756,7 +1766,7 @@ function handleTermData(tab, data) {
         tab.buf = ''; t.write('^C\r\n');
         tab.queue = [];
         tab.busy = true;
-        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: true, term: tab.id, mode: tab.mode }) }).then(() => setTimeout(() => pollTerm(tab), 300)).catch(() => {});
+        fetch('/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: true, term: tab.id, mode: tab.mode }) }).then(() => setTimeout(() => pollTerm(tab), 50)).catch(() => {});
         return;
     }
     if (data === '\x0c') { clearTerminal(); return; }
@@ -1778,7 +1788,7 @@ function handleTermData(tab, data) {
     if (data >= ' ' || data === '\t') { tab.buf += data; t.write(data); }
 }
 function createTerminalTab(id, name, mode) {
-    const tab = { id: id || 'main', name: name || 'Terminal', mode: mode || 'cmd', buf: '', hist: [], histIdx: -1, lastLog: '', winCwd: '~', busy: false, queue: [], venv: '' };
+    const tab = { id: id || 'main', name: name || 'Terminal', mode: mode || 'cmd', buf: '', hist: [], histIdx: -1, lastLog: '', logOffset: 0, pollBusy: false, lastPoll: 0, winCwd: '~', busy: false, queue: [], venv: '' };
     const btn = document.createElement('button');
     btn.className = 'term-tab';
     btn.innerHTML = '<span class="term-tab-name">' + tab.name + '</span><i class="fas fa-times term-tab-x" onclick="event.stopPropagation();closeTermTab(\'' + tab.id + '\')"></i>';
@@ -1891,7 +1901,7 @@ function toggleLiveView() {
 function clearTerminal() {
     const tab = termTabs[activeTermIdx];
     if (!tab || !tab.term) return;
-    tab.lastLog = '';
+    tab.lastLog = ''; tab.logOffset = 0;
     // cls-এর সময় poll যেন পুরনো output আবার না লিখে — সাময়িকভাবে skip
     tab.skipWrite = true;
     setTimeout(() => { tab.skipWrite = false; }, 800);
@@ -1902,28 +1912,18 @@ function clearTerminal() {
     try { tab.term.focus(); } catch (e) {}
 }
 function pollTerm(tab) {
-    if (!tab || !tab.term) return;
+    if (!tab || !tab.term || tab.pollBusy) return;
     if (tab.skipWrite) return;  // cls-এর পর পুরনো output ফিরে আসতে দিও না
-    fetch('/logs/terminal?term=' + encodeURIComponent(tab.id)).then(r => r.json()).then(d => {
+    tab.pollBusy = true; tab.lastPoll = Date.now();
+    fetch('/logs/terminal?term=' + encodeURIComponent(tab.id) + '&offset=' + (tab.logOffset || 0)).then(r => r.json()).then(d => {
         if (!d) return;
         if (d.win_cwd) { tab.winCwd = d.win_cwd; if (termTabs[activeTermIdx] === tab) updateTermHeader(); }
         const venvChanged = (tab.venv || '') !== (d.venv || '');
         if ('venv' in d) tab.venv = d.venv || '';
         if (typeof d.busy === 'boolean') tab.busy = d.busy;
-        const logs = d.logs || '';
-        let delta = '';
-        if (tab.lastLog && logs.startsWith(tab.lastLog)) delta = logs.substring(tab.lastLog.length);
-        else if (!tab.lastLog) delta = logs;
-        else {
-            // log truncated/rotated on server: write only the non-overlapping tail
-            let overlap = 0;
-            const maxOverlap = Math.min(tab.lastLog.length, logs.length);
-            for (let i = maxOverlap; i > 0; i--) { if (tab.lastLog.endsWith(logs.substring(0, i))) { overlap = i; break; } }
-            delta = logs.substring(overlap);
-            if (logs.length < tab.lastLog.length && !delta) delta = '';
-        }
-        const hasNew = logs !== tab.lastLog;
-        tab.lastLog = logs;
+        const delta = d.logs || '';  // server sends only new output (offset)
+        if (typeof d.offset === 'number') tab.logOffset = d.offset;
+        const hasNew = delta.length > 0;
         if (hasNew && delta) {
             if (tab.buf) {
                 // typing অবস্থায় output এলো — ইনপুট লাইন মুছে output দেখাও, তারপর prompt+input পুনরায় আঁকো
@@ -1942,7 +1942,7 @@ function pollTerm(tab) {
         } else if (venvChanged || (hasNew && delta)) {
             if (!tab.busy && !tab.buf) drawPrompt(tab);
         }
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { tab.pollBusy = false; if (tab.busy) setTimeout(() => pollTerm(tab), 150); });
 }
 function initTerm() {
     if (termStarted || !window.Terminal) return;
@@ -1953,7 +1953,7 @@ function initTerm() {
     window.addEventListener('load', () => { setTimeout(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} }, 300); });
     // ফন্ট load হওয়ার পর আবার fit — নাহলে scroll ঠিকমতো কাজ করে না
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} });
-    setInterval(() => { termTabs.forEach(t => pollTerm(t)); }, 1000);
+    setInterval(() => { if (document.hidden) return; termTabs.forEach((t, i) => { if (t.busy || i === activeTermIdx) pollTerm(t); }); }, 300);
 }
 
 /* ═══════════ STATS + CHARTS ═══════════ */
@@ -2079,9 +2079,9 @@ document.addEventListener('DOMContentLoaded', () => {
     cpuChart = makeChart('cpuChart', 'CPU', '#3b82f6');
     ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
     netChart = makeChart('netChart', 'NET', '#9d50bb');
-    setInterval(updateStats, 3000);
-    setInterval(loadProcesses, 5000);
-    setInterval(checkNotifications, 10000);
+    setInterval(() => { if (!document.hidden) updateStats(); }, 4000);
+    setInterval(() => { if (!document.hidden) loadProcesses(); }, 6000);
+    setInterval(() => { if (!document.hidden) checkNotifications(); }, 15000);
     updateStats();
 });
 </script>
