@@ -417,6 +417,12 @@ def get_user_path():
         if os.path.exists(_seed) and not os.path.exists(_dest):
             try: shutil.copyfile(_seed, _dest)
             except Exception: pass
+        elif _seed_name == 'automation_buy.py' and os.path.exists(_seed) and os.path.exists(_dest):
+            try:
+                with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
+                if 'dx-seed-automation-buy-v2' not in _old:
+                    shutil.copyfile(_seed, _dest)
+            except Exception: pass
         elif _seed_name == 'video_downloader.py' and os.path.exists(_seed) and os.path.exists(_dest):
             try:
                 with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
