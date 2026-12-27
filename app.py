@@ -417,7 +417,7 @@ def get_user_path():
             # purono version-e visible preview chilo na — ekbar update kore dao
             try:
                 with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
-                if 'automation_preview' not in _old:
+                if 'automation_preview' not in _old or ('PLAYWRIGHT_LOCAL_PASS' in _old and 'dx-seed-v2-exit0' not in _old):
                     shutil.copyfile(_seed, _dest)
             except Exception: pass
     return path
@@ -445,6 +445,8 @@ def get_ram_usage():
     except: return 12
 
 # --- [REAL VPS HELPERS] pid liveness / process-tree kill / os-aware command splitter ---
+_reaped_exit_codes = {}   # pid -> exit code (zombie reap korar somoy dhore rakha hoy)
+
 def _pid_alive(pid):
     """Process alive check that is SAFE on Windows.
 
@@ -484,6 +486,10 @@ def _pid_alive(pid):
         # icon stop-e atke thake, process list-eo Running dekhay
         done, _status = os.waitpid(pid, os.WNOHANG)
         if done == pid:
+            try:
+                _reaped_exit_codes[pid] = os.waitstatus_to_exitcode(_status)
+            except Exception:
+                pass
             return False
     except (ChildProcessError, OSError):
         pass
@@ -714,6 +720,27 @@ CRASHLOOP_MAX_FAILS = 3       # পরপর এতবার মরে গেল
 CRASHLOOP_RESET_AFTER = 60    # এত সেকেন্ড টিকে থাকলে fail গণনা রিসেট (মাঝে মাঝে ক্র্যাশ করা বট আটকাবে না)
 _bot_last_restart = {}        # file_key -> ts
 _auto_started = set()         # file_key -> supervisor একবারই হ্যান্ডেল করবে
+_bot_procs = {}               # file_key -> Popen (exit code dhorar jonno)
+_bot_exit = {}                # file_key -> (pid, exit_code)
+
+
+def _watch_bot(file_key, proc):
+    """Process sesh hole exit code record kore — supervisor eta diye
+    normal finish (exit 0, restart NA) vs crash (non-zero, restart) alada kore."""
+    try:
+        code = proc.wait()
+    except Exception:
+        code = None
+    # _pid_alive age reap kore thakle Popen.wait() bhul kore 0 dite pare —
+    # tokhon asol code _reaped_exit_codes-e ache, setai nao
+    code = _reaped_exit_codes.pop(proc.pid, code)
+    _bot_exit[file_key] = (proc.pid, code)
+    if _bot_procs.get(file_key) is proc:
+        _bot_procs.pop(file_key, None)
+    # icon/process list jeno sathe sathe play/offline dekhay (pid match holei)
+    if running_processes.get(file_key) == proc.pid:
+        running_processes.pop(file_key, None)
+        file_start_times.pop(file_key, None)
 
 
 def _user_limit_mb(u):
@@ -896,6 +923,9 @@ def spawn_bot(user, user_dir, filename, auto=True, note='', reset_fails=False):
     file_key = f'{user}_{filename}'
     running_processes[file_key] = proc.pid
     file_start_times[file_key] = time.time()
+    _bot_procs[file_key] = proc
+    _bot_exit.pop(file_key, None)
+    threading.Thread(target=_watch_bot, args=(file_key, proc), daemon=True).start()
     _register_bot(user_dir, filename, proc.pid, auto=auto,
                   fails=(0 if reset_fails else None))
     _bot_last_restart[file_key] = time.time()
@@ -943,6 +973,22 @@ def _bot_supervisor():
                     # ── bot মরে গেছে ──
                     running_processes.pop(file_key, None)
                     file_start_times.pop(file_key, None)
+                    # fresh state: user Stop diye thakle pending restart-o cancel
+                    _fresh = _load_bot_state(user_dir).get(filename) or {}
+                    if _fresh.get('stopped'):
+                        continue
+                    if int(_fresh.get('pid') or 0) != pid:
+                        continue   # user nije abar Run koreche — notun pid supervisor-er na
+                    _exit = _bot_exit.pop(file_key, None)
+                    exit_code = _exit[1] if (_exit and _exit[0] == pid) else _reaped_exit_codes.pop(pid, None)
+                    if exit_code == 0:
+                        # Normal finish (PASS/one-shot script) — auto-restart HOBE NA.
+                        # 'stopped' dag: panel restart-eo nije theke uthbe na, Run chaplei uthbe.
+                        _mark_bot_stopped(user_dir, filename)
+                        _append_bot_log(user_dir, filename,
+                                        f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ✅ finished normally "
+                                        f"(exit 0) — auto-restart hobe na. Abar chalate Run chapুন।\n")
+                        continue
                     if not info.get('auto', True):
                         _unregister_bot(user_dir, filename)
                         continue
@@ -955,8 +1001,8 @@ def _bot_supervisor():
                     # এখন প্রতিবার মরলেই fail গোনা হয়; ৬০ সেকেন্ড টিকে থাকলে রিসেট হয়।
                     fails = int(info.get('fails') or 0) + 1
                     _append_bot_log(user_dir, filename,
-                                    f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ⛔ stopped/crashed "
-                                    f"(lived={int(lived)}s, fast_exit={fast}, fails={fails})\n")
+                                    f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ⛔ crashed "
+                                    f"(exit={exit_code}, lived={int(lived)}s, fast_exit={fast}, fails={fails})\n")
                     if fails >= CRASHLOOP_MAX_FAILS:
                         st = _load_bot_state(user_dir)
                         if filename in st:
@@ -968,13 +1014,27 @@ def _bot_supervisor():
                                         f"🚫 পরপর {fails} বার মরে গেছে — auto-restart বন্ধ করা হলো। "
                                         f"স্ক্রিপ্ট ঠিক করে আবার Run চাপুন।\n")
                         continue
+                    # exponential backoff: 12s, 24s, ... (cap 60s); opekkhar majhe
+                    # user Stop dile / nije Run korle pending restart cancel
+                    backoff = min(60, BOT_RESTART_MIN_GAP * (2 ** (fails - 1)))
                     gap = time.time() - _bot_last_restart.get(file_key, 0)
-                    if gap < BOT_RESTART_MIN_GAP:
-                        time.sleep(BOT_RESTART_MIN_GAP - gap)
+                    wait_s = max(0, backoff - gap)
+                    cancelled = False
+                    while wait_s > 0:
+                        time.sleep(min(1, wait_s))
+                        wait_s -= 1
+                        _now = _load_bot_state(user_dir).get(filename) or {}
+                        if _now.get('stopped') or int(_now.get('pid') or 0) != pid:
+                            cancelled = True
+                            break
+                    if cancelled:
+                        continue
                     st = _load_bot_state(user_dir)
-                    if filename in st:
-                        st[filename]['fails'] = fails
-                        _save_bot_state(user_dir, st)
+                    _cur = st.get(filename) or {}
+                    if _cur.get('stopped') or int(_cur.get('pid') or 0) != pid:
+                        continue   # Stop / manual Run — pending restart cancel
+                    st[filename]['fails'] = fails
+                    _save_bot_state(user_dir, st)
                     spawn_bot(username, user_dir, filename, auto=True,
                               note=f'auto-restart #{fails}')
         except Exception as e:
