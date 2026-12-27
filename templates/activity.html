@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Activity</title></head>
+<body style="font-family:system-ui;background:#0b1020;color:#eef2ff;padding:2rem"><h1>Activity — {{ user }}</h1>
+<ul>{% for a in activities %}<li>{{ a }}</li>{% else %}<li>No activity yet.</li>{% endfor %}</ul>
+<p><a style="color:#a5b4fc" href="/">Back</a></p></body></html>

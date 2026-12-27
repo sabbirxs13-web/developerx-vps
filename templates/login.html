@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeveloperX VPS — Login</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#eef2ff;display:grid;place-items:center;min-height:100vh}.card{background:#151b33;padding:2rem;border-radius:16px;width:min(92vw,380px);box-shadow:0 20px 60px #0008}h1{margin:.2rem 0 1.2rem;font-size:1.5rem}input,button{width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0;border-radius:10px;border:1px solid #334;background:#0d1328;color:#fff}button{background:#4f46e5;border:0;font-weight:700;cursor:pointer}#msg{min-height:1.4em;color:#fca5a5}a{color:#a5b4fc}</style></head>
+<body><main class="card"><h1>DeveloperX VPS</h1>
+<form id="f"><input id="u" placeholder="Username" autocomplete="username" required>
+<input id="p" type="password" placeholder="Password" autocomplete="current-password" required>
+<button>Login</button><p id="msg"></p></form>
+<p><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p></main>
+<script>
+f.onsubmit=async e=>{e.preventDefault();msg.textContent='Checking…';
+ const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u.value,password:p.value})});
+ const d=await r.json().catch(()=>({})); if(r.ok&&d.status==='success')location.href='/'; else msg.textContent=d.msg||'Login failed';};
+</script></body></html>

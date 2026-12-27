@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeveloperX VPS</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#eef2ff}header{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.4rem;background:#151b33}main{max-width:980px;margin:auto;padding:1.2rem}a{color:#a5b4fc}.row{display:flex;justify-content:space-between;gap:1rem;padding:.65rem .8rem;border-bottom:1px solid #26304f}input,button{padding:.65rem;border-radius:9px;border:1px solid #334;background:#0d1328;color:#fff}button{background:#4f46e5;border:0;cursor:pointer}pre{background:#050814;padding:1rem;border-radius:12px;min-height:180px;white-space:pre-wrap;overflow:auto}.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}</style></head>
+<body><header><strong>DeveloperX VPS</strong><span>{{ user }} · <a href="/logout">Logout</a></span></header>
+<main><p>Path: /{{ current_path }}</p>
+<div class="tools">
+ <form id="up"><input type="file" id="file" required><button>Upload</button></form>
+ <form id="nf"><input id="fname" placeholder="new-file.py" required><button>Create file</button></form>
+</div>
+{% for f in files %}<div class="row"><span>{% if f.is_dir %}📁 <a href="/?path={{ f.rel_path }}">{{ f.name }}</a>{% else %}📄 {{ f.name }}{% endif %}</span>
+<span>{% if not f.is_dir %}<a href="/edit/{{ f.rel_path }}">Edit</a> · <a href="/run/{{ f.rel_path }}">Run</a> · <a href="/stop/{{ f.rel_path }}">Stop</a> · <a href="/download/{{ f.rel_path }}">Download</a> · <a href="/delete/{{ f.rel_path }}" onclick="return confirm('Delete this file?')">Delete</a>{% endif %}</span></div>
+{% else %}<p>No files yet. Upload or create one above.</p>{% endfor %}
+<h2>Terminal</h2><pre id="out"></pre>
+<form id="term"><input id="cmd" placeholder="python main.py" style="width:min(80%,640px)"><button>Run command</button></form>
+</main><script>
+const path={{ current_path|tojson }};
+up.onsubmit=async e=>{e.preventDefault();const fd=new FormData();fd.append('file',file.files[0]);fd.append('path',path);
+ const r=await fetch('/upload',{method:'POST',body:fd});alert((await r.json().catch(()=>({}))).msg||'Uploaded');location.reload();};
+nf.onsubmit=async e=>{e.preventDefault();const r=await fetch('/create_file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:fname.value,path})});
+ alert((await r.json().catch(()=>({}))).msg||'Created');location.reload();};
+term.onsubmit=async e=>{e.preventDefault();out.textContent+='$ '+cmd.value+'\n';
+ await fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:cmd.value,term:'main'})});cmd.value='';
+ setTimeout(async()=>{const r=await fetch('/logs/terminal?term=main');out.textContent=(await r.json()).logs||'';},1200);};
+</script></body></html>
