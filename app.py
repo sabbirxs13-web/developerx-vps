@@ -1,4 +1,4 @@
-import os, subprocess, signal, threading, time, json, shutil
+import os, subprocess, signal, threading, time, json, shutil, hmac, secrets as py_secrets
 try:
     import resource  # Linux-only
 except ImportError:
@@ -19,7 +19,7 @@ if os.name == 'nt':
         pass
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-secret-in-railway")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or py_secrets.token_hex(32)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 
 @app.route('/healthz')
@@ -2309,6 +2309,14 @@ GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
 GITHUB_URL = f"https://api.github.com/repos/{GITHUB_REPO}/contents/users.json"
 
 def check_github_user(u_input, p_input):
+    # Admin bootstrap: credentials come only from deployment environment variables.
+    admin_username = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    if admin_password and str(u_input).lower() == admin_username.lower():
+        if hmac.compare_digest(str(p_input), admin_password):
+            return {"status": "success", "data": {"status": "active", "memory": "512MB", "disk": 1024}, "username": admin_username}
+        return {"status": "wrong_password"}
+
     # লোকাল মোড: GitHub টোকেন/রিপো না থাকলে লোকাল users.json দিয়েই login হয়
     # (GitHub কনফিগ থাকলে নিচের নরমাল GitHub ফ্লো চলবে)
     if not GITHUB_TOKEN or not GITHUB_REPO:
@@ -2555,7 +2563,7 @@ ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", "").strip()
 def remove_user(username):
     # URL query key must match ADMIN_SECRET_KEY from Railway Variables.
     key = request.args.get('key')
-    if key != ADMIN_SECRET_KEY:
+    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
         return jsonify({"status": "error", "msg": "Unauthorized! Wrong Admin Key. 😡"}), 403
 
     users = load_users()
@@ -2580,7 +2588,7 @@ def remove_user(username):
 def remove_all_users():
     # URL query key must match ADMIN_SECRET_KEY from Railway Variables.
     key = request.args.get('key')
-    if key != ADMIN_SECRET_KEY:
+    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
         return jsonify({"status": "error", "msg": "Unauthorized Access! 🚫"}), 403
 
     try:
@@ -2933,7 +2941,7 @@ ADMIN_HTML = """
 @app.route('/admin_login', methods=['POST'])
 def admin_login():
     key = request.form.get('key')
-    if key == ADMIN_SECRET_KEY:
+    if ADMIN_SECRET_KEY and key == ADMIN_SECRET_KEY:
         session['admin_logged_in'] = True
         # Login success pop-up trigger korbe
         return redirect(url_for('send_notification', login='success'))
@@ -2963,7 +2971,7 @@ def send_notification():
     
     # যদি শুধু পেজ লোড হয় (msg না থাকে)
     if not msg:
-        return render_template_string(ADMIN_HTML, logged_in=session.get('admin_logged_in'), admin_key=ADMIN_SECRET_KEY)
+        return render_template_string(ADMIN_HTML, logged_in=session.get('admin_logged_in'), admin_key='')
     
     # অথরাইজেশন চেক
     if not session.get('admin_logged_in'):
@@ -2980,7 +2988,7 @@ def send_notification():
 @app.route('/ban_user/<username>')
 def ban_user(username):
     key = request.args.get('key')
-    if key != ADMIN_SECRET_KEY:
+    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
         return jsonify({"status": "error", "msg": "Unauthorized! 😡"}), 403
 
     users = load_users()
@@ -3046,7 +3054,7 @@ def requirements_page():
 def logout_all_users():
     # URL check: /logout_all?key=OWNER_XEROX89
     key = request.args.get('key')
-    if key != ADMIN_SECRET_KEY:
+    if not ADMIN_SECRET_KEY or key != ADMIN_SECRET_KEY:
         return jsonify({"status": "error", "msg": "Unauthorized! Access Denied. 😡"}), 403
 
     try:
