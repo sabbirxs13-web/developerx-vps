@@ -1,25 +1,1088 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeveloperX VPS</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#eef2ff}header{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.4rem;background:#151b33}main{max-width:980px;margin:auto;padding:1.2rem}a{color:#a5b4fc}.row{display:flex;justify-content:space-between;gap:1rem;padding:.65rem .8rem;border-bottom:1px solid #26304f}input,button{padding:.65rem;border-radius:9px;border:1px solid #334;background:#0d1328;color:#fff}button{background:#4f46e5;border:0;cursor:pointer}pre{background:#050814;padding:1rem;border-radius:12px;min-height:180px;white-space:pre-wrap;overflow:auto}.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}</style></head>
-<body><header><strong>DeveloperX VPS</strong><span>{{ user }} · <a href="/logout">Logout</a></span></header>
-<main><p>Path: /{{ current_path }}</p>
-<div class="tools">
- <form id="up"><input type="file" id="file" required><button>Upload</button></form>
- <form id="nf"><input id="fname" placeholder="new-file.py" required><button>Create file</button></form>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeveloperX VPS — Dashboard</title>
+<style>
+:root{
+  --bg:#070b16;--bg2:#0b1120;--panel:#10182b;--panel2:#141f38;--line:#24314f;
+  --text:#eef2ff;--muted:#9aa8c7;--accent:#6d5cff;--accent2:#00c2ff;--green:#2ee59d;
+  --red:#ff5c7a;--amber:#ffb84d;--radius:18px;--shadow:0 18px 50px rgba(0,0,0,.35)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,rgba(109,92,255,.28),transparent 60%),radial-gradient(700px 420px at -10% 20%,rgba(0,194,255,.16),transparent 55%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
+a{color:#aebfff;text-decoration:none}
+a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;padding:22px 16px;background:rgba(9,14,28,.88);border-right:1px solid var(--line);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:18px;z-index:20}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 6px}
+.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(109,92,255,.45)}
+.brand h1{font-size:19px;margin:0;line-height:1.1}
+.brand small{color:var(--muted)}
+.userbox{padding:13px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.userbox .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.userbox .name{font-weight:800;word-break:break-word;margin-top:3px}
+.online{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:13px;margin-top:7px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(46,229,157,.13)}
+.nav{display:grid;gap:6px}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px;color:#dbe4ff;border:1px solid transparent}
+.nav a:hover{background:rgba(255,255,255,.05);text-decoration:none;border-color:var(--line)}
+.badge{min-width:24px;text-align:center;padding:1px 7px;border-radius:999px;background:var(--accent);color:white;font-size:12px;font-weight:800}
+.sidebar .spacer{flex:1}
+.logout{display:block;text-align:center;padding:11px;border-radius:12px;background:rgba(255,92,122,.12);border:1px solid rgba(255,92,122,.35);color:#ffb3c1;font-weight:800}
+main{min-width:0;padding:26px;max-width:1500px;width:100%;margin:0 auto}
+.hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;margin-bottom:20px}
+.hero h2{font-size:clamp(28px,4vw,44px);margin:0;line-height:1.05}
+.hero p{color:var(--muted);margin:8px 0 0;max-width:760px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:12px;font-weight:750;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn:hover{border-color:#3b4d78;background:#182647;text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#5147e5);border-color:transparent}
+.btn.green{background:rgba(46,229,157,.14);border-color:rgba(46,229,157,.4);color:#9ff5d2}
+.btn.red{background:rgba(255,92,122,.12);border-color:rgba(255,92,122,.38);color:#ffb3c1}
+.btn.amber{background:rgba(255,184,77,.12);border-color:rgba(255,184,77,.4);color:#ffd59a}
+.btn.small{padding:7px 10px;border-radius:10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stat{padding:17px;min-height:118px}
+.stat .top{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:750}
+.stat .value{font-size:25px;font-weight:900;margin-top:12px;word-break:break-word}
+.stat .sub{color:var(--muted);font-size:13px;margin-top:5px;word-break:break-word}
+.section{padding:20px;margin-bottom:18px;scroll-margin-top:18px}
+.section-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:16px}
+.section-head h3{margin:0;font-size:22px}
+.section-head p{margin:5px 0 0;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:18px;align-items:start}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:13px}
+.toolbar .grow{flex:1;min-width:190px}
+.input,select.input,textarea.input{width:100%;background:#0a1224;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+.input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(0,194,255,.14)}
+.breadcrumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);margin:4px 0 13px}
+.crumb{border:0;background:transparent;color:#b9c7ff;padding:4px 6px;border-radius:8px;font-weight:800}
+.crumb:hover{background:rgba(255,255,255,.06)}
+.dropzone{border:1.5px dashed #3b4d78;border-radius:16px;padding:18px;text-align:center;background:rgba(0,194,255,.035);margin-bottom:14px;transition:.15s}
+.dropzone.drag{border-color:var(--accent2);background:rgba(0,194,255,.1)}
+.dropzone strong{display:block;font-size:16px}
+.dropzone span{color:var(--muted);font-size:13px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:15px}
+table{width:100%;border-collapse:collapse;min-width:820px}
+th,td{padding:12px 13px;border-bottom:1px solid rgba(36,49,79,.75);text-align:left;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:rgba(255,255,255,.025)}
+tr:last-child td{border-bottom:0}
+.file-name{display:flex;gap:10px;align-items:center;font-weight:800;word-break:break-word}
+.file-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:rgba(109,92,255,.15);font-size:18px}
+.file-meta{color:var(--muted);font-size:12px;font-weight:500;margin-top:2px}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:5px}
+.terminal-shell{background:#040814;border:1px solid #26365e;border-radius:16px;overflow:hidden}
+.term-tabs{display:flex;gap:6px;align-items:center;padding:9px;background:#0a1224;border-bottom:1px solid var(--line);overflow-x:auto}
+.term-tab{border:1px solid var(--line);background:#101a30;color:#cbd7ff;border-radius:10px;padding:7px 10px;white-space:nowrap;font-weight:750}
+.term-tab.active{background:var(--accent);color:white;border-color:transparent}
+.term-tab .close{margin-left:7px;opacity:.8}
+.term-output{height:360px;overflow:auto;padding:16px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;color:#d7ffe9}
+.term-form{display:flex;gap:9px;padding:12px;background:#0a1224;border-top:1px solid var(--line)}
+.prompt{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--green);align-self:center;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+.term-input{flex:1;min-width:0;background:#040814;border:1px solid var(--line);color:white;border-radius:11px;padding:11px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none}
+.term-input:focus{border-color:var(--green)}
+.process-list,.notice-list{display:grid;gap:10px}
+.process,.notice{border:1px solid var(--line);border-radius:14px;padding:13px;background:rgba(255,255,255,.025)}
+.process-head,.notice-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.process-title,.notice-title{font-weight:850;word-break:break-word}
+.muted{color:var(--muted)}
+.small-text{font-size:13px}
+.status-pill{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:850;background:rgba(46,229,157,.14);color:#9ff5d2;border:1px solid rgba(46,229,157,.35)}
+.status-pill.off{background:rgba(255,92,122,.12);color:#ffb3c1;border-color:rgba(255,92,122,.35)}
+.notice p{margin:7px 0 0;white-space:pre-wrap;word-break:break-word}
+.form-grid{display:grid;gap:10px}
+.form-grid label{font-size:13px;color:var(--muted);font-weight:750}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.quick{padding:16px}
+.quick h4{margin:0 0 6px}
+.quick p{color:var(--muted);margin:0 0 13px;font-size:14px}
+iframe.page-frame{width:100%;height:340px;border:1px solid var(--line);border-radius:15px;background:#0b1020}
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,5,12,.76);backdrop-filter:blur(5px);z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+.modal-backdrop.open{display:flex}
+.modal{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.modal-head{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:17px 19px;border-bottom:1px solid var(--line)}
+.modal-head h3{margin:0;word-break:break-word}
+.modal-body{padding:17px 19px;overflow:auto}
+.modal-foot{display:flex;justify-content:flex-end;gap:9px;padding:14px 19px;border-top:1px solid var(--line);flex-wrap:wrap}
+.editor{width:100%;min-height:52vh;resize:vertical;background:#040814;color:#eafff3;border:1px solid var(--line);border-radius:14px;padding:15px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.55;outline:none}
+.log-view{min-height:320px;max-height:62vh;overflow:auto;background:#040814;border:1px solid var(--line);border-radius:14px;padding:15px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:90;display:grid;gap:9px;width:min(390px,calc(100vw - 36px))}
+.toast{padding:13px 15px;border-radius:14px;background:#16213c;border:1px solid var(--line);box-shadow:var(--shadow);word-break:break-word}
+.toast.success{border-color:rgba(46,229,157,.55)}
+.toast.error{border-color:rgba(255,92,122,.6)}
+.footer-note{color:var(--muted);font-size:13px;text-align:center;padding:8px 0 20px}
+.hidden{display:none!important}
+@media(max-width:1080px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;padding:15px}
+  .nav{display:flex;overflow-x:auto;padding-bottom:3px}
+  .nav a{white-space:nowrap}
+  .userbox{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .sidebar .spacer{display:none}
+  .logout{padding:9px 12px}
+  main{padding:18px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  main{padding:14px}
+  .hero{align-items:flex-start;flex-direction:column}
+  .stats{grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:14px;min-height:104px}
+  .stat .value{font-size:20px}
+  .section{padding:15px}
+  .quick-grid{grid-template-columns:1fr}
+  .term-output{height:320px}
+  .term-form{flex-wrap:wrap}
+  .prompt{max-width:100%;width:100%}
+  .term-input{flex-basis:calc(100% - 118px)}
+  table{min-width:760px}
+}
+@media(max-width:430px){.stats{grid-template-columns:1fr}.hero-actions .btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">DX</div>
+      <div><h1>DeveloperX VPS</h1><small>Python · Node · Bot Hosting</small></div>
+    </div>
+    <div class="userbox">
+      <div>
+        <div class="label">Logged in user</div>
+        <div class="name">{{ user }}</div>
+        <div class="online"><span class="dot"></span> Panel online</div>
+      </div>
+      <a class="btn small" href="/sendnotification">Admin</a>
+    </div>
+    <nav class="nav" aria-label="Dashboard navigation">
+      <a href="#dashboard">Dashboard <span>⌂</span></a>
+      <a href="#files">Files <span>▦</span></a>
+      <a href="#terminal">Terminal <span>&gt;_</span></a>
+      <a href="#processes">Processes <span class="badge" id="processBadge">0</span></a>
+      <a href="#notifications">Notifications <span class="badge" id="noticeBadge">0</span></a>
+      <a href="#tools">Tools <span>⚙</span></a>
+      <a href="#activity">Activity <span>◷</span></a>
+      <a href="#requirements">Requirements <span>▤</span></a>
+      <a href="/sendnotification">Admin / Broadcast <span>✉</span></a>
+      <a href="/live" target="_blank" rel="noopener">Live View <span>◉</span></a>
+    </nav>
+    <div class="spacer"></div>
+    <a class="logout" href="/logout">Logout</a>
+  </aside>
+
+  <main>
+    <section class="hero" id="dashboard">
+      <div>
+        <h2>আসসালামু আলাইকুম, {{ user }}</h2>
+        <p>তোমার DeveloperX VPS panel — file upload, code edit, Python/Node bot run, terminal, process আর logs সব এক জায়গা থেকে manage করো।</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn" id="refreshAllBtn" type="button">↻ Refresh all</button>
+        <a class="btn primary" href="#files">＋ Upload / Create</a>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Server statistics">
+      <article class="card stat"><div class="top"><span>CPU Load</span><span>◉</span></div><div class="value" id="statCpu">—</div><div class="sub">Live server load</div></article>
+      <article class="card stat"><div class="top"><span>Storage / Memory</span><span>▦</span></div><div class="value" id="statRam">—</div><div class="sub">Backend reported usage / limit</div></article>
+      <article class="card stat"><div class="top"><span>Disk Usage</span><span>⬢</span></div><div class="value" id="statDisk">—</div><div class="sub" id="statExpiry">Expiry: —</div></article>
+      <article class="card stat"><div class="top"><span>Main Process Uptime</span><span>◷</span></div><div class="value" id="statUptime">—</div><div class="sub" id="statTime">Server time: —</div></article>
+      <article class="card stat"><div class="top"><span>Network In</span><span>↓</span></div><div class="value" id="statNetIn">—</div><div class="sub">Since last stats check</div></article>
+      <article class="card stat"><div class="top"><span>Network Out</span><span>↑</span></div><div class="value" id="statNetOut">—</div><div class="sub">Since last stats check</div></article>
+      <article class="card stat"><div class="top"><span>Running Processes</span><span>▶</span></div><div class="value" id="statProcesses">0</div><div class="sub">Python / Node scripts</div></article>
+      <article class="card stat"><div class="top"><span>Current Folder</span><span>⌂</span></div><div class="value" id="statPath">/</div><div class="sub" id="statFiles">0 items</div></article>
+    </section>
+
+    <section class="card section" id="files">
+      <div class="section-head">
+        <div><h3>File Manager</h3><p>ফাইল upload, edit, run, download, zip/unzip আর folder manage করো।</p></div>
+        <button class="btn" id="refreshFilesBtn" type="button">↻ Refresh</button>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <strong>Drag &amp; drop files here</strong>
+        <span>একসাথে multiple file select করা যাবে; backend-এ একটা একটা করে upload হবে।</span>
+        <div style="margin-top:12px"><label class="btn primary" for="uploadInput">Choose files</label></div>
+        <input class="hidden" id="uploadInput" type="file" multiple>
+        <div class="small-text muted" id="uploadStatus" style="margin-top:9px"></div>
+      </div>
+
+      <div class="toolbar">
+        <input class="input grow" id="newItemName" placeholder="New file/folder name — e.g. main.py or bots" autocomplete="off">
+        <button class="btn green" id="createFileBtn" type="button">＋ File</button>
+        <button class="btn" id="createFolderBtn" type="button">＋ Folder</button>
+        <input class="input grow" id="fileSearch" placeholder="Search current folder…" autocomplete="off">
+      </div>
+
+      <div class="breadcrumbs" id="breadcrumbs" aria-label="Current path"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Size</th><th>Modified</th><th>Actions</th></tr></thead>
+          <tbody id="fileRows"></tbody>
+        </table>
+        <div class="empty hidden" id="fileEmpty"><strong>No files yet</strong>Upload or create a file above. এখানে তোমার bot/script ফাইলগুলো দেখা যাবে।</div>
+      </div>
+      <p class="muted small-text">Note: Render free filesystem ephemeral — restart/redeploy হলে uploaded files মুছে যেতে পারে। Important file-এর backup রাখো।</p>
+    </section>
+
+    <div class="grid2">
+      <section class="card section" id="terminal">
+        <div class="section-head">
+          <div><h3>Terminal</h3><p>Command চালাও: <code>python main.py</code>, <code>pip install requests</code>, <code>npm install axios</code>, <code>help</code></p></div>
+          <button class="btn small" id="newTerminalBtn" type="button">＋ New tab</button>
+        </div>
+        <div class="terminal-shell">
+          <div class="term-tabs" id="termTabs"></div>
+          <div class="term-output" id="termOutput" aria-live="polite">DeveloperX terminal ready. Type “help” and press Enter.</div>
+          <form class="term-form" id="termForm">
+            <span class="prompt" id="termPrompt">~/ $</span>
+            <input class="term-input" id="termInput" placeholder="Enter command…" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button class="btn primary" type="submit">Run</button>
+            <button class="btn red" id="termCancelBtn" type="button" title="Cancel running command">Ctrl+C</button>
+          </form>
+        </div>
+        <div class="toolbar" style="margin-top:12px;margin-bottom:0">
+          <button class="btn small" data-quick-command="help" type="button">help</button>
+          <button class="btn small" data-quick-command="ls -la" type="button">ls -la</button>
+          <button class="btn small" data-quick-command="python --version" type="button">Python version</button>
+          <button class="btn small" data-quick-command="node --version" type="button">Node version</button>
+          <button class="btn small" data-quick-command="clear" type="button">Clear</button>
+        </div>
+      </section>
+
+      <section class="card section" id="processes">
+        <div class="section-head">
+          <div><h3>Running Processes</h3><p>চলমান bot/script, PID আর uptime।</p></div>
+          <button class="btn small" id="refreshProcessesBtn" type="button">↻</button>
+        </div>
+        <div class="process-list" id="processList"></div>
+        <div class="empty hidden" id="processEmpty"><strong>No process running</strong>File Manager থেকে .py বা .js file Run করো।</div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card section" id="notifications">
+        <div class="section-head">
+          <div><h3>Notifications</h3><p>Admin broadcast message এখানে দেখা যাবে।</p></div>
+          <a class="btn small" href="/sendnotification">Admin page</a>
+        </div>
+        <div class="notice-list" id="noticeList"></div>
+        <div class="empty hidden" id="noticeEmpty"><strong>No notification yet</strong>নতুন broadcast এলে এখানে আসবে।</div>
+      </section>
+
+      <section class="card section" id="tools">
+        <div class="section-head">
+          <div><h3>Quick Tools</h3><p>Package install, GitHub deploy আর profile update।</p></div>
+        </div>
+
+        <form class="form-grid" id="packageForm" style="margin-bottom:18px">
+          <label for="packageName">Package install — pip / npm</label>
+          <div class="toolbar" style="margin:0">
+            <select class="input" id="packageManager" style="width:105px;flex:0 0 105px"><option value="pip">pip</option><option value="npm">npm</option></select>
+            <input class="input grow" id="packageName" placeholder="requests / axios" autocomplete="off">
+            <button class="btn primary" type="submit">Install</button>
+          </div>
+          <span class="muted small-text">Install terminal-এ চলবে; output Terminal section-এ দেখো।</span>
+        </form>
+
+        <form class="form-grid" id="githubForm" style="margin-bottom:18px">
+          <label for="githubRepo">GitHub repo deploy / clone</label>
+          <input class="input" id="githubRepo" placeholder="https://github.com/user/repo.git" autocomplete="off">
+          <input class="input" id="githubToken" type="password" placeholder="Private repo token (optional; saved হবে না)" autocomplete="off">
+          <button class="btn amber" type="submit">Deploy from GitHub</button>
+          <span class="muted small-text">সতর্কতা: একই নামের existing file/folder overwrite হতে পারে।</span>
+        </form>
+
+        <form class="form-grid" id="profileForm">
+          <label>Profile update — database user only</label>
+          <input class="input" id="profileUsername" placeholder="New username (optional)" autocomplete="username">
+          <input class="input" id="profilePassword" type="password" placeholder="New password (optional)" autocomplete="new-password">
+          <button class="btn" type="submit">Update profile</button>
+          <span class="muted small-text">Env-based admin login-এর password Render Environment থেকে change করতে হবে; এই form database user-এর জন্য।</span>
+        </form>
+      </section>
+    </div>
+
+    <section class="quick-grid" aria-label="More tools">
+      <article class="card quick">
+        <h4>Live View</h4><p>Latest live browser screenshot দেখো। Screenshot না থাকলে backend 404 দিতে পারে।</p>
+        <a class="btn" href="/live" target="_blank" rel="noopener">Open /live</a>
+      </article>
+      <article class="card quick">
+        <h4>VPC Browser Status</h4><p>Built-in VPC browser engine ready কিনা check করো।</p>
+        <button class="btn" id="vpcStatusBtn" type="button">Check status</button>
+        <p id="vpcStatus" style="margin-top:10px"></p>
+      </article>
+      <article class="card quick">
+        <h4>Admin Broadcast</h4><p>Secure key দিয়ে admin page-এ ঢুকে সব user-কে notification পাঠাও।</p>
+        <a class="btn primary" href="/sendnotification">Open admin</a>
+      </article>
+    </section>
+
+    <div class="grid2" style="margin-top:18px">
+      <section class="card section" id="activity">
+        <div class="section-head">
+          <div><h3>Activity</h3><p>Recent file/process activity।</p></div>
+          <button class="btn small" data-frame-refresh="activityFrame" data-frame-src="/activity.html" type="button">↻ Refresh</button>
+        </div>
+        <iframe class="page-frame" id="activityFrame" title="Activity" loading="lazy"></iframe>
+      </section>
+      <section class="card section" id="requirements">
+        <div class="section-head">
+          <div><h3>Requirements</h3><p>Package / runtime help।</p></div>
+          <button class="btn small" data-frame-refresh="requirementsFrame" data-frame-src="/requirements.html" type="button">↻ Refresh</button>
+        </div>
+        <iframe class="page-frame" id="requirementsFrame" title="Requirements" loading="lazy"></iframe>
+      </section>
+    </div>
+
+    <p class="footer-note">DeveloperX VPS · Files/processes survive only while the current Render instance/filesystem lives. Keep backups of important bots and data.</p>
+  </main>
 </div>
-{% for f in files %}<div class="row"><span>{% if f.is_dir %}📁 <a href="/?path={{ f.rel_path }}">{{ f.name }}</a>{% else %}📄 {{ f.name }}{% endif %}</span>
-<span>{% if not f.is_dir %}<a href="/edit/{{ f.rel_path }}">Edit</a> · <a href="/run/{{ f.rel_path }}">Run</a> · <a href="/stop/{{ f.rel_path }}">Stop</a> · <a href="/download/{{ f.rel_path }}">Download</a> · <a href="/delete/{{ f.rel_path }}" onclick="return confirm('Delete this file?')">Delete</a>{% endif %}</span></div>
-{% else %}<p>No files yet. Upload or create one above.</p>{% endfor %}
-<h2>Terminal</h2><pre id="out"></pre>
-<form id="term"><input id="cmd" placeholder="python main.py" style="width:min(80%,640px)"><button>Run command</button></form>
-</main><script>
-const path={{ current_path|tojson }};
-up.onsubmit=async e=>{e.preventDefault();const fd=new FormData();fd.append('file',file.files[0]);fd.append('path',path);
- const r=await fetch('/upload',{method:'POST',body:fd});alert((await r.json().catch(()=>({}))).msg||'Uploaded');location.reload();};
-nf.onsubmit=async e=>{e.preventDefault();const r=await fetch('/create_file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:fname.value,path})});
- alert((await r.json().catch(()=>({}))).msg||'Created');location.reload();};
-term.onsubmit=async e=>{e.preventDefault();out.textContent+='$ '+cmd.value+'\n';
- await fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:cmd.value,term:'main'})});cmd.value='';
- setTimeout(async()=>{const r=await fetch('/logs/terminal?term=main');out.textContent=(await r.json()).logs||'';},1200);};
-</script></body></html>
+
+<div class="modal-backdrop" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+  <div class="modal">
+    <div class="modal-head"><h3 id="editorTitle">Edit file</h3><button class="btn small" data-close-modal="editorModal" type="button">✕ Close</button></div>
+    <div class="modal-body">
+      <textarea class="editor" id="editorText" spellcheck="false" placeholder="Loading…"></textarea>
+      <p class="muted small-text">Save করলে file overwrite হবে। বড়/binary file edit না করাই ভালো।</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="editorModal" type="button">Cancel</button>
+      <button class="btn primary" id="saveEditorBtn" type="button">Save file</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+  <div class="modal">
+    <div class="modal-head"><h3 id="logTitle">Logs</h3><button class="btn small" data-close-modal="logModal" type="button">✕ Close</button></div>
+    <div class="modal-body"><div class="log-view" id="logView">Loading…</div></div>
+    <div class="modal-foot">
+      <label class="muted small-text"><input type="checkbox" id="logAutoRefresh" checked> Auto refresh</label>
+      <button class="btn" id="refreshLogBtn" type="button">↻ Refresh</button>
+      <button class="btn primary" data-close-modal="logModal" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+const initialFiles = {{ files|tojson }};
+const initialPath = {{ current_path|tojson }};
+const currentUser = {{ user|tojson }};
+const $ = (id) => document.getElementById(id);
+const state = {
+  path: normalizePath(initialPath || ''),
+  entries: [],
+  processes: [],
+  editorPath: '',
+  logPath: '',
+  logTimer: null,
+  activeTerm: 'main',
+  terminals: new Map()
+};
+
+function normalizePath(p) {
+  return String(p || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+}
+function encodePath(p) {
+  return normalizePath(p).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+}
+function cleanMessage(value) {
+  const text = String(value ?? '');
+  try {
+    return new DOMParser().parseFromString(text, 'text/html').body.textContent.trim();
+  } catch (_) {
+    return text.replace(/<[^>]*>/g, '').trim();
+  }
+}
+function stripLogHtml(value) {
+  return cleanMessage(String(value ?? '').replace(/<br\s*\/?>/gi, '\n'));
+}
+function toast(message, type = 'success') {
+  const box = document.createElement('div');
+  box.className = 'toast ' + type;
+  box.textContent = cleanMessage(message) || (type === 'error' ? 'Something went wrong' : 'Done');
+  $('toasts').appendChild(box);
+  setTimeout(() => box.remove(), 5200);
+}
+async function apiJson(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    headers: {'Accept': 'application/json', ...(options.headers || {})},
+    ...options
+  });
+  let data = {};
+  try { data = await response.json(); } catch (_) { data = {}; }
+  if (response.status === 401) {
+    toast('Session expired. Login page-e jaccho…', 'error');
+    setTimeout(() => { location.href = '/login'; }, 700);
+  }
+  if (!response.ok || data.status === 'error') {
+    throw new Error(cleanMessage(data.msg || data.message || ('Request failed: ' + response.status)));
+  }
+  return data;
+}
+function postJson(url, payload) {
+  return apiJson(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+}
+function makeButton(label, className, handler) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn small ' + (className || '');
+  button.textContent = label;
+  button.addEventListener('click', handler);
+  return button;
+}
+function fileIcon(entry) {
+  if (entry.is_dir) return '📁';
+  const ext = String(entry.ext || entry.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'py') return '🐍';
+  if (['js','mjs','cjs'].includes(ext)) return '🟨';
+  if (ext === 'json') return '🧩';
+  if (ext === 'zip') return '🗜️';
+  if (['png','jpg','jpeg','gif','webp','svg'].includes(ext)) return '🖼️';
+  if (['txt','md','log'].includes(ext)) return '📄';
+  if (['html','css'].includes(ext)) return '🌐';
+  return '📄';
+}
+function isRunnable(name) { return /\.(py|js|mjs|cjs)$/i.test(name); }
+function isTextLike(name) {
+  return !/\.(zip|png|jpg|jpeg|gif|webp|ico|pdf|mp3|mp4|exe|dll|so|pyc)$/i.test(name);
+}
+function parentPath(p) {
+  const parts = normalizePath(p).split('/').filter(Boolean);
+  parts.pop();
+  return parts.join('/');
+}
+function joinPath(base, name) {
+  return normalizePath([normalizePath(base), String(name || '').replace(/^\/+/, '')].filter(Boolean).join('/'));
+}
+
+function renderBreadcrumbs() {
+  const box = $('breadcrumbs');
+  box.replaceChildren();
+  const root = document.createElement('button');
+  root.type = 'button'; root.className = 'crumb'; root.textContent = '⌂ /';
+  root.addEventListener('click', () => loadFiles(''));
+  box.appendChild(root);
+  const parts = state.path.split('/').filter(Boolean);
+  parts.forEach((part, index) => {
+    const sep = document.createElement('span'); sep.textContent = '›'; box.appendChild(sep);
+    const crumb = document.createElement('button');
+    crumb.type = 'button'; crumb.className = 'crumb'; crumb.textContent = part;
+    const target = parts.slice(0, index + 1).join('/');
+    crumb.addEventListener('click', () => loadFiles(target));
+    box.appendChild(crumb);
+  });
+  if (state.path) {
+    const up = makeButton('↑ Up', '', () => loadFiles(parentPath(state.path)));
+    box.appendChild(up);
+  }
+  $('statPath').textContent = '/' + state.path;
+}
+
+function renderFiles() {
+  renderBreadcrumbs();
+  const query = $('fileSearch').value.trim().toLowerCase();
+  const entries = state.entries.filter((entry) => !query || entry.name.toLowerCase().includes(query));
+  const tbody = $('fileRows');
+  tbody.replaceChildren();
+  $('fileEmpty').classList.toggle('hidden', entries.length !== 0);
+  $('statFiles').textContent = state.entries.length + ' items in current folder';
+
+  entries.forEach((entry) => {
+    const rel = normalizePath(entry.rel_path || joinPath(state.path, entry.name));
+    const row = document.createElement('tr');
+
+    const nameCell = document.createElement('td');
+    const nameWrap = document.createElement('div'); nameWrap.className = 'file-name';
+    const icon = document.createElement('span'); icon.className = 'file-icon'; icon.textContent = fileIcon(entry);
+    const nameText = document.createElement('span');
+    if (entry.is_dir) {
+      const link = document.createElement('a');
+      link.href = '#files'; link.textContent = entry.name;
+      link.addEventListener('click', (event) => { event.preventDefault(); loadFiles(rel); });
+      nameText.appendChild(link);
+    } else {
+      nameText.textContent = entry.name;
+    }
+    const meta = document.createElement('div'); meta.className = 'file-meta';
+    meta.textContent = entry.is_dir ? 'Folder' : ('/' + rel);
+    nameText.appendChild(meta);
+    nameWrap.append(icon, nameText);
+    nameCell.appendChild(nameWrap);
+
+    const sizeCell = document.createElement('td');
+    sizeCell.textContent = entry.is_dir ? '—' : (entry.size_h || (entry.size != null ? entry.size + ' B' : '—'));
+    const modifiedCell = document.createElement('td');
+    modifiedCell.textContent = entry.mtime || '—';
+
+    const actionCell = document.createElement('td');
+    const actions = document.createElement('div'); actions.className = 'actions';
+    if (entry.is_dir) {
+      actions.appendChild(makeButton('Open', 'primary', () => loadFiles(rel)));
+    } else {
+      if (isTextLike(entry.name)) actions.appendChild(makeButton('Edit', 'primary', () => openEditor(rel)));
+      if (isRunnable(entry.name)) {
+        actions.appendChild(makeButton('▶ Run', 'green', () => fileAction('run', rel)));
+        actions.appendChild(makeButton('■ Stop', 'red', () => fileAction('stop', rel, true)));
+        actions.appendChild(makeButton('↻ Restart', 'amber', () => fileAction('restart', rel, true)));
+      }
+      actions.appendChild(makeButton('Logs', '', () => openLogs(rel)));
+      const download = document.createElement('a');
+      download.className = 'btn small'; download.textContent = 'Download';
+      download.href = '/download/' + encodePath(rel);
+      actions.appendChild(download);
+      if (/\.zip$/i.test(entry.name)) actions.appendChild(makeButton('Unzip', 'amber', () => unzipFile(rel)));
+    }
+    actions.appendChild(makeButton('Zip', '', () => zipItem(rel, entry.name)));
+    actions.appendChild(makeButton('Rename', '', () => renameItem(rel, entry.name)));
+    actions.appendChild(makeButton('Delete', 'red', () => deleteItem(rel, entry)));
+    actionCell.appendChild(actions);
+
+    row.append(nameCell, sizeCell, modifiedCell, actionCell);
+    tbody.appendChild(row);
+  });
+}
+
+async function loadFiles(path = state.path, silent = false) {
+  const target = normalizePath(path);
+  try {
+    const data = await apiJson('/api/list?path=' + encodeURIComponent(target));
+    state.path = normalizePath(data.path ?? target);
+    state.entries = Array.isArray(data.entries) ? data.entries : [];
+    const url = state.path ? '/?path=' + encodeURIComponent(state.path) : '/';
+    history.replaceState(null, '', url + location.hash);
+    renderFiles();
+  } catch (error) {
+    if (!silent) toast(error.message, 'error');
+    if (!state.entries.length && target === normalizePath(initialPath || '')) {
+      state.entries = initialFiles.map((entry) => ({...entry, rel_path: normalizePath(entry.rel_path)}));
+      renderFiles();
+    }
+  }
+}
+
+async function uploadFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  let ok = 0;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    $('uploadStatus').textContent = 'Uploading ' + (i + 1) + '/' + files.length + ': ' + file.name;
+    const form = new FormData();
+    form.append('file', file);
+    form.append('path', state.path);
+    try {
+      const data = await apiJson('/upload', {method: 'POST', body: form});
+      ok++;
+      toast(data.msg || (file.name + ' uploaded'));
+    } catch (error) {
+      toast(file.name + ': ' + error.message, 'error');
+    }
+  }
+  $('uploadStatus').textContent = ok + '/' + files.length + ' file uploaded.';
+  $('uploadInput').value = '';
+  await loadFiles(state.path, true);
+  loadStats(true);
+}
+
+function validItemName(name) {
+  return name && !name.includes('/') && !name.includes('\\') && name !== '.' && name !== '..';
+}
+async function createItem(kind) {
+  const input = $('newItemName');
+  const name = input.value.trim();
+  if (!validItemName(name)) { toast('Valid file/folder name dao; slash use kora jabe na.', 'error'); input.focus(); return; }
+  try {
+    const data = await postJson(kind === 'folder' ? '/create_folder' : '/create_file', {name, path: state.path});
+    toast(data.msg || (kind === 'folder' ? 'Folder created' : 'File created'));
+    input.value = '';
+    await loadFiles(state.path, true);
+    if (kind === 'file') openEditor(joinPath(state.path, name));
+  } catch (error) { toast(error.message, 'error'); }
+}
+
+async function fileAction(action, rel, confirmFirst = false) {
+  if (confirmFirst && !confirm(action.toUpperCase() + ' korte chao?\n' + rel)) return;
+  try {
+    const data = await apiJson('/' + action + '/' + encodePath(rel));
+    toast(data.msg || (action + ' done'));
+    if (action === 'run' || action === 'restart') setTimeout(() => openLogs(rel), 650);
+    setTimeout(() => { loadProcesses(true); loadStats(true); }, 500);
+  } catch (error) { toast(error.message, 'error'); }
+}
+async function deleteItem(rel, entry) {
+  const warning = entry.is_dir
+    ? 'Folder shoho bhitore sob file permanently delete hobe:\n' + rel + '\n\nSure?'
+    : 'File permanently delete hobe:\n' + rel + '\n\nSure?';
+  if (!confirm(warning)) return;
+  try {
+    const data = await apiJson('/delete/' + encodePath(rel));
+    toast(data.msg || 'Deleted');
+    await loadFiles(state.path, true);
+    loadProcesses(true); loadStats(true);
+  } catch (error) { toast(error.message, 'error'); }
+}
+async function renameItem(rel, oldName) {
+  const newName = prompt('New name dao:', oldName);
+  if (newName === null) return;
+  const clean = newName.trim();
+  if (!validItemName(clean)) { toast('Valid name dao; slash use kora jabe na.', 'error'); return; }
+  const target = joinPath(parentPath(rel), clean);
+  if (target === rel) return;
+  try {
+    const data = await postJson('/rename', {old: rel, new: target});
+    toast(data.msg || 'Renamed');
+    await loadFiles(state.path, true);
+  } catch (error) { toast(error.message, 'error'); }
+}
+async function zipItem(rel, name) {
+  const zipName = (name.replace(/\.[^.]+$/, '') || 'archive') + '.zip';
+  if (!confirm('Zip banabe?\n' + rel + '\n→ /' + zipName + '\n\nSame name thakle overwrite hote pare.')) return;
+  try {
+    const data = await postJson('/api/zip', {path: rel, name: zipName});
+    toast(data.msg || 'Zip created');
+    await loadFiles(state.path, true);
+  } catch (error) { toast(error.message, 'error'); }
+}
+async function unzipFile(rel) {
+  if (!confirm('Zip extract korbe? Existing same-name file overwrite hote pare.\n' + rel)) return;
+  try {
+    const data = await postJson('/api/unzip', {path: rel});
+    toast(data.msg || 'Unzipped');
+    await loadFiles(state.path, true);
+  } catch (error) { toast(error.message, 'error'); }
+}
+
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) {
+  $(id).classList.remove('open');
+  if (id === 'logModal' && state.logTimer) { clearInterval(state.logTimer); state.logTimer = null; }
+}
+async function openEditor(rel) {
+  state.editorPath = rel;
+  $('editorTitle').textContent = 'Edit — ' + rel;
+  $('editorText').value = '';
+  $('editorText').placeholder = 'Loading…';
+  openModal('editorModal');
+  try {
+    const data = await apiJson('/edit/' + encodePath(rel));
+    $('editorText').value = String(data.content ?? '');
+    $('editorText').focus();
+  } catch (error) {
+    $('editorText').placeholder = 'File load hoyni.';
+    toast(error.message, 'error');
+  }
+}
+async function saveEditor() {
+  if (!state.editorPath) return;
+  const button = $('saveEditorBtn');
+  button.disabled = true; button.textContent = 'Saving…';
+  try {
+    const data = await postJson('/edit/' + encodePath(state.editorPath), {content: $('editorText').value});
+    toast(data.msg || 'File saved');
+    closeModal('editorModal');
+    await loadFiles(state.path, true);
+  } catch (error) { toast(error.message, 'error'); }
+  finally { button.disabled = false; button.textContent = 'Save file'; }
+}
+
+async function refreshLogs() {
+  if (!state.logPath) return;
+  try {
+    const data = await apiJson('/logs/' + encodePath(state.logPath));
+    const view = $('logView');
+    const nearBottom = view.scrollTop + view.clientHeight >= view.scrollHeight - 80;
+    view.textContent = stripLogHtml(data.logs || '') || 'No logs yet.';
+    if (nearBottom) view.scrollTop = view.scrollHeight;
+  } catch (error) {
+    $('logView').textContent = error.message;
+  }
+}
+function openLogs(rel) {
+  state.logPath = rel;
+  $('logTitle').textContent = 'Logs — ' + rel;
+  $('logView').textContent = 'Loading…';
+  openModal('logModal');
+  refreshLogs();
+  if (state.logTimer) clearInterval(state.logTimer);
+  state.logTimer = setInterval(() => {
+    if ($('logModal').classList.contains('open') && $('logAutoRefresh').checked && !document.hidden) refreshLogs();
+  }, 2000);
+}
+
+async function loadStats(silent = false) {
+  try {
+    const data = await apiJson('/stats');
+    $('statCpu').textContent = data.cpu ?? '—';
+    $('statRam').textContent = data.ram ?? '—';
+    $('statDisk').textContent = data.disk ?? '—';
+    $('statUptime').textContent = data.uptime ?? 'Offline';
+    $('statNetIn').textContent = data.net_in ?? '—';
+    $('statNetOut').textContent = data.net_out ?? '—';
+    $('statTime').textContent = 'Server time: ' + (data.current_time || '—');
+    $('statExpiry').textContent = 'Expiry: ' + (data.expiry_date || 'N/A');
+  } catch (error) { if (!silent) toast(error.message, 'error'); }
+}
+
+function renderProcesses() {
+  const list = $('processList');
+  list.replaceChildren();
+  const aliveCount = state.processes.filter((p) => p.alive).length;
+  $('processBadge').textContent = aliveCount;
+  $('statProcesses').textContent = aliveCount;
+  $('processEmpty').classList.toggle('hidden', state.processes.length !== 0);
+  state.processes.forEach((proc) => {
+    const card = document.createElement('div'); card.className = 'process';
+    const head = document.createElement('div'); head.className = 'process-head';
+    const title = document.createElement('div'); title.className = 'process-title'; title.textContent = proc.file || 'Unknown';
+    const pill = document.createElement('span'); pill.className = 'status-pill' + (proc.alive ? '' : ' off');
+    pill.textContent = proc.alive ? 'Running' : 'Stopped';
+    head.append(title, pill);
+    const meta = document.createElement('div'); meta.className = 'muted small-text';
+    meta.textContent = (proc.runtime || 'Process') + ' · PID ' + (proc.pid ?? '—') + ' · Uptime ' + (proc.uptime || '—');
+    const actions = document.createElement('div'); actions.className = 'actions'; actions.style.marginTop = '10px';
+    if (proc.file) {
+      actions.appendChild(makeButton('Logs', '', () => openLogs(proc.file)));
+      actions.appendChild(makeButton('↻ Restart', 'amber', () => fileAction('restart', proc.file, true)));
+      actions.appendChild(makeButton('■ Stop', 'red', () => fileAction('stop', proc.file, true)));
+    }
+    card.append(head, meta, actions);
+    list.appendChild(card);
+  });
+}
+async function loadProcesses(silent = false) {
+  try {
+    const data = await apiJson('/api/processes');
+    state.processes = Array.isArray(data.processes) ? data.processes : [];
+    renderProcesses();
+  } catch (error) { if (!silent) toast(error.message, 'error'); }
+}
+
+async function loadNotifications(silent = false) {
+  try {
+    const data = await apiJson('/get_latest_notif');
+    const messages = Array.isArray(data.all_msgs) ? data.all_msgs.slice().reverse() : [];
+    $('noticeBadge').textContent = messages.length;
+    const list = $('noticeList');
+    list.replaceChildren();
+    $('noticeEmpty').classList.toggle('hidden', messages.length !== 0);
+    messages.slice(0, 20).forEach((item) => {
+      const card = document.createElement('article'); card.className = 'notice';
+      const head = document.createElement('div'); head.className = 'notice-head';
+      const title = document.createElement('div'); title.className = 'notice-title'; title.textContent = '📢 Broadcast';
+      const time = document.createElement('span'); time.className = 'muted small-text'; time.textContent = item.time || '';
+      const body = document.createElement('p'); body.textContent = String(item.text ?? '');
+      head.append(title, time);
+      card.append(head, body);
+      list.appendChild(card);
+    });
+  } catch (error) { if (!silent) toast(error.message, 'error'); }
+}
+</script>
+
+<script>
+'use strict';
+function ensureTerminal(id, label) {
+  if (!state.terminals.has(id)) {
+    state.terminals.set(id, {id, label: label || (id === 'main' ? 'Main' : 'Terminal ' + id), logs: '', cwd: '', busy: false, history: [], historyIndex: -1});
+  }
+  return state.terminals.get(id);
+}
+function renderTerminalTabs() {
+  const box = $('termTabs');
+  box.replaceChildren();
+  state.terminals.forEach((term) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'term-tab' + (term.id === state.activeTerm ? ' active' : '');
+    tab.textContent = (term.busy ? '● ' : '') + term.label;
+    tab.addEventListener('click', () => switchTerminal(term.id));
+    if (term.id !== 'main') {
+      const close = document.createElement('span');
+      close.className = 'close'; close.textContent = '✕'; close.title = 'Close terminal';
+      close.addEventListener('click', (event) => { event.stopPropagation(); closeTerminal(term.id); });
+      tab.appendChild(close);
+    }
+    box.appendChild(tab);
+  });
+}
+function renderTerminal() {
+  const term = ensureTerminal(state.activeTerm);
+  const output = $('termOutput');
+  const nearBottom = output.scrollTop + output.clientHeight >= output.scrollHeight - 90;
+  output.textContent = term.logs || 'DeveloperX terminal ready. Type “help” and press Enter.';
+  $('termPrompt').textContent = (term.cwd ? '~/' + term.cwd : '~') + ' $';
+  $('termPrompt').title = term.cwd || '/';
+  if (nearBottom) output.scrollTop = output.scrollHeight;
+  renderTerminalTabs();
+}
+async function refreshTerminal(termId = state.activeTerm) {
+  const term = ensureTerminal(termId);
+  try {
+    const data = await apiJson('/logs/terminal?term=' + encodeURIComponent(termId));
+    term.logs = stripLogHtml(data.logs || '');
+    term.cwd = normalizePath(data.cwd || '');
+    term.busy = Boolean(data.busy);
+    if (termId === state.activeTerm) renderTerminal(); else renderTerminalTabs();
+  } catch (_) {
+    // Polling failure should not spam toasts; command actions still report errors.
+  }
+}
+function switchTerminal(id) {
+  state.activeTerm = id;
+  ensureTerminal(id);
+  renderTerminal();
+  refreshTerminal(id);
+  $('termInput').focus();
+}
+async function newTerminal() {
+  try {
+    const data = await postJson('/terminal/new', {});
+    if (!data.term) throw new Error('Terminal create hoyni');
+    ensureTerminal(data.term, 'Terminal ' + state.terminals.size);
+    switchTerminal(data.term);
+    toast('New terminal tab created');
+  } catch (error) { toast(error.message, 'error'); }
+}
+async function closeTerminal(id) {
+  if (!confirm('Ei terminal tab close korbe? Running command thakle stop hote pare.')) return;
+  try {
+    await postJson('/terminal/close', {term: id});
+    state.terminals.delete(id);
+    if (state.activeTerm === id) state.activeTerm = 'main';
+    renderTerminal();
+    refreshTerminal(state.activeTerm);
+    toast('Terminal closed');
+  } catch (error) { toast(error.message, 'error'); }
+}
+async function sendCommand(command) {
+  const cmd = String(command || '').trim();
+  if (!cmd) return;
+  const term = ensureTerminal(state.activeTerm);
+  term.history.push(cmd);
+  term.historyIndex = term.history.length;
+  term.logs += (term.logs && !term.logs.endsWith('\n') ? '\n' : '') + '$ ' + cmd + '\n';
+  renderTerminal();
+  try {
+    const data = await postJson('/command', {cmd, term: state.activeTerm, mode: 'cmd'});
+    if (data.cwd !== undefined) term.cwd = normalizePath(data.cwd || '');
+    if (data.msg) toast(data.msg);
+    setTimeout(() => refreshTerminal(state.activeTerm), 350);
+    setTimeout(() => { refreshTerminal(state.activeTerm); loadFiles(state.path, true); loadProcesses(true); }, 1400);
+  } catch (error) {
+    term.logs += '[Error] ' + error.message + '\n';
+    renderTerminal();
+    toast(error.message, 'error');
+  }
+}
+async function cancelTerminal() {
+  try {
+    await postJson('/command', {cancel: true, term: state.activeTerm});
+    toast('Cancel signal pathano hoyeche');
+    setTimeout(() => refreshTerminal(state.activeTerm), 350);
+  } catch (error) { toast(error.message, 'error'); }
+}
+
+function loadFrames() {
+  $('activityFrame').src = '/activity.html';
+  $('requirementsFrame').src = '/requirements.html';
+}
+async function refreshAll() {
+  await Promise.allSettled([
+    loadFiles(state.path, true),
+    loadStats(true),
+    loadProcesses(true),
+    loadNotifications(true),
+    refreshTerminal(state.activeTerm)
+  ]);
+  toast('Dashboard refreshed');
+}
+
+function bindEvents() {
+  $('refreshAllBtn').addEventListener('click', refreshAll);
+  $('refreshFilesBtn').addEventListener('click', () => loadFiles(state.path));
+  $('refreshProcessesBtn').addEventListener('click', () => loadProcesses());
+  $('fileSearch').addEventListener('input', renderFiles);
+  $('createFileBtn').addEventListener('click', () => createItem('file'));
+  $('createFolderBtn').addEventListener('click', () => createItem('folder'));
+  $('newItemName').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); createItem('file'); }
+  });
+  $('uploadInput').addEventListener('change', (event) => uploadFiles(event.target.files));
+
+  const dropzone = $('dropzone');
+  ['dragenter', 'dragover'].forEach((name) => dropzone.addEventListener(name, (event) => {
+    event.preventDefault(); dropzone.classList.add('drag');
+  }));
+  ['dragleave', 'drop'].forEach((name) => dropzone.addEventListener(name, (event) => {
+    event.preventDefault(); dropzone.classList.remove('drag');
+  }));
+  dropzone.addEventListener('drop', (event) => uploadFiles(event.dataTransfer.files));
+
+  document.querySelectorAll('[data-close-modal]').forEach((button) => {
+    button.addEventListener('click', () => closeModal(button.dataset.closeModal));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(backdrop.id); });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { closeModal('editorModal'); closeModal('logModal'); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && $('editorModal').classList.contains('open')) {
+      event.preventDefault(); saveEditor();
+    }
+  });
+  $('saveEditorBtn').addEventListener('click', saveEditor);
+  $('refreshLogBtn').addEventListener('click', refreshLogs);
+
+  $('newTerminalBtn').addEventListener('click', newTerminal);
+  $('termCancelBtn').addEventListener('click', cancelTerminal);
+  $('termForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = $('termInput');
+    const command = input.value;
+    input.value = '';
+    sendCommand(command);
+  });
+  $('termInput').addEventListener('keydown', (event) => {
+    const term = ensureTerminal(state.activeTerm);
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (term.history.length) {
+        term.historyIndex = Math.max(0, term.historyIndex - 1);
+        event.target.value = term.history[term.historyIndex] || '';
+      }
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (term.history.length) {
+        term.historyIndex = Math.min(term.history.length, term.historyIndex + 1);
+        event.target.value = term.history[term.historyIndex] || '';
+      }
+    } else if (event.ctrlKey && event.key.toLowerCase() === 'l') {
+      event.preventDefault(); sendCommand('clear');
+    } else if (event.ctrlKey && event.key.toLowerCase() === 'c' && !event.target.value) {
+      event.preventDefault(); cancelTerminal();
+    }
+  });
+  document.querySelectorAll('[data-quick-command]').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.querySelector('#terminal').scrollIntoView({behavior: 'smooth'});
+      sendCommand(button.dataset.quickCommand);
+    });
+  });
+
+  $('packageForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const manager = $('packageManager').value;
+    const pkg = $('packageName').value.trim();
+    if (!/^[A-Za-z0-9@][A-Za-z0-9@._\-/\[\],<>=!~ ]*$/.test(pkg) || pkg.includes('..')) {
+      toast('Valid package name dao.', 'error'); return;
+    }
+    document.querySelector('#terminal').scrollIntoView({behavior: 'smooth'});
+    sendCommand(manager + ' install ' + pkg);
+    $('packageName').value = '';
+  });
+
+  $('githubForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const repoUrl = $('githubRepo').value.trim();
+    const tokenInput = $('githubToken');
+    if (!/^https:\/\/github\.com\/[^\s]+\/[^\s]+$/i.test(repoUrl)) {
+      toast('Valid GitHub HTTPS repo URL dao.', 'error'); return;
+    }
+    if (!confirm('GitHub repo clone kore current folder-e bosabe. Same-name file/folder overwrite hote pare. Continue?')) return;
+    const button = event.target.querySelector('button[type="submit"]');
+    button.disabled = true; button.textContent = 'Deploying…';
+    try {
+      const data = await postJson('/github_deploy', {repo_url: repoUrl, token: tokenInput.value.trim()});
+      toast(data.msg || 'GitHub deploy done');
+      await loadFiles('', true);
+    } catch (error) { toast(error.message, 'error'); }
+    finally {
+      tokenInput.value = '';
+      button.disabled = false; button.textContent = 'Deploy from GitHub';
+    }
+  });
+
+  $('profileForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const username = $('profileUsername').value.trim();
+    const passwordInput = $('profilePassword');
+    if (!username && !passwordInput.value) { toast('New username ba password dao.', 'error'); return; }
+    if (!confirm('Profile update korbe? Username change hole folder/session change hote pare.')) return;
+    try {
+      const data = await postJson('/update_profile', {username, password: passwordInput.value});
+      toast(data.msg || 'Profile updated');
+      $('profileUsername').value = '';
+      if (username) setTimeout(() => location.reload(), 900);
+    } catch (error) { toast(error.message, 'error'); }
+    finally { passwordInput.value = ''; }
+  });
+
+  $('vpcStatusBtn').addEventListener('click', async () => {
+    const output = $('vpcStatus');
+    output.textContent = 'Checking…';
+    try {
+      const data = await apiJson('/vpc/status');
+      const anon = data.anon || {};
+      output.textContent = 'Ready: ' + (data.ready ? 'yes' : 'no') +
+        ' · Tabs: ' + (data.tabs ?? 0) +
+        ' · Screenshot: ' + (data.shot ? 'available' : 'none') +
+        (anon.err ? ' · Error: ' + cleanMessage(anon.err) : '');
+    } catch (error) {
+      output.textContent = error.message;
+      toast(error.message, 'error');
+    }
+  });
+
+  document.querySelectorAll('[data-frame-refresh]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const frame = $(button.dataset.frameRefresh);
+      frame.src = button.dataset.frameSrc + '?t=' + Date.now();
+    });
+  });
+}
+
+async function init() {
+  ensureTerminal('main', 'Main');
+  state.entries = initialFiles.map((entry) => ({...entry, rel_path: normalizePath(entry.rel_path)}));
+  bindEvents();
+  renderFiles();
+  renderTerminal();
+  loadFrames();
+  await Promise.allSettled([
+    loadFiles(state.path, true),
+    loadStats(true),
+    loadProcesses(true),
+    loadNotifications(true),
+    refreshTerminal('main')
+  ]);
+  setInterval(() => { if (!document.hidden) { loadStats(true); loadProcesses(true); } }, 5000);
+  setInterval(() => { if (!document.hidden) refreshTerminal(state.activeTerm); }, 1800);
+  setInterval(() => { if (!document.hidden) loadNotifications(true); }, 15000);
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
