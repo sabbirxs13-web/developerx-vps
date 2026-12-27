@@ -2468,7 +2468,7 @@ VPC_WORK = {'fp_seq': 0, 'last_act': 0.0, 'last_ip': 0.0, 'last_shot_dir': ''}
 VPC_STATE = {
     'ready': False, 'shot_path': '', 'err': '',
     'tabs': 0, 'active': 0, 'tab_info': [],
-    'vw': 1280, 'vh': 800,
+    'vw': 1152, 'vh': 720,
     'fp_id': 0, 'ua': '', 'ua_short': '', 'tz': '', 'locale': '',
     'ip': None, 'ip_ok': False, 'proxy': None, 'proxy_count': 0,
     'rotate_every': 30, 'rotate_on': False,
@@ -2659,7 +2659,10 @@ def vpc_worker():
         '--disable-default-apps', '--disable-extensions', '--disable-plugins',
         '--metrics-recording-only', '--mute-audio', '--disable-translate',
         '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
-        '--window-size=1280,800',
+        '--window-size=1152,720', '--renderer-process-limit=1',
+        '--js-flags=--max-old-space-size=256', '--autoplay-policy=document-user-activation-required',
+        '--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions',
+        '--disable-background-timer-throttling', '--force-prefers-reduced-motion',
     ]}
     if os.path.exists(chrome_path):
         launch['executable_path'] = chrome_path
@@ -2694,7 +2697,7 @@ def vpc_worker():
             return
         try:
             path = os.path.join(d, 'vpc_screen.jpg')
-            pages[active[0]].screenshot(path=path, type='jpeg', quality=80)
+            pages[active[0]].screenshot(path=path, type='jpeg', quality=70, animations='disabled')
             VPC_STATE['shot_path'] = path
             VPC_STATE['seq'] = VPC_STATE.get('seq', 0) + 1
             VPC_WORK['last_shot'] = _tm.time()
@@ -2722,7 +2725,7 @@ def vpc_worker():
         proxies = load_proxies()
         proxy = _pick(proxies) if proxies else None
         kw = {
-            'viewport': {'width': 1280, 'height': 800},
+            'viewport': {'width': 1152, 'height': 720}, 'device_scale_factor': 1, 'reduced_motion': 'reduce',
             'user_agent': ident['ua'],
             'locale': ident['locale'],
             'timezone_id': ident['tz'],
@@ -2754,6 +2757,21 @@ def vpc_worker():
                 except Exception:
                     pass
         nctx = browser.new_context(**kw)
+        def _vpc_route(route):
+            try:
+                u = route.request.url.lower()
+                if route.request.resource_type == 'media' or any(d in u for d in (
+                    'doubleclick.net','googlesyndication.com','google-analytics.com',
+                    'googletagmanager.com','facebook.net/tr','connect.facebook.net',
+                    'hotjar.com','clarity.ms')):
+                    return route.abort()
+            except Exception:
+                pass
+            return route.continue_()
+        try:
+            nctx.route('**/*', _vpc_route)
+        except Exception:
+            pass
         nctx.add_init_script(fp_script(ident))
         npg = nctx.new_page()
         old = holder['ctx']
@@ -2766,7 +2784,7 @@ def vpc_worker():
             'ua_short': ident['short'], 'tz': ident['tz'],
             'locale': ident['locale'], 'proxy': proxy,
             'proxy_count': len(proxies), 'ip': None, 'ip_ok': False,
-            'vw': 1280, 'vh': 800,
+            'vw': 1152, 'vh': 720,
         })
         if old is not None:
             try:
@@ -2774,7 +2792,7 @@ def vpc_worker():
             except Exception:
                 pass
         try:
-            npg.goto(url, timeout=tmo, wait_until='domcontentloaded')
+            npg.goto(url, timeout=min(tmo,12000), wait_until='commit')
         except Exception:
             pass
         npg.wait_for_timeout(80)
@@ -2841,22 +2859,29 @@ def vpc_worker():
                 target = cmd.get('url', 'https://www.google.com')
                 tmo = int(cmd.get('timeout') or 20000)
                 try:
-                    page.goto(target, timeout=tmo, wait_until='domcontentloaded')
+                    page.goto(target, timeout=min(tmo,12000), wait_until='commit')
                     resp = {'status': 'success', 'url': page.url, 'title': page.title()}
                 except Exception as nav_err:
                     # Slow/heavy site: hand back whatever already loaded instead of
                     # stalling the whole worker (and the UI) until a 45s timeout.
                     resp = {'status': 'success', 'url': page.url or target, 'title': '',
                             'note': 'partial load (%s)' % str(nav_err)[:60]}
-                page.wait_for_timeout(150)
+                page.wait_for_timeout(350)
             elif action == 'newtab':
                 np = holder['ctx'].new_page()
                 try:
-                    np.goto(cmd.get('url') or 'about:blank', timeout=20000, wait_until='domcontentloaded')
+                    np.goto(cmd.get('url') or 'about:blank', timeout=12000, wait_until='commit')
                 except Exception:
                     pass  # partial load still gets a tab + screenshot
                 np.wait_for_timeout(80)
                 pages.append(np)
+                while len(pages) > 3:  # free RAM: cap tabs, close oldest inactive
+                    _old = 0 if active[0] != 0 else 1
+                    try:
+                        pages[_old].close()
+                    except Exception:
+                        pass
+                    pages.pop(_old)
                 active[0] = len(pages) - 1
                 resp = {'status': 'success', 'tabs': len(pages), 'active': active[0], 'url': np.url, 'title': np.title()}
             elif action == 'switchtab':
@@ -2937,21 +2962,21 @@ def vpc_worker():
                 resp = {'status': 'success', 'kind': kind or 'default'}
             elif action == 'back':
                 try:
-                    page.go_back(timeout=15000, wait_until='domcontentloaded')
+                    page.go_back(timeout=8000, wait_until='commit')
                 except Exception:
                     pass
                 page.wait_for_timeout(120)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'forward':
                 try:
-                    page.go_forward(timeout=15000, wait_until='domcontentloaded')
+                    page.go_forward(timeout=8000, wait_until='commit')
                 except Exception:
                     pass
                 page.wait_for_timeout(120)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'reload':
                 try:
-                    page.reload(timeout=20000, wait_until='domcontentloaded')
+                    page.reload(timeout=12000, wait_until='commit')
                 except Exception:
                     pass
                 page.wait_for_timeout(120)
@@ -3263,8 +3288,8 @@ def vpc_status():
         "ready": VPC_STATE.get('ready', False),
         "shot": bool(VPC_STATE.get('shot_path')) and os.path.exists(VPC_STATE.get('shot_path', '')),
         "tab_info": VPC_STATE.get('tab_info', []),
-        "vw": VPC_STATE.get('vw', 1280),
-        "vh": VPC_STATE.get('vh', 800),
+        "vw": VPC_STATE.get('vw', 1152),
+        "vh": VPC_STATE.get('vh', 720),
         "anon": _anon_snapshot(),
     })
 
