@@ -409,7 +409,7 @@ def get_user_path():
     for _seed_name in ('test_bot.py', 'playwright_test.py', 'chatbot_stream.py',
                        'mini_python_bot.py', 'mini_node_bot.js', 'build.bat',
                        'node_website.js', 'python_website.py',
-                       'python_programme.py', 'run_python.bat'):
+                       'python_programme.py', 'run_python.bat', 'interactive_test.py'):
         _seed = os.path.join(BASE_DIR, _seed_name)
         _dest = os.path.join(path, _seed_name)
         if os.path.exists(_seed) and not os.path.exists(_dest):
@@ -724,6 +724,16 @@ _bot_last_restart = {}        # file_key -> ts
 _auto_started = set()         # file_key -> supervisor একবারই হ্যান্ডেল করবে
 _bot_procs = {}               # file_key -> Popen (exit code dhorar jonno)
 _bot_exit = {}                # file_key -> (pid, exit_code)
+_bot_stdin_lock = threading.Lock()  # stdin write ekbare ekta kore (line mishbe na)
+
+
+def _close_bot_stdin(file_key):
+    proc = _bot_procs.get(file_key)
+    try:
+        if proc is not None and proc.stdin and not proc.stdin.closed:
+            proc.stdin.close()
+    except Exception:
+        pass
 
 
 def _watch_bot(file_key, proc):
@@ -737,6 +747,11 @@ def _watch_bot(file_key, proc):
     # tokhon asol code _reaped_exit_codes-e ache, setai nao
     code = _reaped_exit_codes.pop(proc.pid, code)
     _bot_exit[file_key] = (proc.pid, code)
+    try:
+        if proc.stdin and not proc.stdin.closed:
+            proc.stdin.close()
+    except Exception:
+        pass
     if _bot_procs.get(file_key) is proc:
         _bot_procs.pop(file_key, None)
     # icon/process list jeno sathe sathe play/offline dekhay (pid match holei)
@@ -902,7 +917,7 @@ def spawn_bot(user, user_dir, filename, auto=True, note='', reset_fails=False):
     try:
         proc = subprocess.Popen(
             cmd,
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE,   # interactive input() — Log Terminal input box theke line jabe
             stdout=lf,
             stderr=subprocess.STDOUT,
             env=env,
@@ -990,6 +1005,22 @@ def _bot_supervisor():
                         _append_bot_log(user_dir, filename,
                                         f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ✅ finished normally "
                                         f"(exit 0) — auto-restart hobe na. Abar chalate Run chapুন।\n")
+                        continue
+                    # EOFError = script input() chaichilo kintu stdin bondho chilo.
+                    # Restart korle abar ek-i EOF crash loop hobe — tai restart na kore
+                    # stopped dag diye dao; user Run chaple input box shoho abar cholbe.
+                    try:
+                        with open(os.path.join(user_dir, f'{filename}.log'), 'r',
+                                  encoding='utf-8', errors='ignore') as _lf:
+                            _tail = _lf.read()[-4000:]
+                    except Exception:
+                        _tail = ''
+                    if 'EOFError' in _tail:
+                        _mark_bot_stopped(user_dir, filename)
+                        _append_bot_log(user_dir, filename,
+                                        f"[{time.strftime('%d-%m-%Y %H:%M:%S')}] ⌨️ input() EOF crash — "
+                                        f"auto-restart bondho (loop hobe na). Abar Run kore Log Terminal-er "
+                                        f"nicher input box-e likhe Enter chapুন।\n")
                         continue
                     if not info.get('auto', True):
                         _unregister_bot(user_dir, filename)
@@ -1286,6 +1317,7 @@ def stop_file(filename):
     log_file_path = os.path.join(user_dir, f"{filename}.log")
     
     # ১. প্রসেস কিল করা (যদি রানিং থাকে)
+    _close_bot_stdin(file_key)
     if file_key in running_processes:
         try:
             _kill_tree(running_processes[file_key])
@@ -4272,6 +4304,44 @@ def automation_preview():
             return resp
     return jsonify({"status": "error", "msg": "No automation preview yet"}), 404
 
+
+
+@app.route('/api/process-input', methods=['POST'])
+def api_process_input():
+    """Log Terminal input box -> running process-er stdin (Windows console-er moto).
+
+    input() / readline / set /p prompt-e answer dewar jonno. Shudhu nijer
+    running process-ei jabe; line-ta nijer log-e '> input' hisebe echo hoy.
+    """
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    filename = str(data.get('file') or data.get('name') or data.get('path') or '').strip().strip('/')
+    line = data.get('input')
+    if line is None:
+        line = data.get('line') or ''
+    line = str(line).rstrip('\r\n')
+    if not filename:
+        return jsonify({"status": "error", "msg": "file dao"}), 400
+    if len(line) > 4000:
+        return jsonify({"status": "error", "msg": "input onek boro (max 4000)"}), 400
+    user = session['username']
+    user_dir = get_user_path()
+    if not _safe_join(user_dir, filename):
+        return jsonify({"status": "error", "msg": "Invalid path"}), 400
+    file_key = f"{user}_{filename}"
+    proc = _bot_procs.get(file_key)
+    if proc is None or proc.poll() is not None or not proc.stdin or proc.stdin.closed:
+        return jsonify({"status": "error",
+                        "msg": "Process cholche na / input neyar moto obosthay nai — abar Run chapুন"}), 409
+    try:
+        with _bot_stdin_lock:
+            proc.stdin.write((line + "\n").encode('utf-8', errors='replace'))
+            proc.stdin.flush()
+    except (BrokenPipeError, OSError, ValueError):
+        return jsonify({"status": "error", "msg": "Process input nite parlo na (stdin bondho)"}), 409
+    _append_bot_log(user_dir, filename, f"> {line}\n")
+    return jsonify({"status": "success", "msg": "input pathano hoyeche"})
 
 
 @app.route('/api/copy-move', methods=['POST'])

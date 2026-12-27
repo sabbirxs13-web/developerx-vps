@@ -385,6 +385,13 @@
         .run-log-body{flex:1;overflow:auto;padding:12px;font-size:11px;line-height:1.55;color:#4ade80;font-family:monospace;background:rgba(0,0,0,.45);white-space:pre-wrap;word-break:break-word;margin:0}
         .run-site-bar{padding:7px 12px;background:rgba(8,47,73,.55);border-bottom:1px solid #164e63;font-size:11px;color:#a5f3fc}
         .run-site-bar a{color:#22d3ee;font-weight:700;text-decoration:underline}
+        .run-input-bar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:rgba(2,6,23,.72);border-top:1px solid #1e3a5f}
+        .run-input-bar .run-prompt{color:#22d3ee;font-family:monospace;font-weight:800}
+        .run-input{flex:1;min-width:0;background:#0c0e14;border:1px solid #2a3242;border-radius:9px;padding:8px 11px;font-size:12px;color:#e2e8f0;outline:none;font-family:monospace}
+        .run-input:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.22)}
+        .run-input:disabled{opacity:.45}
+        .run-send{padding:8px 13px;border-radius:9px;border:none;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+        .run-send:disabled{opacity:.45;cursor:default}
         .run-browser-bar{padding:7px 12px;background:#161b22;border-bottom:1px solid #262c36;font-size:11px;color:#9ca3af;font-family:monospace;display:flex;gap:8px;align-items:center}
         .run-browser-img{flex:1;width:100%;object-fit:contain;background:#000;min-height:0}
         #runDock{position:fixed;left:10px;bottom:10px;z-index:85;display:flex;gap:6px;flex-wrap:wrap;max-width:70vw}
@@ -2518,7 +2525,10 @@ function dxMakeWindow(file, kind) {
       (isBrowser
         ? '<div class="run-browser-bar"><i class="fas fa-eye text-cyan-400"></i><span>automation://playwright — live preview (headless browser ekhane dekha jacche)</span></div>' +
           '<img class="run-browser-img" alt="Automation live preview">'
-        : '<div class="run-site-bar" style="display:none"></div><pre class="run-log-body">Connecting…</pre>') +
+        : '<div class="run-site-bar" style="display:none"></div><pre class="run-log-body">Connecting…</pre>' +
+          '<div class="run-input-bar"><span class="run-prompt">&gt;</span>' +
+          '<input class="run-input" placeholder="Type input and press Enter… (input() / prompt-er answer ekhane dao)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+          '<button class="run-send" title="Send input (Enter)">Send ⏎</button></div>') +
       ['n','s','w','e','nw','ne','sw','se'].map(d => '<div class="pc-rz" data-dir="' + d + '"></div>').join('');
     document.body.appendChild(el);
     const dockBtn = document.createElement('button');
@@ -2642,13 +2652,52 @@ function openLogs(file, fresh) {
     const el = dxMakeWindow(file, 'log');
     const body = el.querySelector('.run-log-body');
     const siteBar = el.querySelector('.run-site-bar');
-    const st = { el, timer: null, ports: new Set(), baseline: !fresh };
+    const inp = el.querySelector('.run-input');
+    const sendBtn = el.querySelector('.run-send');
+    const st = { el, timer: null, ports: new Set(), baseline: !fresh, startedAt: Date.now(), lastLen: 0, hist: [], histIdx: -1 };
     e.log = st;
+    const setInputEnabled = on => { inp.disabled = !on; sendBtn.disabled = !on;
+        inp.placeholder = on ? 'Type input and press Enter… (input() / prompt-er answer ekhane dao)'
+                             : 'Process sesh — input deya jabe na, abar Run chap dao'; };
+    const sendInput = () => {
+        if (inp.disabled) return;
+        const val = inp.value;
+        inp.value = ''; st.histIdx = -1;
+        if (val) st.hist.unshift(val);
+        body.textContent += '> ' + val + '\n'; body.scrollTop = body.scrollHeight;
+        fetch('/api/process-input', { method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ file: file, input: val }) })
+          .then(r => r.json()).then(d => {
+              if (d.status !== 'success') Toast.fire({ icon: 'warning', title: d.msg || 'Input pathano gelo na' });
+          }).catch(() => Toast.fire({ icon: 'warning', title: 'Input pathano gelo na' }));
+        inp.focus();
+    };
+    sendBtn.onclick = sendInput;
+    inp.addEventListener('keydown', ev => {
+        ev.stopPropagation();
+        if (ev.key === 'Enter') { ev.preventDefault(); sendInput(); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault();
+            if (st.histIdx < st.hist.length - 1) inp.value = st.hist[++st.histIdx] || ''; }
+        else if (ev.key === 'ArrowDown') { ev.preventDefault();
+            st.histIdx = Math.max(-1, st.histIdx - 1);
+            inp.value = st.histIdx >= 0 ? (st.hist[st.histIdx] || '') : ''; }
+    });
+    body.addEventListener('click', () => { if (!inp.disabled) inp.focus(); });
+    setTimeout(() => { if (!inp.disabled) inp.focus(); }, 60);
     const tick = () => fetch('/logs/' + encodeURI(file)).then(r => r.json()).then(d => {
         const text = stripHtml(d.logs || '');
         const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
         body.textContent = text || 'Waiting for logs…';
         if (nearBottom) body.scrollTop = body.scrollHeight;
+        const alive = runningFiles.has(file) || (Date.now() - st.startedAt < 4000);
+        setInputEnabled(alive);
+        // notun output + prompt-like sesh line -> input box-e focus (Windows console feel)
+        if (alive && text.length !== st.lastLen && el.style.display !== 'none') {
+            const tail = text.slice(-160).trimEnd();
+            if (/[:?>]\s*$/.test(tail) && (!document.activeElement || document.activeElement === document.body))
+                inp.focus();
+        }
+        st.lastLen = text.length;
         if (/PLAYWRIGHT|automation_preview|Watch Automation/i.test(text)) openAutomationWindow(file);
         const ports = detectSitePorts(text);
         ports.forEach(port => {

@@ -485,7 +485,18 @@ class Bat:
                     print(f'[bat] ⚠️ set /a unsupported: {expr}', flush=True)
             self.errorlevel = 0; return None
         if s.lower().startswith('/p '):
-            print('[bat] ⚠️ set /p skipped (server-e keyboard input nai)', flush=True)
+            # set /p VAR=Prompt: — Log Terminal input box theke line nao
+            rest = s[3:].strip()
+            m = re.match(r'"?([A-Za-z_]\w*)=(.*?)"?$', rest)
+            if m:
+                prompt = self.expand(m.group(2))
+                if prompt:
+                    print(prompt, end=' ', flush=True)
+                try:
+                    line = sys.stdin.readline()
+                except Exception:
+                    line = ''
+                self.vars[m.group(1).upper()] = (line or '').strip()
             self.errorlevel = 0; return None
         m = re.match(r'"?([A-Za-z_]\w*)=(.*?)"?$', s)
         if m:
