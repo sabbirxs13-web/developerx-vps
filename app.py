@@ -407,7 +407,9 @@ def get_user_path():
     path = os.path.join(USERS_ROOT, session['username'])
     if not os.path.exists(path): os.makedirs(path)
     for _seed_name in ('test_bot.py', 'playwright_test.py', 'chatbot_stream.py',
-                       'mini_python_bot.py', 'mini_node_bot.js', 'build.bat'):
+                       'mini_python_bot.py', 'mini_node_bot.js', 'build.bat',
+                       'node_website.js', 'python_website.py',
+                       'python_programme.py', 'run_python.bat'):
         _seed = os.path.join(BASE_DIR, _seed_name)
         _dest = os.path.join(path, _seed_name)
         if os.path.exists(_seed) and not os.path.exists(_dest):
@@ -4269,6 +4271,142 @@ def automation_preview():
             resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate'
             return resp
     return jsonify({"status": "error", "msg": "No automation preview yet"}), 404
+
+
+
+@app.route('/api/copy-move', methods=['POST'])
+def api_copy_move():
+    """Explorer copy/cut/paste + recycle bin move. paths[] -> dest folder, mode copy|cut."""
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    paths = data.get('paths') or []
+    dest = (data.get('dest') or '').strip('/')
+    mode = data.get('mode') if data.get('mode') in ('copy', 'cut') else 'copy'
+    base = os.path.abspath(get_user_path())
+    dest_abs = _safe_join(base, dest) if dest else base
+    if not dest_abs:
+        return jsonify({"status": "error", "msg": "Invalid destination"}), 400
+    os.makedirs(dest_abs, exist_ok=True)
+    done, errors = [], []
+    for rel in paths:
+        src = _safe_join(base, str(rel).strip('/'))
+        if not src or not os.path.exists(src):
+            errors.append(str(rel)); continue
+        if os.path.isdir(src) and os.path.abspath(dest_abs).startswith(os.path.abspath(src) + os.sep):
+            errors.append(str(rel) + ' (folder nijer vitore paste hobe na)'); continue
+        name = os.path.basename(src.rstrip('/'))
+        target = os.path.join(dest_abs, name)
+        if os.path.abspath(target) == os.path.abspath(src):
+            if mode == 'cut':
+                done.append(name); continue
+            stem, ext = os.path.splitext(name); name = stem + ' - Copy' + ext; target = os.path.join(dest_abs, name)
+        n = 1
+        while os.path.exists(target):
+            stem, ext = os.path.splitext(os.path.basename(src.rstrip('/')))
+            target = os.path.join(dest_abs, f"{stem} ({n}){ext}"); n += 1
+        try:
+            if mode == 'cut':
+                shutil.move(src, target)
+            elif os.path.isdir(src):
+                shutil.copytree(src, target)
+            else:
+                shutil.copy2(src, target)
+            done.append(os.path.basename(target))
+        except Exception as e:
+            errors.append(f"{rel}: {e}")
+    if done:
+        return jsonify({"status": "success", "msg": f"{mode} done: {', '.join(done)}" + (f" | failed: {errors}" if errors else "")})
+    return jsonify({"status": "error", "msg": "Kichu paste hoyni: " + '; '.join(errors)}), 400
+
+@app.route('/api/properties')
+def api_properties():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    base = os.path.abspath(get_user_path())
+    rel = (request.args.get('path') or '').strip('/')
+    target = _safe_join(base, rel) if rel else base
+    if not target or not os.path.exists(target):
+        return jsonify({"status": "error", "msg": "Not found"}), 404
+    is_dir = os.path.isdir(target); total = 0; files = 0; folders = 0
+    if is_dir:
+        for root, dirs, names in os.walk(target):
+            folders += len(dirs)
+            for nm in names:
+                files += 1
+                try: total += os.path.getsize(os.path.join(root, nm))
+                except Exception: pass
+    else:
+        total = os.path.getsize(target); files = 1
+    st = os.stat(target)
+    return jsonify({"status": "success", "name": os.path.basename(target) or 'Home', "path": rel or '/',
+                    "type": "Folder" if is_dir else (os.path.splitext(target)[1].lstrip('.').upper() or 'File') + ' file',
+                    "is_dir": is_dir, "size": total, "files": files, "folders": folders,
+                    "modified": datetime.fromtimestamp(st.st_mtime).strftime('%Y-%m-%d %H:%M:%S')})
+
+@app.route('/site-preview/<int:port>', methods=['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'])
+@app.route('/site-preview/<int:port>/', defaults={'subpath': ''}, methods=['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'])
+@app.route('/site-preview/<int:port>/<path:subpath>', methods=['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'])
+def site_preview(port, subpath=''):
+    """Authenticated reverse proxy: user website (127.0.0.1:port on server) -> new browser tab.
+    Render-e user site localhost-e chole, bahir theke direct khola jay na — tai panel
+    login session diye proxy kore /site-preview/<port>/ URL-e dekhano hoy."""
+    if 'username' not in session:
+        return "Unauthorized! Login first", 401
+    panel_port = int(os.environ.get("PORT", 15029))
+    if port < 1024 or port > 65535 or port == panel_port:
+        return "Invalid port", 400
+    if request.headers.get('Upgrade'):
+        return "WebSocket proxy supported na — HTTP page/API cholbe, live socket (Socket.IO/HMR) cholbe na.", 501
+    import http.client
+    from flask import Response
+    path = '/' + subpath
+    if request.query_string:
+        path += '?' + request.query_string.decode('utf-8', 'ignore')
+    skip_req = {'host','connection','content-length','cookie','accept-encoding','transfer-encoding','keep-alive','proxy-connection','te','trailer','upgrade'}
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in skip_req}
+    headers['Host'] = f'127.0.0.1:{port}'
+    headers['X-Forwarded-For'] = request.remote_addr or ''
+    headers['X-Forwarded-Proto'] = request.scheme
+    headers['X-Forwarded-Prefix'] = f'/site-preview/{port}'
+    body = request.get_data() or None
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=15)
+    try:
+        conn.request(request.method, path, body=body, headers=headers)
+        up = conn.getresponse()
+        data = up.read()
+    except Exception as e:
+        return (f"<html><body style='font-family:sans-serif;background:#0b1120;color:#e2e8f0;padding:40px'>"
+                f"<h2>Website ekhono ready na (port {port})</h2><p>Bot/website ta run ache kina log terminal-e dekho. "
+                f"Server start hole ei page refresh koro.</p><p style='color:#94a3b8'>{type(e).__name__}: {e}</p></body></html>"), 502
+    finally:
+        try: conn.close()
+        except Exception: pass
+    skip_resp = {'connection','content-length','transfer-encoding','keep-alive','content-encoding','te','trailer','upgrade','proxy-authenticate','proxy-authorization'}
+    resp_headers = []
+    prefix = f'/site-preview/{port}'
+    for k, v in up.getheaders():
+        lk = k.lower()
+        if lk in skip_resp:
+            continue
+        if lk == 'location':
+            v = re.sub(r'^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?', prefix, v)
+            if v.startswith('/') and not v.startswith(prefix + '/') and v != prefix:
+                v = prefix + v
+        if lk == 'set-cookie':
+            v = re.sub(r';\s*Domain=[^;]+', '', v, flags=re.I)
+            v = re.sub(r'(;\s*Path=)/', r'\1' + prefix + '/', v, flags=re.I)
+        resp_headers.append((k, v))
+    ctype = up.getheader('Content-Type') or ''
+    if 'text/html' in ctype and data:
+        try:
+            html = data.decode('utf-8', 'ignore')
+            html = re.sub(r'((?:href|src|action)\s*=\s*["\'])/(?!/|site-preview/)', r'\1' + prefix + '/', html, flags=re.I)
+            html = re.sub(r'https?://(localhost|127\.0\.0\.1|0\.0\.0\.0):' + str(port), prefix, html)
+            data = html.encode('utf-8')
+        except Exception:
+            pass
+    return Response(data, status=up.status, headers=resp_headers)
 
 @app.route('/preview/<path:filename>')
 def preview_file(filename):

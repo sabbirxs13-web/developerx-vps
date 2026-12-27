@@ -1,6 +1,6 @@
 """DeveloperX Playwright automation — VISIBLE mode.
 
-Run from Files: Live Logs modal-e step-by-step screenshot preview dekhabe.
+Run from Files: Alada Browser window-te step-by-step screenshot preview dekhabe.
 Prottek step-e automation_preview/latest.png update hoy (panel auto-refresh kore).
 Nijer script-eo evabe screenshot automation_preview/latest.png te save korlei
 panel preview dekhabe.

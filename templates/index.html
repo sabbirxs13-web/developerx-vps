@@ -375,6 +375,71 @@
         table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
         @media(max-width:768px){html{font-size:14px}main{padding:12px 10px 84px!important}.pc-icon{width:64px!important}.pc-ico{width:40px!important;height:40px!important}#pcDesktop{height:calc(100dvh - 112px)!important;min-height:340px!important}.panel{border-radius:12px!important}}
 
+
+        /* Separate run windows (Windows console/browser style, NOT modal) */
+        .run-window{position:fixed;display:flex;flex-direction:column;min-width:320px;min-height:220px;background:linear-gradient(150deg,rgba(30,41,82,.97),rgba(15,23,42,.98) 58%,rgba(46,16,101,.95));border:1px solid #2a3242;border-radius:12px;box-shadow:0 18px 55px rgba(0,0,0,.7);overflow:hidden}
+        .run-window.focused{border-color:#3b82f6;box-shadow:0 18px 55px rgba(37,99,235,.4),0 14px 44px rgba(0,0,0,.7)}
+        .run-win-title{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:linear-gradient(90deg,#1a2540,#161b22 60%);border-bottom:1px solid #262c36;font-size:11px;font-weight:700;color:#e2e8f0;cursor:grab;user-select:none;touch-action:none}
+        .run-win-title button{background:none;border:none;color:#9ca3af;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:12px}
+        .run-win-title button:hover{background:rgba(255,255,255,.09);color:#fff}
+        .run-log-body{flex:1;overflow:auto;padding:12px;font-size:11px;line-height:1.55;color:#4ade80;font-family:monospace;background:rgba(0,0,0,.45);white-space:pre-wrap;word-break:break-word;margin:0}
+        .run-site-bar{padding:7px 12px;background:rgba(8,47,73,.55);border-bottom:1px solid #164e63;font-size:11px;color:#a5f3fc}
+        .run-site-bar a{color:#22d3ee;font-weight:700;text-decoration:underline}
+        .run-browser-bar{padding:7px 12px;background:#161b22;border-bottom:1px solid #262c36;font-size:11px;color:#9ca3af;font-family:monospace;display:flex;gap:8px;align-items:center}
+        .run-browser-img{flex:1;width:100%;object-fit:contain;background:#000;min-height:0}
+        #runDock{position:fixed;left:10px;bottom:10px;z-index:85;display:flex;gap:6px;flex-wrap:wrap;max-width:70vw}
+        #runDock button{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:9px;font-size:11px;font-weight:600;color:#cbd5e1;background:rgba(18,20,28,.94);border:1px solid #2b3245;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+        #runDock button.active{color:#fff;border-color:#3b82f6;background:rgba(26,79,204,.35)}
+        .pc-icon.selected{background:rgba(59,130,246,.28);outline:1px solid rgba(96,165,250,.7)}
+        .pc-task-btn .run-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block}
+        #dxCtxMenu{position:fixed;z-index:95;min-width:200px;background:#12141c;border:1px solid #2b3245;border-radius:11px;box-shadow:0 18px 50px rgba(0,0,0,.65);padding:5px}
+        #dxCtxMenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:12px;color:#d1d5db;cursor:pointer;background:none;border:none}
+        #dxCtxMenu button:hover{background:rgba(59,130,246,.16);color:#fff}
+        #dxFlyout{position:fixed;right:12px;bottom:58px;z-index:95;width:300px;background:rgba(14,17,26,.97);border:1px solid #2a3242;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:14px;color:#e2e8f0}
+        #dxLock{position:fixed;inset:0;z-index:200;background:linear-gradient(150deg,#0b1120,#1e1b4b 60%,#082f49);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center}
+        .files-grid #fileTbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px}
+        .files-grid #fileTbody tr{display:flex;flex-direction:column;border:1px solid #1b2030;border-radius:11px;padding:10px}
+        .files-grid #fileTbody td{display:block;padding:3px 0!important}
+        .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px}
+        .calc-grid button{padding:12px 0;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer}
+        .calc-grid button:hover{background:rgba(59,130,246,.25)}
+        @media(max-width:767px){.run-window{left:8px!important;right:8px;width:auto!important;max-height:62vh}}
+
+        /* ── Scroll fix: clean iframe + explorer/process list nijer scroll ── */
+        .clean-mode main{height:100dvh;overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+        .dx-scroll{overflow:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#2563eb #0b0e15}
+        #viewFiles .panel{display:flex;flex-direction:column;height:calc(100dvh - 150px);min-height:380px}
+        .clean-mode #viewFiles .panel{height:calc(100dvh - 24px);min-height:0}
+        #fileScrollWrap{flex:1;min-height:160px}
+                #fileTable thead th{position:sticky;top:0;background:#0e111a;z-index:5}
+        .dx-scroll::-webkit-scrollbar,.run-log-body::-webkit-scrollbar{width:11px;height:11px}
+        .dx-scroll::-webkit-scrollbar-track,.run-log-body::-webkit-scrollbar-track{background:#0b0e15;border-radius:8px}
+        .dx-scroll::-webkit-scrollbar-thumb,.run-log-body::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2563eb,#7c3aed);border-radius:8px;border:2px solid #0b0e15}
+        .run-log-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+        /* ── Design polish: acrylic glass, glow, micro-animation ── */
+        ::selection{background:rgba(59,130,246,.55);color:#fff}
+        .panel{background:linear-gradient(155deg,rgba(30,41,82,.55),rgba(14,17,26,.92) 55%,rgba(46,16,101,.35));backdrop-filter:blur(14px);border:1px solid rgba(96,165,250,.18);box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);border-radius:16px}
+        .btn{border-radius:10px;transition:transform .12s ease,filter .15s ease,box-shadow .15s ease}
+        .btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(37,99,235,.28)}
+        .btn:active{transform:translateY(0) scale(.97)}
+        .icon-btn{transition:transform .12s ease,background .15s ease,color .15s ease}
+        .icon-btn:hover{transform:translateY(-1px)}
+        .icon-btn:active{transform:scale(.92)}
+        input,select,textarea{transition:border-color .15s ease,box-shadow .15s ease}
+        input:focus,select:focus,textarea:focus{border-color:#3b82f6!important;box-shadow:0 0 0 3px rgba(59,130,246,.25);outline:none}
+        :focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+        .pc-window,.run-window{animation:dxWinIn .22s cubic-bezier(.2,.9,.3,1.2);backdrop-filter:blur(16px)}
+        @keyframes dxWinIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+        #fileCtxMenu,#dxCtxMenu,.pc-start-menu,#dxFlyout{animation:dxMenuIn .16s ease;backdrop-filter:blur(16px)}
+        @keyframes dxMenuIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+        #pcTaskbar{background:rgba(10,13,20,.78);backdrop-filter:blur(18px);border-color:rgba(96,165,250,.2)}
+        .pc-task-btn{transition:all .15s ease}.pc-task-btn:hover{transform:translateY(-2px);color:#fff}
+        .pc-icon{transition:all .16s ease;border:1px solid transparent}
+        .pc-icon:hover{border-color:rgba(96,165,250,.35)}
+        .file-row{transition:background .13s ease}
+        .swal2-popup{border-radius:16px!important;box-shadow:0 24px 60px rgba(0,0,0,.65)!important;backdrop-filter:blur(14px)}
+        .swal2-toast{border-radius:13px!important;border:1px solid rgba(96,165,250,.3)!important;box-shadow:0 16px 40px rgba(0,0,0,.55)!important}
+        @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
     </style>
 </head>
 <body class="min-h-screen">
@@ -455,19 +520,19 @@
             <div id="viewPc" class="hidden">
                 <div id="pcDesktop">
                     <div id="pcIcons">
-                        <div class="pc-icon" onclick="openApp('vpc')"><div class="pc-ico bg-gradient-to-br from-[#f6f8fa] to-[#e8eaed]"><i class="fab fa-chrome" style="color:#4285F4;font-size:26px;"></i></div><span>Browser</span></div>
-                        <div class="pc-icon" onclick="openApp('console')"><div class="pc-ico bg-gradient-to-br from-[#0ea5e9] to-[#6366f1]"><i class="fas fa-terminal"></i></div><span>Terminal</span></div>
-                        <div class="pc-icon" onclick="openApp('files')"><div class="pc-ico bg-gradient-to-br from-[#f59e0b] to-[#ef4444]"><i class="fas fa-folder-open"></i></div><span>Files</span></div>
-                        <div class="pc-icon" onclick="openApp('processes')"><div class="pc-ico bg-gradient-to-br from-[#10b981] to-[#059669]"><i class="fas fa-microchip"></i></div><span>Processes</span></div>
-                        <div class="pc-icon" onclick="openApp('agent')"><div class="pc-ico bg-gradient-to-br from-[#a855f7] to-[#d946ef]"><i class="fas fa-robot"></i></div><span>Agent</span></div>
-                        <div class="pc-icon" onclick="openApp('profile')"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-user-cog"></i></div><span>Settings</span></div>
+                        <div class="pc-icon" data-app="vpc" onclick="pcIconClick(event,'vpc')" ondblclick="openApp('vpc')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#f6f8fa] to-[#e8eaed]"><i class="fab fa-chrome" style="color:#4285F4;font-size:26px;"></i></div><span>Browser</span></div>
+                        <div class="pc-icon" data-app="console" onclick="pcIconClick(event,'console')" ondblclick="openApp('console')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#0ea5e9] to-[#6366f1]"><i class="fas fa-terminal"></i></div><span>Terminal</span></div>
+                        <div class="pc-icon" data-app="files" onclick="pcIconClick(event,'files')" ondblclick="openApp('files')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#f59e0b] to-[#ef4444]"><i class="fas fa-folder-open"></i></div><span>Files</span></div>
+                        <div class="pc-icon" data-app="processes" onclick="pcIconClick(event,'processes')" ondblclick="openApp('processes')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#10b981] to-[#059669]"><i class="fas fa-microchip"></i></div><span>Processes</span></div>
+                        <div class="pc-icon" data-app="agent" onclick="pcIconClick(event,'agent')" ondblclick="openApp('agent')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#a855f7] to-[#d946ef]"><i class="fas fa-robot"></i></div><span>Agent</span></div>
+                        <div class="pc-icon" data-app="profile" onclick="pcIconClick(event,'profile')" ondblclick="openApp('profile')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-user-cog"></i></div><span>Settings</span></div>
                     </div>
                     <div id="pcWindows"></div>
                 </div>
                 <div id="pcTaskbar">
                     <button id="pcStartBtn" onclick="pcStartMenu()" title="Start Menu"><i class="fas fa-th-large"></i></button>
                     <div id="pcTaskApps"></div>
-                    <div id="pcClock"></div>
+                    <div id="pcClock" onclick="dxClockFlyout()" title="Clock / Calendar" style="cursor:pointer"></div><button class="pc-task-btn" title="Show desktop (Win+D)" onclick="dxShowDesktop()"><i class="fas fa-desktop"></i></button>
                 </div>
             </div>
 
@@ -606,7 +671,7 @@
             <div id="viewFiles" class="hidden">
                 <div class="panel overflow-hidden">
                     <div class="p-4 border-b border-[#1b2030] flex flex-wrap items-center gap-2">
-                        <div id="breadcrumb" class="flex items-center gap-1 text-xs flex-1 min-w-[200px] overflow-x-auto no-scrollbar font-mono"></div>
+                        <button class="btn btn-gray" id="navBack" title="Back (Alt+Left)" onclick="navHistoryGo(-1)"><i class="fas fa-arrow-left"></i></button><button class="btn btn-gray" id="navFwd" title="Forward (Alt+Right)" onclick="navHistoryGo(1)"><i class="fas fa-arrow-right"></i></button><button class="btn btn-gray" title="Up (Alt+Up)" onclick="goUp()"><i class="fas fa-arrow-up"></i></button><div id="breadcrumb" class="flex items-center gap-1 text-xs flex-1 min-w-[200px] overflow-x-auto no-scrollbar font-mono"></div>
                         <div class="flex items-center gap-2">
                             <input type="text" id="fileSearch" oninput="filterFileRows(this.value)" placeholder="Search files..." class="bg-[#161b22] border border-[#262c36] rounded-lg px-3 py-2 text-xs outline-none focus:border-blue-500 w-40">
                             <button class="btn btn-gray" onclick="loadFiles(curPath)"><i class="fas fa-sync-alt"></i></button>
@@ -617,14 +682,14 @@
                         <button class="btn btn-gray" onclick="actionPrompt('folder')"><i class="fas fa-folder-plus"></i> New Folder</button>
                         <button class="btn btn-gray" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Upload</button>
                         <button class="btn btn-gray" id="zipSelectedBtn" onclick="zipSelected()" title="Ctrl+click kore multiple select, tarpor zip"><i class="fas fa-file-zipper"></i> Zip Selected <span id="multiCount"></span></button>
-                        <span class="text-[10px] text-gray-600 ml-auto">Double-click = open · Right-click = menu · Drag-drop = upload</span>
+                        <button class="btn btn-gray" title="Paste (Ctrl+V)" onclick="pasteFiles()"><i class="fas fa-paste"></i> Paste</button><button class="btn btn-gray" id="viewModeBtn" title="Grid/List view" onclick="toggleFileView()"><i class="fas fa-th-large"></i></button><label class="text-[10px] text-gray-400 flex items-center gap-1" title="Hidden files"><input type="checkbox" id="showHidden" onchange="renderFiles(fileList)"> Hidden</label><span class="text-[10px] text-gray-600 ml-auto">Double-click = open · Right-click = menu · Ctrl+C/X/V · Drag-drop = upload</span>
                         <input type="file" id="fileInput" class="hidden" multiple onchange="uploadFile()">
                     </div>
                     <div id="uploadProgressWrap" class="hidden px-3 py-2 border-b border-[#1b2030]">
                         <div class="flex justify-between text-[10px] text-gray-400 mb-1"><span id="uploadProgressLabel">Uploading…</span><span id="uploadProgressPct">0%</span></div>
                         <div class="h-1.5 bg-[#161b22] rounded-full overflow-hidden"><div id="uploadProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all" style="width:0%"></div></div>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto dx-scroll" id="fileScrollWrap">
                         <table class="w-full text-sm" id="fileTable">
                             <thead>
                                 <tr class="text-left text-[10px] uppercase tracking-wider text-gray-500 border-b border-[#1b2030]">
@@ -639,6 +704,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <div id="fileStatusBar" class="px-4 py-2 border-t border-[#1b2030] text-[10px] text-gray-500 font-mono">—</div>
                 </div>
             </div>
 
@@ -843,24 +909,10 @@
     </div>
     <div id="fileCtxMenu" class="hidden"></div>
 
-    <!-- ═══════════ LOGS MODAL ═══════════ -->
-    <div id="logsModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-        <div class="bg-[#0e111a] border border-[#1b2030] rounded-xl w-full max-w-3xl overflow-hidden shadow-2xl">
-            <div class="px-4 py-3 bg-[#161b22] border-b border-[#262c36] flex justify-between items-center">
-                <h3 class="text-xs font-bold text-white uppercase tracking-widest font-mono"><i class="fas fa-scroll text-green-500 mr-2"></i><span id="logTitle">Logs</span></h3>
-                <button onclick="closeLogsModal()" class="text-red-500 hover:text-red-400"><i class="fas fa-times"></i></button>
-            </div>
-            <div id="automationPreviewWrap" class="hidden bg-black/60 border-b border-[#262c36]">
-                <div class="px-4 py-1.5 text-[10px] font-bold text-cyan-300 uppercase tracking-widest"><i class="fas fa-eye mr-1"></i>Watch Automation — live preview</div>
-                <img id="automationPreview" alt="Automation preview" class="w-full max-h-72 object-contain bg-black">
-            </div>
-            <pre id="logViewer" class="p-4 h-64 overflow-auto text-[11px] leading-relaxed text-green-400 font-mono bg-black/40 whitespace-pre-wrap">Waiting for logs...</pre>
-        </div>
-    </div>
 
 <script>
 /* ═══════════ UTILITIES ═══════════ */
-const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2200, timerProgressBar: true, background: '#1a1d27', color: '#fff' });
+const Toast = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2200, timerProgressBar: true, background: '#1a1d27', color: '#fff' });
 function escapeHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function stripHtml(h) { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || ''; }
 function formatTimeAgo(t) { try { const p = new Date(t); if (isNaN(p.getTime())) return t; const d = Math.floor((Date.now() - p) / 86400000); if (d > 0) return d + 'd ago'; const h = Math.floor((Date.now() - p) / 3600000); if (h > 0) return h + 'h ago'; const m = Math.floor((Date.now() - p) / 60000); if (m < 1) return 'Just now'; return m + 'm ago'; } catch (e) { return t; } }
@@ -906,8 +958,8 @@ const MEDIA_EXT={pdf:'pdf',mp3:'audio',wav:'audio',ogg:'audio',m4a:'audio',mp4:'
 const TEXT_EXT=['py','js','mjs','cjs','bat','cmd','sh','txt','md','markdown','json','html','htm','css','xml','csv','log','ini','cfg','conf','env','yml','yaml','toml','ts','tsx','jsx','php','rb','go','java','c','cpp','h'];
 function extOf(rel){ return (String(rel).split('.').pop()||'').toLowerCase(); }
 let selectedFile=null; let fileSort={key:'name',dir:1}; let multiSelected=new Set();
-function runBtnHTML(rel){ const run=runningFiles.has(rel); return '<button class="icon-btn '+(run?'red':'green')+'" data-run-file="'+escapeHtml(rel)+'" title="'+(run?'Stop':'Run')+'" onclick="event.stopPropagation();'+(run?'stopFile':'runFile')+'('+jsq(rel)+')"><i class="fas fa-'+(run?'stop':'play')+'"></i></button>'; }
-function refreshRunButtons(){ document.querySelectorAll('[data-run-file]').forEach(b=>{ const rel=b.getAttribute('data-run-file'); const run=runningFiles.has(rel); b.className='icon-btn '+(run?'red':'green'); b.title=run?'Stop':'Run'; b.innerHTML='<i class="fas fa-'+(run?'stop':'play')+'"></i>'; b.onclick=e=>{e.stopPropagation(); run?stopFile(rel):runFile(rel);}; }); }
+function runBtnHTML(rel){ const run=runningFiles.has(rel); return '<button class="icon-btn '+(run?'red':'green')+'" data-run-file="'+escapeHtml(rel)+'" title="'+(run?'Stop (log window-o bondho hobe)':'Run')+'" onclick="event.stopPropagation();'+(run?'stopFile':'runFile')+'('+jsq(rel)+')"><i class="fas fa-'+(run?'stop':'play')+'"></i></button>'; }
+function refreshRunButtons(){ document.querySelectorAll('[data-run-file]').forEach(b=>{ const rel=b.getAttribute('data-run-file'); const run=runningFiles.has(rel); b.className='icon-btn '+(run?'red':'green'); b.title=run?'Stop (log window-o bondho hobe)':'Run'; b.innerHTML='<i class="fas fa-'+(run?'stop':'play')+'"></i>'; b.onclick=e=>{e.stopPropagation(); run?stopFile(rel):runFile(rel);}; }); }
 function syncRunningFiles(){ return fetch('/api/processes').then(r=>r.json()).then(d=>{ if(d.status==='success'){ runningFiles=new Map((d.processes||[]).filter(x=>x.alive).map(x=>[x.file,x.pid])); refreshRunButtons(); } }).catch(()=>{}); }
 
 function fileIconHTML(e, isDir) {
@@ -931,8 +983,13 @@ function fileIconHTML(e, isDir) {
     return '<i class="' + ic[0] + ' ' + ic[1] + ' mr-2"></i>';
 }
 
+let navHist=[], navIdx=-1, navSuppress=false;
 function loadFiles(path) {
     curPath = path || '';
+    if (!navSuppress && navHist[navIdx] !== curPath) { navHist=navHist.slice(0,navIdx+1); navHist.push(curPath); navIdx=navHist.length-1; }
+    navSuppress=false;
+    const nb=document.getElementById('navBack'), nf=document.getElementById('navFwd');
+    if(nb) nb.style.opacity=navIdx>0?'1':'.4'; if(nf) nf.style.opacity=navIdx<navHist.length-1?'1':'.4';
     const tb = document.getElementById('fileTbody');
     tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>';
     fetch('/api/list?path=' + encodeURIComponent(curPath))
@@ -976,6 +1033,10 @@ function populateRunSelect() {
 
 function renderFiles(entries) {
     const tb = document.getElementById('fileTbody');
+    const showH = document.getElementById('showHidden') && document.getElementById('showHidden').checked;
+    entries = entries.filter(e=>showH || !e.name.startsWith('.'));
+    const sb=document.getElementById('fileStatusBar');
+    if(sb) sb.textContent = entries.length+' item(s)'+(multiSelected.size?' · '+multiSelected.size+' selected':'')+(dxClipboard.paths.length?' · clipboard: '+dxClipboard.mode+' '+dxClipboard.paths.length+' item(s)':'')+' · /'+(curPath||'');
     const sorted = [...entries].sort((a,b)=>{
         if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
         let r = 0;
@@ -1098,7 +1159,9 @@ function unzipItem(path) {
 }
 function runFile(name) {
     if (runningFiles.has(name)) { openLogs(name); return; }
-    runningFiles.set(name, 'starting'); refreshRunButtons(); openLogs(name);
+    runningFiles.set(name, 'starting'); refreshRunButtons(); openLogs(name, true);
+    if (/playwright|automation/i.test(name)) openAutomationWindow(name);
+    dxRecent(name);
     fetch('/run/' + encodeURI(name)).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
         if (d.status !== 'success') { runningFiles.delete(name); refreshRunButtons(); }
@@ -1106,6 +1169,7 @@ function runFile(name) {
     }).catch(() => { runningFiles.delete(name); refreshRunButtons(); });
 }
 function stopFile(name) {
+    closeRunWindows(name);
     fetch('/stop/' + encodeURI(name)).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Stopped' });
         runningFiles.delete(name); refreshRunButtons(); syncRunningFiles(); loadProcesses();
@@ -1114,7 +1178,15 @@ function stopFile(name) {
 
 
 /* ═══════════ OPEN / PREVIEW / CONTEXT MENU ═══════════ */
+let lastClickedRel = null;
 function rowClick(ev, tr, rel, isDir) {
+    if (ev.shiftKey && lastClickedRel) {
+        const rows=[...document.querySelectorAll('#fileTbody tr[data-rel]')];
+        const a=rows.findIndex(r=>r.dataset.rel===lastClickedRel), b=rows.findIndex(r=>r.dataset.rel===rel);
+        if (a>=0 && b>=0) { multiSelected.clear(); rows.slice(Math.min(a,b),Math.max(a,b)+1).forEach(r=>{multiSelected.add(r.dataset.rel);r.classList.add('multi-selected');});
+            document.getElementById('multiCount').textContent='('+multiSelected.size+')'; selectRow(tr,rel,isDir); return; }
+    }
+    lastClickedRel = rel;
     if (ev.ctrlKey || ev.metaKey) {
         if (multiSelected.has(rel)) { multiSelected.delete(rel); tr.classList.remove('multi-selected'); }
         else { multiSelected.add(rel); tr.classList.add('multi-selected'); }
@@ -1202,6 +1274,13 @@ function showFileMenu(x, y, rel, isDir) {
     if (e === 'zip' && !isDir) items.push(['unzip', 'fa-file-export', 'Extract Here']);
     else items.push(['zip', 'fa-file-zipper', isDir ? 'Zip folder' : 'Zip file']);
     if (multiSelected.size > 1) items.push(['zipmulti', 'fa-file-zipper', 'Zip selected (' + multiSelected.size + ')']);
+    items.push(['copyfile', 'fa-copy', 'Copy (Ctrl+C)']);
+    items.push(['cutfile', 'fa-scissors', 'Cut (Ctrl+X)']);
+    if (dxClipboard.paths.length) items.push(['paste', 'fa-paste', 'Paste here (Ctrl+V)']);
+    if (!isDir && TEXT_EXT.includes(e)) items.push(['openwith-editor', 'fa-pen', 'Open with Code Editor']);
+    if (!isDir && (IMG_EXT.includes(e) || MEDIA_EXT[e])) items.push(['openwith-viewer', 'fa-eye', 'Open with Viewer']);
+    items.push(['terminalhere', 'fa-terminal', 'Open Terminal here']);
+    items.push(['properties', 'fa-circle-info', 'Properties']);
     items.push(['copy', 'fa-copy', 'Copy path']);
     items.push(['rename', 'fa-i-cursor', 'Rename']);
     items.push(['delete', 'fa-trash', 'Delete']);
@@ -1225,6 +1304,13 @@ function showFileMenu(x, y, rel, isDir) {
         else if (act === 'zipmulti') zipSelected();
         else if (act === 'unzip') unzipItem(rel);
         else if (act === 'copy') copyPath(rel);
+        else if (act === 'copyfile') copyCutFiles('copy', rel);
+        else if (act === 'cutfile') copyCutFiles('cut', rel);
+        else if (act === 'paste') pasteFiles();
+        else if (act === 'openwith-editor') editFile(rel);
+        else if (act === 'openwith-viewer') previewFile(rel);
+        else if (act === 'terminalhere') openTerminalHere(rel, isDir);
+        else if (act === 'properties') showProperties(rel, isDir);
         else if (act === 'rename') renameFile(rel);
         else if (act === 'delete') deleteFile(rel);
     });
@@ -1301,6 +1387,8 @@ function loadProcesses() {
     }).catch(() => {});
 }
 function controlFile(action, file) {
+    if (action === 'stop') closeRunWindows(file);
+    if (action === 'run' || action === 'restart') { openLogs(file, true); if (/playwright|automation/i.test(file)) openAutomationWindow(file); }
     fetch('/' + action + '/' + encodeURI(file)).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
         syncRunningFiles(); setTimeout(loadProcesses, 800); setTimeout(loadProcesses, 2600); setTimeout(loadProcesses, 5200);
@@ -1312,29 +1400,7 @@ function control(action) {
     controlFile(action, file);
 }
 
-/* ═══════════ LOGS MODAL ═══════════ */
-let logTimer = null;
-let previewTimer = null;
-function openLogs(file) {
-    document.getElementById('logTitle').innerText = file + ' — live logs';
-    document.getElementById('logsModal').classList.remove('hidden');
-    const v = document.getElementById('logViewer');
-    v.innerText = 'Connecting...';
-    if (logTimer) clearInterval(logTimer);
-    const tick = () => { fetch('/logs/' + encodeURI(file)).then(r => r.json()).then(d => { v.innerText = stripHtml(d.logs || ''); v.scrollTop = v.scrollHeight; }).catch(() => {}); };
-    tick(); logTimer = setInterval(tick, 1500);
-    const wrap = document.getElementById('automationPreviewWrap');
-    const img = document.getElementById('automationPreview');
-    if (previewTimer) clearInterval(previewTimer);
-    const ptick = () => {
-        const probe = new Image();
-        probe.onload = () => { img.src = probe.src; wrap.classList.remove('hidden'); };
-        probe.onerror = () => {};
-        probe.src = '/api/automation-preview?t=' + Date.now();
-    };
-    ptick(); previewTimer = setInterval(ptick, 800);
-}
-function closeLogsModal() { document.getElementById('logsModal').classList.add('hidden'); if (logTimer) { clearInterval(logTimer); logTimer = null; } if (previewTimer) { clearInterval(previewTimer); previewTimer = null; } }
+/* logs: separate windows module below */
 
 /* ═══════════ EDITOR ═══════════ */
 let editingFileName = '';
@@ -2413,6 +2479,520 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => { if (!document.hidden) checkNotifications(); }, 15000);
     updateStats();
 });
+
+/* ═══════════ WINDOWS-LIKE MODULE: separate run windows + desktop/explorer ═══════════
+   Run UX (Isabella): File Manager untouched, play->stop only. Bot = alada log
+   terminal window, automation = alada Browser window, website = notun real tab. */
+let dxClipboard = { mode: 'copy', paths: [] };
+let dxClipHistory = [];
+const runWins = new Map(); // file -> {log:{el,timer,ports,baseline}, browser:{el,timer}}
+let runZ = 300;
+function dxTopWin() { try { if (window.parent !== window && window.parent.__dxRunReady) return window.parent; } catch(e){} return null; }
+function dxDock() {
+    let d = document.getElementById('runDock');
+    if (!d) { d = document.createElement('div'); d.id = 'runDock'; document.body.appendChild(d); }
+    return d;
+}
+function dxFocusRun(el) {
+    document.querySelectorAll('.run-window.focused').forEach(x => x.classList.remove('focused'));
+    el.classList.add('focused'); el.style.zIndex = ++runZ;
+    document.querySelectorAll('#runDock button').forEach(b => b.classList.toggle('active', b.dataset.win === el.id));
+}
+function dxMakeWindow(file, kind) {
+    const isBrowser = kind === 'browser';
+    const el = document.createElement('div');
+    el.className = 'run-window'; el.dataset.file = file; el.dataset.kind = kind;
+    el.id = 'runwin-' + kind + '-' + Math.random().toString(36).slice(2, 8);
+    const n = document.querySelectorAll('.run-window').length;
+    const W = Math.min(isBrowser ? 840 : 540, innerWidth - 24), H = Math.min(isBrowser ? 580 : 340, innerHeight - 90);
+    el.style.width = W + 'px'; el.style.height = H + 'px';
+    el.style.left = Math.max(8, (isBrowser ? (innerWidth - W) / 2 : innerWidth - W - 24) - n * 26) + 'px';
+    el.style.top = Math.max(8, (isBrowser ? 46 : innerHeight - H - 64) - n * 22) + 'px';
+    const title = isBrowser ? 'Browser — Automation · ' + file : file + ' — Log Terminal';
+    const icon = isBrowser ? 'fab fa-chrome' : 'fas fa-terminal';
+    el.innerHTML =
+      '<div class="run-win-title"><span><i class="' + icon + ' mr-1"></i>' + escapeHtml(title) + '</span><div>' +
+      '<button data-a="snapl" title="Snap left (Win+Left)">◧</button><button data-a="snapr" title="Snap right (Win+Right)">◨</button>' +
+      '<button data-a="min" title="Minimize">–</button><button data-a="max" title="Maximize / Restore"><i class="fas fa-square"></i></button>' +
+      '<button data-a="close" title="Close window only — bot cholte thakbe. Stop korte File Manager-er stop button chap dao">✕</button></div></div>' +
+      (isBrowser
+        ? '<div class="run-browser-bar"><i class="fas fa-eye text-cyan-400"></i><span>automation://playwright — live preview (headless browser ekhane dekha jacche)</span></div>' +
+          '<img class="run-browser-img" alt="Automation live preview">'
+        : '<div class="run-site-bar" style="display:none"></div><pre class="run-log-body">Connecting…</pre>') +
+      ['n','s','w','e','nw','ne','sw','se'].map(d => '<div class="pc-rz" data-dir="' + d + '"></div>').join('');
+    document.body.appendChild(el);
+    const dockBtn = document.createElement('button');
+    dockBtn.dataset.win = el.id;
+    dockBtn.innerHTML = '<i class="' + icon + '"></i> ' + escapeHtml(file.split('/').pop()) + (isBrowser ? ' · Browser' : ' · Logs');
+    dockBtn.title = title;
+    dockBtn.onclick = () => { if (el.style.display === 'none' || !el.classList.contains('focused')) { el.style.display = 'flex'; dxFocusRun(el); } else el.style.display = 'none'; };
+    dockBtn.oncontextmenu = e => { e.preventDefault(); dxCtxMenu(e.clientX, e.clientY, [
+        ['focus','fa-window-restore','Restore / Focus', () => { el.style.display='flex'; dxFocusRun(el); }],
+        ['min','fa-minus','Minimize', () => el.style.display='none'],
+        ['close','fa-xmark','Close window (bot cholbe)', () => dxCloseOne(file, kind)],
+        ['stop','fa-stop','Stop bot + close', () => stopFile(file)],
+    ]); };
+    dxDock().appendChild(dockBtn);
+    el._dockBtn = dockBtn;
+    el.addEventListener('pointerdown', () => dxFocusRun(el), true);
+    const titleEl = el.querySelector('.run-win-title');
+    titleEl.querySelectorAll('button').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const a = b.dataset.a;
+        if (a === 'close') dxCloseOne(file, kind);
+        else if (a === 'min') el.style.display = 'none';
+        else if (a === 'max') dxMaxRun(el);
+        else if (a === 'snapl') dxSnapRun(el, 'left');
+        else if (a === 'snapr') dxSnapRun(el, 'right');
+    });
+    titleEl.addEventListener('dblclick', e => { if (!e.target.closest('button')) dxMaxRun(el); });
+    // drag (title only — body scroll/wheel untouched)
+    let drag = false, sx=0, sy=0, ox=0, oy=0;
+    titleEl.addEventListener('pointerdown', e => {
+        if (e.target.closest('button') || el.dataset.max === '1') return;
+        drag = true; sx = e.clientX; sy = e.clientY; ox = el.offsetLeft; oy = el.offsetTop;
+        try { titleEl.setPointerCapture(e.pointerId); } catch(err){}
+    });
+    titleEl.addEventListener('pointermove', e => {
+        if (!drag) return;
+        el.style.left = Math.max(0, Math.min(innerWidth - 90, ox + e.clientX - sx)) + 'px';
+        el.style.top = Math.max(0, Math.min(innerHeight - 44, oy + e.clientY - sy)) + 'px';
+    });
+    const endDrag = e => {
+        if (!drag) return; drag = false;
+        if (e.clientX <= 4) dxSnapRun(el, 'left');
+        else if (e.clientX >= innerWidth - 4) dxSnapRun(el, 'right');
+        else if (e.clientY <= 4) dxMaxRun(el, true);
+    };
+    titleEl.addEventListener('pointerup', endDrag);
+    titleEl.addEventListener('pointercancel', () => drag = false);
+    // resize 8 directions
+    el.querySelectorAll('.pc-rz').forEach(rz => {
+        let rd=false, rx=0, ry=0, sl=0, st=0, sw=0, sh=0; const dir = rz.dataset.dir;
+        rz.addEventListener('pointerdown', e => {
+            if (el.dataset.max === '1') return;
+            e.preventDefault(); e.stopPropagation();
+            rd=true; rx=e.clientX; ry=e.clientY; sl=el.offsetLeft; st=el.offsetTop; sw=el.offsetWidth; sh=el.offsetHeight;
+            try { rz.setPointerCapture(e.pointerId); } catch(err){}
+        });
+        rz.addEventListener('pointermove', e => {
+            if (!rd) return;
+            const dx=e.clientX-rx, dy=e.clientY-ry;
+            let l=sl, t=st, w=sw, h=sh;
+            if (dir.includes('e')) w = sw + dx;
+            if (dir.includes('s')) h = sh + dy;
+            if (dir.includes('w')) { w = sw - dx; l = sl + dx; }
+            if (dir.includes('n')) { h = sh - dy; t = st + dy; }
+            w = Math.max(320, Math.min(innerWidth - 8, w)); h = Math.max(220, Math.min(innerHeight - 8, h));
+            if (dir.includes('w')) l = sl + (sw - w);
+            if (dir.includes('n')) t = st + (sh - h);
+            el.style.left = Math.max(0,l)+'px'; el.style.top = Math.max(0,t)+'px';
+            el.style.width = w+'px'; el.style.height = h+'px'; el.dataset.max='0';
+        });
+        rz.addEventListener('pointerup', () => rd=false);
+        rz.addEventListener('pointercancel', () => rd=false);
+    });
+    dxFocusRun(el);
+    return el;
+}
+function dxMaxRun(el, force) {
+    if (el.dataset.max === '1' && !force) {
+        el.style.left = el.dataset.l+'px'; el.style.top = el.dataset.t+'px';
+        el.style.width = el.dataset.w; el.style.height = el.dataset.h; el.dataset.max='0';
+    } else if (el.dataset.max !== '1') {
+        el.dataset.l = el.offsetLeft; el.dataset.t = el.offsetTop;
+        el.dataset.w = el.style.width; el.dataset.h = el.style.height;
+        el.style.left='6px'; el.style.top='6px';
+        el.style.width=(innerWidth-12)+'px'; el.style.height=(innerHeight-70)+'px'; el.dataset.max='1';
+    }
+    dxFocusRun(el);
+}
+function dxSnapRun(el, side) {
+    if (el.dataset.max !== '1') { el.dataset.l=el.offsetLeft; el.dataset.t=el.offsetTop; el.dataset.w=el.style.width; el.dataset.h=el.style.height; }
+    el.dataset.max='0';
+    el.style.top='6px'; el.style.height=(innerHeight-70)+'px'; el.style.width=Math.floor(innerWidth/2-9)+'px';
+    el.style.left = side==='left' ? '6px' : Math.floor(innerWidth/2+3)+'px';
+    dxFocusRun(el);
+}
+function dxEntry(file) { if (!runWins.has(file)) runWins.set(file, {}); return runWins.get(file); }
+function dxCloseOne(file, kind) {
+    const top = dxTopWin(); if (top) { top.__dxCloseOne(file, kind); return; }
+    const e = runWins.get(file); if (!e || !e[kind]) return;
+    clearInterval(e[kind].timer);
+    if (e[kind].el._dockBtn) e[kind].el._dockBtn.remove();
+    e[kind].el.remove(); delete e[kind];
+    if (!e.log && !e.browser) runWins.delete(file);
+}
+function closeRunWindows(file) {
+    const top = dxTopWin(); if (top) { top.__dxCloseRunWindows(file); return; }
+    dxCloseOne(file, 'log'); dxCloseOne(file, 'browser');
+}
+function detectSitePorts(text) {
+    const ports = new Set(); let m;
+    const re1 = /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]):(\d{2,5})/gi;
+    while ((m = re1.exec(text))) ports.add(+m[1]);
+    const re2 = /(?:listening|running|server|started|ready)[^\n]{0,40}?\bport\s*[:=]?\s*(\d{2,5})/gi;
+    while ((m = re2.exec(text))) ports.add(+m[1]);
+    return [...ports].filter(p => p >= 1024 && p <= 65535 && String(p) !== location.port);
+}
+function openLogs(file, fresh) {
+    const top = dxTopWin(); if (top) { top.__dxOpenLogs(file, fresh); return; }
+    const e = dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); if (fresh) e.log.baseline=false; return; }
+    const el = dxMakeWindow(file, 'log');
+    const body = el.querySelector('.run-log-body');
+    const siteBar = el.querySelector('.run-site-bar');
+    const st = { el, timer: null, ports: new Set(), baseline: !fresh };
+    e.log = st;
+    const tick = () => fetch('/logs/' + encodeURI(file)).then(r => r.json()).then(d => {
+        const text = stripHtml(d.logs || '');
+        const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
+        body.textContent = text || 'Waiting for logs…';
+        if (nearBottom) body.scrollTop = body.scrollHeight;
+        if (/PLAYWRIGHT|automation_preview|Watch Automation/i.test(text)) openAutomationWindow(file);
+        const ports = detectSitePorts(text);
+        ports.forEach(port => {
+            if (st.ports.has(port)) return;
+            st.ports.add(port);
+            const url = '/site-preview/' + port + '/';
+            siteBar.style.display = 'block';
+            siteBar.innerHTML = '🌐 Website cholche (port ' + port + '): <a href="' + url + '" target="_blank" rel="noopener">' + location.origin + url + '</a> — click korle notun tab-e khulbe';
+            if (!st.baseline) {
+                const tab = window.open(url, '_blank');
+                Toast.fire({ icon: tab ? 'success' : 'info', title: tab ? 'Website notun tab-e khuleche 🌐' : 'Website ready — log window-er link-e click koro (popup block)' });
+            }
+        });
+        st.baseline = false;
+    }).catch(() => {});
+    tick(); st.timer = setInterval(tick, 1200);
+}
+function openAutomationWindow(file) {
+    const top = dxTopWin(); if (top) { top.__dxOpenAutomation(file); return; }
+    const e = dxEntry(file);
+    if (e.browser) { e.browser.el.style.display='flex'; return; }
+    const el = dxMakeWindow(file, 'browser');
+    const img = el.querySelector('.run-browser-img');
+    const st = { el, timer: null }; e.browser = st;
+    const tick = () => {
+        const probe = new Image();
+        probe.onload = () => { img.src = probe.src; };
+        probe.src = '/api/automation-preview?t=' + Date.now();
+    };
+    tick(); st.timer = setInterval(tick, 800);
+}
+/* unified window z-order: Files click korle log-er upore, log click korle Files-er upore */
+const _dxPcFocus = pcFocus;
+pcFocus = function(w) { _dxPcFocus(w); if (w) w.style.zIndex = ++runZ; };
+window.__dxRunReady = true;
+window.__dxOpenLogs = openLogs; window.__dxOpenAutomation = openAutomationWindow;
+window.__dxCloseRunWindows = closeRunWindows; window.__dxCloseOne = dxCloseOne;
+
+/* ── Explorer: history, clipboard, properties, recycle, view ── */
+function navHistoryGo(d) {
+    const i = navIdx + d;
+    if (i < 0 || i >= navHist.length) return;
+    navIdx = i; navSuppress = true; loadFiles(navHist[i]);
+}
+function selectedPaths(rel) { return multiSelected.size ? [...multiSelected] : (rel ? [rel] : (selectedFile ? [selectedFile.rel] : [])); }
+function copyCutFiles(mode, rel) {
+    const paths = selectedPaths(rel);
+    if (!paths.length) { Toast.fire({icon:'warning',title:'Age file select koro'}); return; }
+    dxClipboard = { mode, paths };
+    dxClipHistory.unshift(mode + ': ' + paths.join(', ')); dxClipHistory = dxClipHistory.slice(0, 10);
+    Toast.fire({icon:'success',title:(mode==='copy'?'Copied ':'Cut ') + paths.length + ' item(s) — folder-e giye Ctrl+V'});
+    renderFiles(fileList);
+}
+function pasteFiles(dest) {
+    if (!dxClipboard.paths.length) { Toast.fire({icon:'warning',title:'Clipboard khali — age Ctrl+C / Ctrl+X'}); return; }
+    fetch('/api/copy-move', {method:'POST',headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({paths: dxClipboard.paths, dest: dest != null ? dest : curPath, mode: dxClipboard.mode})})
+      .then(r=>r.json()).then(d=>{
+        Toast.fire({icon:d.status==='success'?'success':'error',title:d.msg||'Done'});
+        if (d.status==='success' && dxClipboard.mode==='cut') dxClipboard={mode:'copy',paths:[]};
+        loadFiles(curPath);
+      });
+}
+function showProperties(rel, isDir) {
+    fetch('/api/properties?path=' + encodeURIComponent(rel)).then(r=>r.json()).then(d=>{
+        if (d.status!=='success') { Toast.fire({icon:'error',title:d.msg}); return; }
+        const kb = d.size < 1024 ? d.size+' B' : d.size < 1048576 ? (d.size/1024).toFixed(1)+' KB' : (d.size/1048576).toFixed(2)+' MB';
+        Swal.fire({title:'Properties', background:'#12141c', color:'#fff', confirmButtonColor:'#1a4fcc',
+          html:'<div style="text-align:left;font-size:13px;line-height:2"><b>'+escapeHtml(d.name)+'</b><br>Type: '+escapeHtml(d.type)+
+          '<br>Location: /'+escapeHtml(d.path)+'<br>Size: '+kb+' ('+d.size+' bytes)'+
+          (d.is_dir?'<br>Contains: '+d.files+' file(s), '+d.folders+' folder(s)':'')+
+          '<br>Modified: '+escapeHtml(d.modified)+'</div>'});
+    });
+}
+function openTerminalHere(rel, isDir) {
+    const dir = isDir ? rel : rel.split('/').slice(0,-1).join('/');
+    if (window.parent !== window) { try { window.parent.openApp('console'); } catch(e){} }
+    else if (document.getElementById('viewPc') && !document.getElementById('viewPc').classList.contains('hidden')) openApp('console');
+    else showTab('console');
+    Toast.fire({icon:'info',title:'Terminal: cd ' + (dir || '.') + ' — command ta terminal-e likho'});
+    try { navigator.clipboard.writeText('cd ' + (dir ? '"' + dir + '"' : '~')); } catch(e){}
+}
+function toggleFileView() {
+    const v = document.getElementById('viewFiles');
+    v.classList.toggle('files-grid');
+    localStorage.setItem('dxFileView', v.classList.contains('files-grid') ? 'grid' : 'list');
+}
+function dxRecent(file) {
+    try { let r = JSON.parse(localStorage.getItem('dxRecent')||'[]'); r=[file,...r.filter(x=>x!==file)].slice(0,8);
+          localStorage.setItem('dxRecent', JSON.stringify(r)); } catch(e){}
+}
+/* Recycle Bin: Delete = .recycle_bin-e move, bin theke delete = permanent */
+function deleteFile(name) {
+    const inBin = name.startsWith('.recycle_bin/');
+    Swal.fire({title: inBin ? 'Permanently delete?' : 'Recycle Bin-e pathabe?', text: name, icon:'warning',
+        background:'#12141c', color:'#fff', showCancelButton:true, confirmButtonColor:'#e53e3e',
+        confirmButtonText: inBin ? 'Delete forever' : 'Move to Recycle Bin'})
+    .then(res => { if (!res.isConfirmed) return;
+        if (inBin) fetch('/delete/' + encodeURI(name)).then(()=>{Toast.fire({icon:'success',title:'Deleted forever'});loadFiles(curPath);});
+        else fetch('/api/copy-move',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({paths:selectedPaths(name),dest:'.recycle_bin',mode:'cut'})})
+            .then(r=>r.json()).then(d=>{Toast.fire({icon:d.status==='success'?'success':'error',title:d.status==='success'?'Recycle Bin-e geche 🗑':d.msg});loadFiles(curPath);});
+    });
+}
+function restoreFromBin(rel) {
+    fetch('/api/copy-move',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({paths:[rel],dest:'',mode:'cut'})})
+      .then(r=>r.json()).then(d=>{Toast.fire({icon:d.status==='success'?'success':'error',title:d.msg});loadFiles(curPath);});
+}
+function emptyRecycleBin() {
+    Swal.fire({title:'Empty Recycle Bin?',icon:'warning',background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonColor:'#e53e3e'})
+    .then(res=>{ if(res.isConfirmed) fetch('/delete/'+encodeURI('.recycle_bin')).then(()=>{Toast.fire({icon:'success',title:'Recycle Bin khali'});loadFiles('');}); });
+}
+
+/* ── Desktop / taskbar / start / flyouts ── */
+function pcIconClick(ev, app) {
+    document.querySelectorAll('.pc-icon.selected').forEach(x=>x.classList.remove('selected'));
+    ev.currentTarget.classList.add('selected');
+    if (ev.detail === 0) openApp(app); // keyboard
+}
+function dxCtxMenu(x, y, items) {
+    let m = document.getElementById('dxCtxMenu'); if (m) m.remove();
+    m = document.createElement('div'); m.id='dxCtxMenu';
+    m.innerHTML = items.map((it,i)=>'<button data-i="'+i+'"><i class="fas '+it[1]+' w-4"></i>'+escapeHtml(it[2])+'</button>').join('');
+    document.body.appendChild(m);
+    m.style.left = Math.min(x, innerWidth-220)+'px'; m.style.top = Math.min(y, innerHeight-items.length*38-16)+'px';
+    m.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const fn=items[+b.dataset.i][3]; m.remove(); if(fn)fn(); });
+    setTimeout(()=>document.addEventListener('click',()=>{const q=document.getElementById('dxCtxMenu');if(q)q.remove();},{once:true}),10);
+}
+function dxShowDesktop() {
+    document.querySelectorAll('.pc-window,.run-window').forEach(w=>w.style.display='none');
+}
+function dxClockFlyout() {
+    let f=document.getElementById('dxFlyout'); if(f){f.remove();return;}
+    const now=new Date();
+    const cal=new Date(now.getFullYear(),now.getMonth(),1);
+    let cells=''; const first=(cal.getDay()+6)%7, days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+    for(let i=0;i<first;i++)cells+='<span></span>';
+    for(let d=1;d<=days;d++)cells+='<span style="text-align:center;padding:4px;border-radius:7px;'+(d===now.getDate()?'background:#2563eb;color:#fff;font-weight:700':'')+'">'+d+'</span>';
+    f=document.createElement('div'); f.id='dxFlyout';
+    f.innerHTML='<div style="font-size:22px;font-weight:800">'+now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</div>'+
+      '<div style="color:#94a3b8;font-size:12px;margin-bottom:10px">'+now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px">'+cells+'</div>'+
+      '<div style="margin-top:12px;font-size:11px;color:#94a3b8">🔔 Notifications: toast bottom-right-e ashe<br>🌐 Network: '+(navigator.onLine?'Online':'Offline')+
+      (navigator.getBattery?' · 🔋 Battery API ache':'')+'</div>';
+    document.body.appendChild(f);
+    if (navigator.getBattery) navigator.getBattery().then(b=>{ f.insertAdjacentHTML('beforeend','<div style="font-size:11px;color:#94a3b8">🔋 Battery: '+Math.round(b.level*100)+'%'+(b.charging?' (charging)':'')+'</div>'); }).catch(()=>{});
+    setTimeout(()=>document.addEventListener('click',e=>{if(!e.target.closest('#dxFlyout,#pcClock')){const q=document.getElementById('dxFlyout');if(q)q.remove();}}),10);
+}
+function dxLock() {
+    if (document.getElementById('dxLock')) return;
+    const l=document.createElement('div'); l.id='dxLock';
+    l.innerHTML='<div style="font-size:52px;font-weight:800">'+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</div>'+
+      '<div style="color:#cbd5e1">'+new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})+'</div>'+
+      '<div style="font-size:34px">🔒</div><div>DeveloperX locked</div>'+
+      '<button class="btn btn-primary" onclick="document.getElementById(\'dxLock\').remove()">Unlock</button>'+
+      '<div style="font-size:11px;color:#94a3b8">Panel lock overlay — asol logout-er jonno Start → Sign out</div>';
+    document.body.appendChild(l);
+}
+function dxRunDialog() {
+    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / calculator / mini_python_bot.py / https://…',
+      background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonText:'Run',confirmButtonColor:'#1a4fcc'})
+    .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
+      const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
+      if (v==='calculator'||v==='calc') return dxCalculator();
+      if (v==='notepad') { showTab('files'); Toast.fire({icon:'info',title:'Notepad = Code Editor — file double-click koro'}); return; }
+      if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
+      if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
+      if (RUN_EXT.includes(extOf(v))) { runFile(res.value.trim()); return; }
+      Toast.fire({icon:'warning',title:'Bujhlam na: '+res.value});
+    });
+}
+function dxCalculator() {
+    const file='Calculator'; const e=dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); return; }
+    const el=dxMakeWindow(file,'log'); el.style.width='320px'; el.style.height='440px';
+    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-calculator mr-1"></i>Calculator';
+    const body=el.querySelector('.run-log-body'); body.remove();
+    const wrap=document.createElement('div');
+    wrap.innerHTML='<div id="calcDisp" style="padding:16px;font-size:26px;font-weight:800;text-align:right;font-family:monospace;color:#fff">0</div>'+
+      '<div class="calc-grid">'+['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','0','.','⌫','='].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('')+'</div>';
+    el.appendChild(wrap);
+    let expr=''; const disp=wrap.querySelector('#calcDisp');
+    wrap.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.k;
+      if(k==='C')expr=''; else if(k==='⌫')expr=expr.slice(0,-1);
+      else if(k==='='){ try{ if(!/^[0-9+\-*/(). %]+$/.test(expr)) throw 0; expr=String(Function('return ('+expr+')')()); }catch(err){ expr='Error'; } }
+      else expr=(expr==='Error'?'':expr)+k;
+      disp.textContent=expr||'0';
+    });
+    e.log={el,timer:null,ports:new Set(),baseline:true};
+}
+/* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
+function pcStartMenu() {
+    let m=document.getElementById('pcStartMenu'); if(m){m.remove();return;}
+    m=document.createElement('div'); m.id='pcStartMenu'; m.className='pc-start-menu'; m.style.width='320px';
+    const apps=[['vpc','Browser','fa-globe'],['console','Terminal','fa-terminal'],['files','Files','fa-folder-open'],['processes','Task Manager','fa-microchip'],['agent','Agent','fa-robot'],['profile','Settings','fa-user-cog']];
+    let recent=[]; try{recent=JSON.parse(localStorage.getItem('dxRecent')||'[]');}catch(e){}
+    m.innerHTML='<input id="dxStartSearch" placeholder="Search apps, files…" style="width:100%;padding:9px 12px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:12px;outline:none;margin-bottom:6px">'+
+      '<div style="font-size:10px;font-weight:800;color:#64748b;padding:4px 8px">PINNED</div><div id="dxStartApps"></div>'+
+      (recent.length?'<div style="font-size:10px;font-weight:800;color:#64748b;padding:6px 8px 2px">RECENT</div>'+recent.map(r=>'<button data-recent="'+escapeHtml(r)+'"><i class="fas fa-clock-rotate-left"></i>'+escapeHtml(r)+'</button>').join(''):'')+
+      '<div class="pc-start-sep"></div>'+
+      '<button data-act="calc"><i class="fas fa-calculator"></i>Calculator</button>'+
+      '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
+      '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
+      '<div class="pc-start-sep"></div>'+
+      '<button data-act="lock"><i class="fas fa-lock"></i>Lock (Win+L)</button>'+
+      '<button data-act="logout"><i class="fas fa-right-from-bracket"></i>Sign out</button>'+
+      '<button data-act="classic"><i class="fas fa-border-all"></i>Classic Panel View</button>';
+    document.body.appendChild(m);
+    const list=m.querySelector('#dxStartApps');
+    const render=q=>{ list.innerHTML=''; apps.filter(a=>a[1].toLowerCase().includes(q)).forEach(a=>{
+        const b=document.createElement('button'); b.innerHTML='<i class="fas '+a[2]+'"></i>'+a[1];
+        b.onclick=()=>{openApp(a[0]);m.remove();}; list.appendChild(b); }); };
+    render('');
+    m.querySelector('#dxStartSearch').addEventListener('input',e=>render(e.target.value.toLowerCase()));
+    m.querySelectorAll('[data-recent]').forEach(b=>b.onclick=()=>{m.remove();runFile(b.dataset.recent);});
+    m.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{ const a=b.dataset.act; m.remove();
+        if(a==='calc')dxCalculator();
+        else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
+        else if(a==='wall')dxWallpaper();
+        else if(a==='lock')dxLock();
+        else if(a==='logout')location.href='/logout';
+        else if(a==='classic')document.body.classList.remove('pc-mode');
+    });
+    setTimeout(()=>{const i=document.getElementById('dxStartSearch'); if(i)i.focus();},30);
+}
+function dxWallpaper() {
+    const themes=[['Blue/Cyan/Purple (default)',''],['Sunset','linear-gradient(165deg,#2b1055,#7597de)'],['Forest','linear-gradient(165deg,#052e16,#065f46)'],['Rose','linear-gradient(165deg,#4c0519,#881337)']];
+    Swal.fire({title:'Wallpaper / Theme',background:'#12141c',color:'#fff',showCancelButton:true,
+      input:'select',inputOptions:Object.fromEntries(themes.map((t,i)=>[i,t[0]])),confirmButtonColor:'#1a4fcc'})
+    .then(res=>{ if(res.value==null)return; const bg=themes[+res.value][1];
+      localStorage.setItem('dxWallpaper',bg); dxApplyWallpaper(); });
+}
+function dxApplyWallpaper() {
+    const bg=localStorage.getItem('dxWallpaper'); const d=document.getElementById('pcDesktop');
+    if(d&&bg)d.style.background=bg;
+}
+/* Alt+Tab / Win+Tab task switcher */
+function dxTaskSwitcher() {
+    const wins=[...document.querySelectorAll('.pc-window,.run-window')].filter(w=>w.style.display!=='none');
+    if(wins.length<2){Toast.fire({icon:'info',title:'Switch korar moto window nai'});return;}
+    const cur=wins.findIndex(w=>w.classList.contains('focused'));
+    const next=wins[(cur+1)%wins.length];
+    next.style.display='flex';
+    if(next.classList.contains('run-window'))dxFocusRun(next); else pcFocus(next);
+    const t=next.querySelector('.pc-win-title span,.run-win-title span');
+    Toast.fire({icon:'info',title:'⇄ '+(t?t.textContent.trim():'Window')});
+}
+function dxSnapFocused(side) {
+    const w=document.querySelector('.run-window.focused')||document.querySelector('.pc-window.focused');
+    if(!w)return;
+    if(w.classList.contains('run-window')){ side==='max'?dxMaxRun(w,true):dxSnapRun(w,side); return; }
+    const desk=document.getElementById('pcDesktop'); if(!desk)return;
+    if(side==='max'){maxWin(w.id.replace('win-',''));return;}
+    w.dataset.max='0'; w.style.top='0px'; w.style.height=desk.clientHeight+'px';
+    w.style.width=Math.floor(desk.clientWidth/2)+'px';
+    w.style.left=side==='left'?'0px':Math.floor(desk.clientWidth/2)+'px'; pcFocus(w);
+}
+/* Global Windows shortcuts + Explorer keys + scroll keys */
+document.addEventListener('keydown', ev => {
+    const tag=(document.activeElement||{}).tagName;
+    const typing=['INPUT','TEXTAREA','SELECT'].includes(tag);
+    const filesVisible=(()=>{const v=document.getElementById('viewFiles');return v&&!v.classList.contains('hidden');})();
+    if (ev.altKey && ev.key==='Tab') { ev.preventDefault(); dxTaskSwitcher(); return; }
+    if (ev.metaKey) {
+        const k=ev.key.toLowerCase();
+        if(k==='e'){ev.preventDefault(); if(!document.getElementById('viewPc').classList.contains('hidden'))openApp('files'); else showTab('files');}
+        else if(k==='r'){ev.preventDefault();dxRunDialog();}
+        else if(k==='d'){ev.preventDefault();dxShowDesktop();}
+        else if(k==='l'){ev.preventDefault();dxLock();}
+        else if(k==='s'){ev.preventDefault();pcStartMenu();}
+        else if(k==='i'){ev.preventDefault(); if(!document.getElementById('viewPc').classList.contains('hidden'))openApp('profile'); else showTab('profile');}
+        else if(k==='arrowleft'){ev.preventDefault();dxSnapFocused('left');}
+        else if(k==='arrowright'){ev.preventDefault();dxSnapFocused('right');}
+        else if(k==='arrowup'){ev.preventDefault();dxSnapFocused('max');}
+        else if(k==='tab'){ev.preventDefault();dxTaskSwitcher();}
+        return;
+    }
+    if (ev.ctrlKey && ev.shiftKey && ev.key==='Escape') { ev.preventDefault(); if(!document.getElementById('viewPc').classList.contains('hidden'))openApp('processes'); else showTab('processes'); return; }
+    if (!filesVisible || typing) return;
+    const wrap=document.getElementById('fileScrollWrap');
+    if (ev.key==='F5') { ev.preventDefault(); loadFiles(curPath); }
+    else if (ev.altKey && ev.key==='ArrowLeft') { ev.preventDefault(); navHistoryGo(-1); }
+    else if (ev.altKey && ev.key==='ArrowRight') { ev.preventDefault(); navHistoryGo(1); }
+    else if (ev.altKey && ev.key==='ArrowUp') { ev.preventDefault(); goUp(); }
+    else if (ev.altKey && ev.key==='Enter' && selectedFile) { ev.preventDefault(); showProperties(selectedFile.rel, selectedFile.isDir); }
+    else if (ev.ctrlKey && ev.key.toLowerCase()==='a') { ev.preventDefault(); multiSelected.clear();
+        document.querySelectorAll('#fileTbody tr[data-rel]').forEach(r=>{multiSelected.add(r.dataset.rel);r.classList.add('multi-selected');});
+        document.getElementById('multiCount').textContent='('+multiSelected.size+')'; renderFiles(fileList); }
+    else if (ev.ctrlKey && ev.key.toLowerCase()==='c') { ev.preventDefault(); copyCutFiles('copy'); }
+    else if (ev.ctrlKey && ev.key.toLowerCase()==='x') { ev.preventDefault(); copyCutFiles('cut'); }
+    else if (ev.ctrlKey && ev.key.toLowerCase()==='v') { ev.preventDefault(); pasteFiles(); }
+    else if (ev.ctrlKey && ev.shiftKey && ev.key.toLowerCase()==='n') { ev.preventDefault(); actionPrompt('folder'); }
+    else if ((ev.key==='PageDown'||ev.key==='PageUp') && wrap) { ev.preventDefault(); wrap.scrollBy({top:(ev.key==='PageDown'?1:-1)*wrap.clientHeight*0.9,behavior:'smooth'}); }
+    else if (ev.key==='Home' && wrap) { ev.preventDefault(); wrap.scrollTop=0; }
+    else if (ev.key==='End' && wrap) { ev.preventDefault(); wrap.scrollTop=wrap.scrollHeight; }
+});
+/* Desktop right-click + taskbar right-click + icon drag (grid snap, session) */
+document.addEventListener('DOMContentLoaded', () => {
+    dxApplyWallpaper();
+    if (localStorage.getItem('dxFileView')==='grid') { const v=document.getElementById('viewFiles'); if(v)v.classList.add('files-grid'); }
+    const desk=document.getElementById('pcDesktop');
+    if (desk) desk.addEventListener('contextmenu', ev => {
+        if (ev.target.closest('.pc-window,.pc-icon')) return;
+        ev.preventDefault();
+        dxCtxMenu(ev.clientX, ev.clientY, [
+            ['refresh','fa-rotate','Refresh desktop',()=>{dxApplyWallpaper();Toast.fire({icon:'success',title:'Desktop refreshed'});}],
+            ['files','fa-folder-open','Open Files (Win+E)',()=>openApp('files')],
+            ['term','fa-terminal','Open Terminal',()=>openApp('console')],
+            ['calc','fa-calculator','Calculator',()=>dxCalculator()],
+            ['wall','fa-image','Wallpaper / Theme',()=>dxWallpaper()],
+            ['lock','fa-lock','Lock (Win+L)',()=>dxLock()],
+        ]);
+    });
+    const bar=document.getElementById('pcTaskApps');
+    if (bar) bar.addEventListener('contextmenu', ev => {
+        const b=ev.target.closest('.pc-task-btn'); if(!b)return;
+        ev.preventDefault();
+        const id=b.id.replace('task-','');
+        dxCtxMenu(ev.clientX, ev.clientY, [
+            ['focus','fa-window-restore','Restore / Focus',()=>focusWin(id)],
+            ['min','fa-minus','Minimize',()=>minWin(id)],
+            ['max','fa-square','Maximize / Restore',()=>maxWin(id)],
+            ['close','fa-xmark','Close window',()=>closeWin(id)],
+        ]);
+    });
+    // Explorer empty-area right-click: paste/new/refresh/properties
+    const fv=document.getElementById('viewFiles');
+    if (fv) fv.addEventListener('contextmenu', ev => {
+        if (ev.target.closest('tr[data-rel],button,input,a')) return;
+        ev.preventDefault();
+        const items=[
+            ['paste','fa-paste','Paste (Ctrl+V)',()=>pasteFiles()],
+            ['newfile','fa-file-circle-plus','New File',()=>actionPrompt('file')],
+            ['newfolder','fa-folder-plus','New Folder (Ctrl+Shift+N)',()=>actionPrompt('folder')],
+            ['refresh','fa-rotate','Refresh (F5)',()=>loadFiles(curPath)],
+            ['bin','fa-trash','Recycle Bin',()=>loadFiles('.recycle_bin')],
+        ];
+        if (curPath==='.recycle_bin') items.push(['empty','fa-trash-can','Empty Recycle Bin',()=>emptyRecycleBin()]);
+        dxCtxMenu(ev.clientX, ev.clientY, items);
+    });
+});
+
 </script>
 </body>
 </html>
