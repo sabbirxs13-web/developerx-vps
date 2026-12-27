@@ -390,6 +390,11 @@ def get_user_path():
     if 'username' not in session: return USERS_ROOT
     path = os.path.join(USERS_ROOT, session['username'])
     if not os.path.exists(path): os.makedirs(path)
+    _seed = os.path.join(BASE_DIR, 'test_bot.py')
+    _dest = os.path.join(path, 'test_bot.py')
+    if os.path.exists(_seed) and not os.path.exists(_dest):
+        try: shutil.copyfile(_seed, _dest)
+        except Exception: pass
     return path
 
 def get_venv_path():
@@ -945,6 +950,8 @@ running_processes = {}
 file_start_times = {}
 term_modes = {}   # term key -> 'cmd' | 'ps'
 term_procs = {}   # term key -> চলমান Popen (Ctrl+C cancel-এর জন্য)
+term_busy_counts = {}  # term key -> queued/running external commands
+term_locks = {}
 term_env = {}     # term key -> {'venv': venv_path} — venv activation state
 
 def venv_python(log_key, default_py):
@@ -1584,7 +1591,9 @@ def terminal():
 
     # Linux server terminal: support normal shell syntax (&&, ;, |, redirects).
     # A leading cd updates this terminal tab's persistent cwd.
-    if os.name != 'nt' and any(op in cmd for op in ('&&', '||', ';', '|', '>', '<')):
+    if os.name != 'nt' and (any(op in cmd for op in ('&&', '||', ';', '|', '>', '<'))
+                            or re.match(r'^(?:[A-Za-z_][A-Za-z0-9_]*=(?:\'[^\']*\'|\"[^\"]*\"|\S+)\s+)+\S', cmd)
+                            or cmd.startswith('export ')):
         shell_cmd = cmd
         cd_match = re.match(r'^cd\s+([^;&|]+?)\s*(?:&&|;)\s*(.+)$', cmd)
         if cd_match:
@@ -1601,7 +1610,7 @@ def terminal():
             # run_process is defined below; resolved at call time in this scope.
             run_process(['/bin/bash', '-lc', shell_cmd], stdin_text=data.get('stdin'))
         # Defer until run_process definition by storing command for router below.
-        data['_shell_cmd'] = shell_cmd
+        data['_shell_cmd'] = shell_cmd + "; __devx_ec=$?; printf '\\n__DEVX_CWD__:%s\\n' \"$PWD\"; exit $__devx_ec"
 
     # প্রম্পট echo এখন ক্লায়েন্ট-সাইড (real terminal-এর মতো) — এখানে prompt লেখা বাদ
 
@@ -1611,10 +1620,24 @@ def terminal():
     except ValueError:
         parts = cmd.split(' ')
     base = parts[0] if parts else ''
+    if data.get('_shell_cmd'):
+        base = '__shell__'  # compound shell must not be intercepted by cd/echo/mkdir builtins
+    # Windows-style aliases on Linux (and vice versa) for PC-like feel
+    _aliases = {'dir': 'ls', 'type': 'cat', 'del': 'rm', 'copy': 'cp', 'move': 'mv', 'ren': 'mv', 'where': 'which'}
+    if base in _aliases:
+        base = _aliases[base]
+        parts = [base] + parts[1:]
+        cmd = ' '.join(parts)
 
     # ================= BUILT-IN COMMANDS =================
     if base == 'cd':
-        target = ' '.join(parts[1:]) if len(parts) > 1 else user_dir
+        target = ' '.join(parts[1:]) if len(parts) > 1 else '~'
+        if target in ('~', '~/'):
+            target = user_dir
+        elif target.startswith('~/'):
+            target = os.path.join(user_dir, target[2:])
+        elif target == '-':
+            target = user_dir
         new_cwd = os.path.abspath(target) if os.path.isabs(target) else os.path.abspath(os.path.join(cwd, target))
         if not (new_cwd == user_dir or new_cwd.startswith(user_dir + os.sep)):
             console_logs[log_key] += '<span style="color:#f1f5f9;">⚠️ Cannot go outside your home directory</span>\n'
@@ -1748,6 +1771,10 @@ def terminal():
             '  anything else          → runs as a system command in your home dir\n'
             '  ↑ / ↓ history · Ctrl+L clear · Ctrl+C cancel\n'
         )
+        return jsonify({"status":"success", "cwd": cwd_disp})
+
+    if base == 'ver':
+        console_logs[log_key] += 'Developer X VPS Terminal (Linux)\n' if os.name != 'nt' else 'Developer X VPS Terminal (Windows)\n'
         return jsonify({"status":"success", "cwd": cwd_disp})
 
     if base in ('clear', 'cls'):
@@ -1924,6 +1951,13 @@ def terminal():
             term_procs[log_key] = proc
             try:
                 for line in proc.stdout:
+                    if line.startswith('__DEVX_CWD__:'):
+                        _new_cwd = line.split(':', 1)[1].strip()
+                        if _new_cwd == user_dir or _new_cwd.startswith(user_dir + os.sep):
+                            user_cwd[log_key] = _new_cwd
+                            if log_key == f"{user}_terminal":
+                                user_cwd[user] = _new_cwd
+                        continue
                     # আউটপুট মেমোরি-ক্যাপড রাখো — দীর্ঘ প্রিন্টে সাইট ধীর না হওয়ার জন্য
                     cur = console_logs.get(log_key, '')
                     if len(cur) > 250000:
@@ -1934,7 +1968,10 @@ def terminal():
                 term_procs.pop(log_key, None)
 
             if is_install and proc.returncode == 0:
-                console_logs[log_key] += f'<span style="color: #00ff88; font-weight: bold;">✅ Successfully installed {pkg_name}.</span>\n'
+                if pkg_name and '--dry-run' in str(pkg_name):
+                    console_logs[log_key] += '<span style="color: #00ff88; font-weight: bold;">✅ Dry-run OK — kichu install hoyni.</span>\n'
+                else:
+                    console_logs[log_key] += f'<span style="color: #00ff88; font-weight: bold;">✅ Successfully installed {pkg_name}.</span>\n'
 
             console_logs[log_key] += f'\n<span style="color: #ff4444;">[{time.strftime("%H:%M:%S")}] » Pʀᴏᴄᴇꜱꜱ Exɪᴛᴇᴅ (Cᴏᴅᴇ: {proc.returncode})</span>\n'
             
@@ -1967,16 +2004,31 @@ def terminal():
         console_logs[log_key] = console_logs.get(log_key, '') + txt
         return jsonify({"status": "success", "msg": "Runtimes 🧩", "cwd": cwd_disp})
 
+    def _start_term_thread(fn, args=(), **_kw):
+        term_busy_counts[log_key] = term_busy_counts.get(log_key, 0) + 1
+        def _wrap():
+            lock = term_locks.setdefault(log_key, threading.Lock())
+            with lock:
+                try:
+                    fn(*args)
+                finally:
+                    pass
+            try:
+                pass
+            finally:
+                term_busy_counts[log_key] = max(0, term_busy_counts.get(log_key, 1) - 1)
+        threading.Thread(target=_wrap, daemon=True).start()
+
     # Logic Router
     if data.get('_shell_cmd'):
-        threading.Thread(target=run_process, args=(['/bin/bash', '-lc', data['_shell_cmd']], False, None, False, data.get('stdin')), daemon=True).start()
+        _start_term_thread(run_process, args=(['/bin/bash', '-lc', data['_shell_cmd']], False, None, False, data.get('stdin')), daemon=True)
         return jsonify({"status":"success", "msg":"Executing... 🛠️", "cwd": cwd_disp})
     elif cmd.startswith(('pip install ', 'pkg install ')):
         pkg = cmd.split('install ', 1)[1].strip()
         py_exe = venv_python(log_key, PY)
         if py_exe == PY and not os.path.exists(target_lib_dir): os.makedirs(target_lib_dir)
         target_cmd = [py_exe, '-m', 'pip', 'install'] + _split_cmd(pkg) + ['--no-cache-dir', '--no-user'] + ([] if py_exe != PY else ['--target', target_lib_dir])
-        threading.Thread(target=run_process, args=(target_cmd, False, pkg, True), daemon=True).start()
+        _start_term_thread(run_process, args=(target_cmd, False, pkg, True), daemon=True)
         return jsonify({"status":"success", "msg":f"Installing {pkg} 🚀", "cwd": cwd_disp})
 
     elif cmd.startswith(('npm install ', 'npm i ', 'npm add ', 'npm install')):
@@ -1987,17 +2039,17 @@ def terminal():
             target_cmd = npm_argv('install', '--no-audit', '--no-fund', '--prefix', user_dir)
             if pkg:
                 target_cmd.extend(_split_cmd(pkg))
-            threading.Thread(target=run_process, args=(target_cmd, False, pkg or 'package.json deps', True), daemon=True).start()
+            _start_term_thread(run_process, args=(target_cmd, False, pkg or 'package.json deps', True), daemon=True)
             return jsonify({"status":"success", "msg":f"npm installing {pkg or 'packages'} 🚀", "cwd": cwd_disp})
         elif cmd.strip() == 'npm install':
             target_cmd = npm_argv('install', '--no-audit', '--no-fund', '--prefix', user_dir)
-            threading.Thread(target=run_process, args=(target_cmd, False, 'package.json deps', True), daemon=True).start()
+            _start_term_thread(run_process, args=(target_cmd, False, 'package.json deps', True), daemon=True)
             return jsonify({"status":"success", "msg":"npm installing packages 🚀", "cwd": cwd_disp})
 
     elif cmd.startswith('npm uninstall '):
         pkg = cmd.split('uninstall ', 1)[1].strip()
         target_cmd = npm_argv('uninstall', '--prefix', user_dir) + _split_cmd(pkg)
-        threading.Thread(target=run_process, args=(target_cmd, False, pkg, True), daemon=True).start()
+        _start_term_thread(run_process, args=(target_cmd, False, pkg, True), daemon=True)
         return jsonify({"status":"success", "msg":f"npm uninstalling {pkg} 🧹", "cwd": cwd_disp})
 
     elif cmd.startswith('pip uninstall '):
@@ -2005,9 +2057,9 @@ def terminal():
         py_exe = venv_python(log_key, PY)
         if py_exe != PY:
             # venv active — venv-এর pip দিয়ে আনইনস্টল
-            threading.Thread(target=run_process, args=([py_exe, '-m', 'pip', 'uninstall', '-y', pkg], False, pkg, False), daemon=True).start()
+            _start_term_thread(run_process, args=([py_exe, '-m', 'pip', 'uninstall', '-y', pkg], False, pkg, False), daemon=True)
         else:
-            threading.Thread(target=run_process, args=(None, True, pkg), daemon=True).start()
+            _start_term_thread(run_process, args=(None, True, pkg), daemon=True)
         return jsonify({"status":"success", "msg":f"Uninstalling {pkg}... 🧹", "cwd": cwd_disp})
 
     elif cmd in ('python', 'python3', 'py') and not data.get('stdin'):
@@ -2025,7 +2077,7 @@ def terminal():
         else:
             target_file = parts2[1] if len(parts2) > 1 else ""
             target_cmd = [py_exe, '-u', target_file] + parts2[2:]
-        threading.Thread(target=run_process, args=(target_cmd, False, None, False, data.get('stdin')), daemon=True).start()
+        _start_term_thread(run_process, args=(target_cmd, False, None, False, data.get('stdin')), daemon=True)
         return jsonify({"status":"success", "msg":f"Running {target_file} ⚡", "cwd": cwd_disp})
 
     elif cmd.startswith(('pip ', 'pip3 ')):
@@ -2034,7 +2086,7 @@ def terminal():
         if py_exe == PY and not os.path.exists(target_lib_dir): os.makedirs(target_lib_dir)
         pip_args = _split_cmd(cmd)[1:]
         target_cmd = [py_exe, '-m', 'pip'] + pip_args
-        threading.Thread(target=run_process, args=(target_cmd,), daemon=True).start()
+        _start_term_thread(run_process, args=(target_cmd,), daemon=True)
         return jsonify({"status":"success", "msg":"Executing pip... 🛠️", "cwd": cwd_disp})
 
     elif cmd.startswith(('powershell ', 'pwsh ')) or cmd.startswith('$') or re.match(r'^[A-Za-z]+-[A-Za-z]+(?:\s|$)', cmd):
@@ -2044,14 +2096,16 @@ def terminal():
         else: ps_cmd = cmd
         target_cmd = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
                       '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' + ps_cmd]
-        threading.Thread(target=run_process, args=(target_cmd,), daemon=True).start()
+        _start_term_thread(run_process, args=(target_cmd,), daemon=True)
         return jsonify({"status":"success", "msg":"PowerShell... 🛠️", "cwd": cwd_disp})
 
     elif mode == 'ps':
-        # PowerShell মোড: অজানা কমান্ড PowerShell দিয়ে চালাও (real PS feel)
-        target_cmd = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
-                      '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' + cmd]
-        threading.Thread(target=run_process, args=(target_cmd, False, None, False, data.get('stdin')), daemon=True).start()
+        if os.name != 'nt':
+            target_cmd = ['/bin/bash', '-lc', cmd + "; __devx_ec=$?; printf '\\n__DEVX_CWD__:%s\\n' \"$PWD\"; exit $__devx_ec"]
+        else:
+            target_cmd = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+                          '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' + cmd]
+        _start_term_thread(run_process, args=(target_cmd, False, None, False, data.get('stdin')), daemon=True)
         return jsonify({"status":"success", "msg":"Executing... 🛠️", "cwd": cwd_disp})
 
     elif base == 'input':
@@ -2067,14 +2121,14 @@ def terminal():
             if sub_parts and sub_parts[0] in ('python', 'python3'):
                 py_exe = venv_python(log_key, PY)
                 target_cmd = [py_exe, '-u'] + sub_parts[1:]
-                threading.Thread(target=run_process, args=(target_cmd, False, None, False, stdin_text), daemon=True).start()
+                _start_term_thread(run_process, args=(target_cmd, False, None, False, stdin_text), daemon=True)
             else:
-                threading.Thread(target=run_process, args=(sub_parts, False, None, False, stdin_text), daemon=True).start()
+                _start_term_thread(run_process, args=(sub_parts, False, None, False, stdin_text), daemon=True)
             console_logs[log_key] += f'<span style="color:#50fa7b;">Input: {rest[0]} → {sub_cmd}</span>\n'
         return jsonify({"status":"success", "cwd": cwd_disp})
 
     else:
-        threading.Thread(target=run_process, args=(parts, False, None, False, data.get('stdin')), daemon=True).start()
+        _start_term_thread(run_process, args=(parts, False, None, False, data.get('stdin')), daemon=True)
         return jsonify({"status":"success", "msg":"Executing... 🛠️", "cwd": cwd_disp})
 
 
@@ -2328,9 +2382,9 @@ def get_logs(filename):
         return jsonify({
             "logs": raw_logs,
             "cwd": rel_cwd(tcwd, user_dir),
-            "win_cwd": tcwd,
+            "win_cwd": rel_cwd(tcwd, user_dir),
             "mode": term_modes.get(log_key, "cmd"),
-            "busy": log_key in term_procs,
+            "busy": term_busy_counts.get(log_key, 0) > 0 or log_key in term_procs,
             "venv": os.path.basename(term_env.get(log_key, {}).get('venv', '')) or None
         })
     
@@ -2391,6 +2445,7 @@ import random as _rnd
 import time as _tm
 import json as _json
 import io
+from urllib.parse import urlparse, unquote
 
 VPC_CMD_Q = _vpcq.Queue()
 VPC_RESP_Q = _vpcq.Queue()
@@ -2573,11 +2628,13 @@ def vpc_worker():
     except Exception as e:
         VPC_STATE['err'] = 'Playwright start failed: %s' % e
         return
-    chrome_path = os.environ.get('CHROME_PATH', '').strip() or next((p for p in (
-        r'C:\Program Files\Google\Chrome\Application\chrome.exe',
-        '/usr/bin/chromium', '/usr/bin/chromium-browser',
-        '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
-    ) if os.path.exists(p)), '')
+    # Prefer Playwright's bundled Chromium (known-good flags/version). Only use
+    # a system Chrome when CHROME_PATH is explicitly configured, or on Windows
+    # where the original panel expected the installed Chrome.
+    chrome_path = os.environ.get('CHROME_PATH', '').strip()
+    if not chrome_path and os.name == 'nt':
+        _win_chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        chrome_path = _win_chrome if os.path.exists(_win_chrome) else ''
     launch = {'headless': True, 'args': [
         '--disable-blink-features=AutomationControlled',
         '--disable-infobars', '--no-default-browser-check', '--no-sandbox', '--disable-gpu', '--disable-setuid-sandbox',
@@ -2628,6 +2685,7 @@ def vpc_worker():
             pages[active[0]].screenshot(path=path, type='jpeg', quality=60)
             VPC_STATE['shot_path'] = path
             VPC_STATE['seq'] = VPC_STATE.get('seq', 0) + 1
+            VPC_WORK['last_shot'] = _tm.time()
         except Exception:
             pass
 
@@ -2662,6 +2720,27 @@ def vpc_worker():
         }
         if proxy:
             kw['proxy'] = {'server': proxy}
+        else:
+            # Servers behind an egress proxy (and this local QA VM) need the
+            # standard proxy env vars; Chromium does not read them itself.
+            # Never store/log the value: it may contain credentials.
+            _env_proxy = (os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
+                          or os.environ.get('HTTP_PROXY') or os.environ.get('http_proxy') or '')
+            if _env_proxy:
+                try:
+                    _u = urlparse(_env_proxy)
+                    if _u.hostname:
+                        _server = '%s://%s' % (_u.scheme or 'http', _u.hostname)
+                        if _u.port:
+                            _server += ':%s' % _u.port
+                        _px = {'server': _server, 'bypass': 'localhost,127.0.0.1'}
+                        if _u.username:
+                            _px['username'] = unquote(_u.username)
+                        if _u.password:
+                            _px['password'] = unquote(_u.password)
+                        kw['proxy'] = _px
+                except Exception:
+                    pass
         nctx = browser.new_context(**kw)
         nctx.add_init_script(fp_script(ident))
         npg = nctx.new_page()
@@ -2727,7 +2806,12 @@ def vpc_worker():
                         do_shot()
                     except Exception as e:
                         VPC_STATE['err'] = 'rotate: %s' % e
-                elif (now - VPC_WORK.get('last_ip', 0)) > 45:
+                elif (now - VPC_WORK.get('last_shot', 0)) > 1.6:
+                    # Keep the screen live while a heavy site is still loading /
+                    # after a click navigation, not only on the action response.
+                    VPC_WORK['last_shot'] = now
+                    do_shot()
+                elif (now - VPC_WORK.get('last_ip', 0)) > 180:
                     refresh_ip(pages[active[0]])
             except Exception:
                 pass
@@ -2755,7 +2839,10 @@ def vpc_worker():
                 page.wait_for_timeout(150)
             elif action == 'newtab':
                 np = holder['ctx'].new_page()
-                np.goto(cmd.get('url', 'https://www.google.com'), timeout=20000, wait_until='domcontentloaded')
+                try:
+                    np.goto(cmd.get('url', 'https://www.google.com'), timeout=20000, wait_until='domcontentloaded')
+                except Exception:
+                    pass  # partial load still gets a tab + screenshot
                 np.wait_for_timeout(180)
                 pages.append(np)
                 active[0] = len(pages) - 1
@@ -2781,12 +2868,18 @@ def vpc_worker():
                 else:
                     resp = {'status': 'error', 'msg': 'cannot close last tab'}
             elif action == 'scroll':
+                # Wheel only scrolls the element under the cursor; the cursor
+                # starts at 0,0, so move into the page first.
+                try:
+                    page.mouse.move(int(cmd.get('x', 640)), int(cmd.get('y', 400)))
+                except Exception:
+                    pass
                 page.mouse.wheel(int(cmd.get('dx', 0)), int(cmd.get('dy', 0)))
                 page.wait_for_timeout(120)
                 resp = {'status': 'success'}
             elif action == 'click':
                 page.mouse.click(int(cmd.get('x', 0)), int(cmd.get('y', 0)))
-                page.wait_for_timeout(160)
+                page.wait_for_timeout(450)
                 foc = False
                 try:
                     foc = bool(page.evaluate('''() => {
@@ -2831,15 +2924,24 @@ def vpc_worker():
                     pass
                 resp = {'status': 'success', 'kind': kind or 'default'}
             elif action == 'back':
-                page.go_back()
+                try:
+                    page.go_back(timeout=15000, wait_until='domcontentloaded')
+                except Exception:
+                    pass
                 page.wait_for_timeout(220)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'forward':
-                page.go_forward()
+                try:
+                    page.go_forward(timeout=15000, wait_until='domcontentloaded')
+                except Exception:
+                    pass
                 page.wait_for_timeout(220)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'reload':
-                page.reload(wait_until='domcontentloaded')
+                try:
+                    page.reload(timeout=20000, wait_until='domcontentloaded')
+                except Exception:
+                    pass
                 page.wait_for_timeout(220)
                 resp = {'status': 'success', 'url': page.url}
             elif action == 'rotate':
@@ -2868,10 +2970,18 @@ def vpc_worker():
     VPC_STATE['ready'] = False
 
 
+_vpc_start_lock = threading.Lock()
+
+
 def _vpc_start():
-    if not VPC_STATE['ready']:
+    if VPC_STATE['ready']:
+        return
+    with _vpc_start_lock:
+        if VPC_STATE['ready']:
+            return
+        VPC_STATE['err'] = ''
         threading.Thread(target=vpc_worker, daemon=True).start()
-        deadline = _tm.time() + 30
+        deadline = _tm.time() + 45
         while not VPC_STATE['ready'] and _tm.time() < deadline:
             if VPC_STATE.get('err'):
                 break
@@ -2904,14 +3014,28 @@ def _anon_snapshot():
     }
 
 
+def _normalize_vpc_url(url):
+    url = (url or '').strip()
+    if not url:
+        return 'https://www.google.com'
+    if url.startswith(('http://', 'https://', 'about:')):
+        return url
+    # A phrase / single word is a search, not a hostname (youtube -> search,
+    # youtube.com -> site). This matches real Chrome omnibox behavior.
+    host = url.split('/')[0].split('?')[0]
+    if ' ' in url or '.' not in host:
+        from urllib.parse import quote_plus
+        return 'https://www.google.com/search?q=' + quote_plus(url)
+    return 'https://' + url
+
+
 @app.route('/vpc/open', methods=['POST'])
 def vpc_open():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
     _body = request.json or {}
-    url = _body.get('url') or 'https://www.google.com'
-    if not url.startswith('http'):
-        url = 'https://' + url
+    url = (_body.get('url') or 'https://www.google.com').strip()
+    url = _normalize_vpc_url(url)
     _tmo = int(_body.get('timeout') or 20000)
     try:
         return jsonify(vpc_call('open', url=url, timeout=_tmo, shot_dir=get_user_path()))
@@ -3014,6 +3138,9 @@ def vpc_close():
     except Exception:
         pass
     VPC_STATE['ready'] = False
+    VPC_STATE['shot_path'] = ''
+    VPC_STATE['tabs'] = 0
+    VPC_STATE['tab_info'] = []
     return jsonify({"status": "success"})
 
 
@@ -3062,7 +3189,7 @@ def vpc_newtab():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
     try:
-        return jsonify(vpc_call('newtab', url=(request.json or {}).get('url') or 'https://www.google.com',
+        return jsonify(vpc_call('newtab', url=_normalize_vpc_url((request.json or {}).get('url') or 'https://www.google.com'),
                                 shot_dir=get_user_path()))
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)}), 500
@@ -3095,7 +3222,9 @@ def vpc_scroll():
         return jsonify({"status": "error"}), 401
     try:
         return jsonify(vpc_call('scroll', dx=int((request.json or {}).get('dx', 0)),
-                                dy=int((request.json or {}).get('dy', 0)), shot_dir=get_user_path()))
+                                dy=int((request.json or {}).get('dy', 0)),
+                                x=int((request.json or {}).get('x', 640)),
+                                y=int((request.json or {}).get('y', 400)), shot_dir=get_user_path()))
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)}), 500
 
@@ -3539,10 +3668,9 @@ ADMIN_HTML = """
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel | Developer X</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="/static/vendor/tailwind.js"></script>
+    <link rel="stylesheet" href="/static/vendor/font-awesome.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;600&display=swap');
         
         body { 
             background-color: #05060b; 
