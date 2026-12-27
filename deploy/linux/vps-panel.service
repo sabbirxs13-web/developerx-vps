@@ -1,0 +1,25 @@
+; ─────────────────────────────────────────────────────────────
+;  রেফারেন্স systemd unit (install-panel.sh নিজেই সঠিক পাথ বসিয়ে এটা তৈরি করে)
+;  ম্যানুয়ালি বসাতে:
+;     sudo cp deploy/linux/vps-panel.service /etc/systemd/system/
+;     sudo nano /etc/systemd/system/vps-panel.service   ; __APP_DIR__ বদলে আসল পাথ দাও
+;     sudo systemctl daemon-reload && sudo systemctl enable --now vps-panel
+; ─────────────────────────────────────────────────────────────
+[Unit]
+Description=Developer X / Shadow Hosting panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_DIR__/.env
+ExecStart=__APP_DIR__/.venv/bin/python __APP_DIR__/app.py
+Restart=always
+RestartSec=5
+User=root
+StandardOutput=append:__APP_DIR__/server.log
+StandardError=append:__APP_DIR__/server.log
+
+[Install]
+WantedBy=multi-user.target
