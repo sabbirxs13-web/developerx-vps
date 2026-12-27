@@ -62,6 +62,36 @@ try:
 except Exception:
     pass
 
+
+def _safe_join(base, *parts):
+    """Join a user-supplied relative path without escaping base."""
+    base_abs = os.path.abspath(base)
+    target = os.path.abspath(os.path.join(base_abs, *[str(x or '') for x in parts]))
+    if target != base_abs and not target.startswith(base_abs + os.sep):
+        return None
+    return target
+
+
+_SECRET_ENV_KEYS = {
+    'ADMIN_SECRET_KEY', 'ADMIN_PASSWORD', 'FLASK_SECRET_KEY',
+    'GITHUB_TOKEN', 'OPENROUTER_API_KEY', 'FIREBASE_SERVICE_ACCOUNT_JSON',
+}
+
+
+def _clean_env():
+    """Environment for user bots/terminal: never leak panel secrets."""
+    env = os.environ.copy()
+    for key in list(env):
+        upper = key.upper()
+        if upper in _SECRET_ENV_KEYS or upper.endswith(('_TOKEN', '_SECRET', '_SECRET_KEY', '_API_KEY', '_PASSWORD')):
+            env.pop(key, None)
+    return env
+
+
+@app.route('/healthz')
+def healthz():
+    return jsonify({"status": "ok"})
+
 # --- রানটাইম ডিটেকশন (Python + Node.js) ---
 def get_py_cmd():
     """প্ল্যাটফর্ম অনুযায়ী পাইথন কমান্ড (Windows→python, Linux→python3)"""
@@ -768,7 +798,7 @@ def spawn_bot(user, user_dir, filename, auto=True, note='', reset_fails=False):
         return None, 'file not found'
     log_file_path = os.path.join(user_dir, f'{filename}.log')
 
-    env = os.environ.copy()
+    env = _clean_env()
     # request context ছাড়াও চলে (boot-এ supervisor/boot_bots_v2 থেকে ডাকা হয়)
     env['PYTHONPATH'] = os.path.join(user_dir, 'lib_env') + os.pathsep + env.get('PYTHONPATH', '')
     env['PYTHONUNBUFFERED'] = '1'
@@ -1010,8 +1040,9 @@ def start_file(filename):
         return jsonify({"status": "error", "msg": f"❌ Storage Full!"})
 
     file_key = f"{user}_{filename}"
-    file_path = os.path.join(user_dir, filename)
-    log_file_path = os.path.join(user_dir, f"{filename}.log")
+    file_path = _safe_join(user_dir, filename)
+    if not file_path:
+        return jsonify({"status":"error", "msg":"Invalid path"}), 400
 
     if not os.path.exists(file_path):
         return jsonify({"status":"error", "msg":"File not found!"})
@@ -1530,9 +1561,15 @@ def terminal():
         proc = term_procs.get(log_key)
         if proc and proc.poll() is None:
             try:
-                proc.kill()
+                if os.name != 'nt':
+                    os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+                else:
+                    proc.kill()
             except Exception:
-                pass
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
             console_logs[log_key] = console_logs.get(log_key, '') + '<span style="color:#ff4444;">[Process terminated by user]</span>\n'
         else:
             console_logs[log_key] = console_logs.get(log_key, '') + '<span style="color:#ff4444;">^C</span>\n'
@@ -1544,6 +1581,27 @@ def terminal():
         
     cwd = get_term_cwd(user, term_id)
     cwd_disp = rel_cwd(cwd, user_dir)
+
+    # Linux server terminal: support normal shell syntax (&&, ;, |, redirects).
+    # A leading cd updates this terminal tab's persistent cwd.
+    if os.name != 'nt' and any(op in cmd for op in ('&&', '||', ';', '|', '>', '<')):
+        shell_cmd = cmd
+        cd_match = re.match(r'^cd\s+([^;&|]+?)\s*(?:&&|;)\s*(.+)$', cmd)
+        if cd_match:
+            target = cd_match.group(1).strip().strip('\"').strip("'")
+            new_cwd = os.path.abspath(target) if os.path.isabs(target) else os.path.abspath(os.path.join(cwd, target))
+            if (new_cwd == user_dir or new_cwd.startswith(user_dir + os.sep)) and os.path.isdir(new_cwd):
+                user_cwd[log_key] = new_cwd
+                if log_key == f"{user}_terminal":
+                    user_cwd[user] = new_cwd
+                cwd = new_cwd
+                cwd_disp = rel_cwd(cwd, user_dir)
+                shell_cmd = cd_match.group(2).strip()
+        def _run_shell():
+            # run_process is defined below; resolved at call time in this scope.
+            run_process(['/bin/bash', '-lc', shell_cmd], stdin_text=data.get('stdin'))
+        # Defer until run_process definition by storing command for router below.
+        data['_shell_cmd'] = shell_cmd
 
     # প্রম্পট echo এখন ক্লায়েন্ট-সাইড (real terminal-এর মতো) — এখানে prompt লেখা বাদ
 
@@ -1775,7 +1833,7 @@ def terminal():
     # ================= EXTERNAL COMMANDS (async) =================
     def run_process(full_cmd, is_uninstall=False, pkg_name=None, is_install=False, stdin_text=None):
         try:
-            env = os.environ.copy()
+            env = _clean_env()
             if os.name != 'nt':
                 # cPanel/shared host-এ PATH ঠিক রাখো (Passenger-এর env-এ PATH কম থাকতে পারে)
                 env["PATH"] = env.get("PATH", "") + os.pathsep + "/usr/local/bin:/usr/bin:/bin"
@@ -1910,7 +1968,10 @@ def terminal():
         return jsonify({"status": "success", "msg": "Runtimes 🧩", "cwd": cwd_disp})
 
     # Logic Router
-    if cmd.startswith(('pip install ', 'pkg install ')):
+    if data.get('_shell_cmd'):
+        threading.Thread(target=run_process, args=(['/bin/bash', '-lc', data['_shell_cmd']], False, None, False, data.get('stdin')), daemon=True).start()
+        return jsonify({"status":"success", "msg":"Executing... 🛠️", "cwd": cwd_disp})
+    elif cmd.startswith(('pip install ', 'pkg install ')):
         pkg = cmd.split('install ', 1)[1].strip()
         py_exe = venv_python(log_key, PY)
         if py_exe == PY and not os.path.exists(target_lib_dir): os.makedirs(target_lib_dir)
@@ -2064,7 +2125,10 @@ def create_file():
 
     log_activity("file:create", f"Created new file: {filename}")
     
-    path = os.path.join(user_dir, data.get('path', ''), filename)
+    path = _safe_join(user_dir, data.get('path', ''), filename)
+    if not path:
+        return jsonify({"status": "error", "msg": "Invalid path"}), 400
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     
     try:
         with open(path, 'w', encoding='utf-8') as f: 
@@ -2084,18 +2148,26 @@ def create_file():
 
 @app.route('/create_folder', methods=['POST'])
 def create_folder():
-    data = request.json
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    data = request.json or {}
     foldername = data.get('name')
     # [ACTIVITY LOG]
     log_activity("file:create_folder", f"Created folder: {foldername}")
     
-    path = os.path.join(get_user_path(), data.get('path', ''), foldername)
+    path = _safe_join(get_user_path(), data.get('path', ''), foldername)
+    if not path:
+        return jsonify({"status": "error", "msg": "Invalid path"}), 400
     if not os.path.exists(path): os.makedirs(path)
     return jsonify({"status":"success"})
 
 @app.route('/edit/<path:name>', methods=['GET', 'POST'])
 def web_edit_file(name):
-    path = os.path.join(get_user_path(), name)
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    path = _safe_join(get_user_path(), name)
+    if not path:
+        return jsonify({"status": "error", "msg": "Invalid path"}), 400
     user = session['username']
     
     if request.method == 'POST':
@@ -2115,18 +2187,24 @@ def web_edit_file(name):
             msg = f'<b style="color: #e74c3c; font-size: 25px;">❌ ᴇʀʀᴏʀ: {str(e).upper()}</b>'
             return jsonify({"status": "error", "msg": msg})
     
-    with open(path, 'r', encoding='utf-8') as f: 
+    if not os.path.isfile(path):
+        return jsonify({"status": "error", "msg": "File not found"}), 404
+    with open(path, 'r', encoding='utf-8') as f:
         return jsonify({"content": f.read()})
 
 
 
 @app.route('/delete/<path:name>')
 def delete_item(name):
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
     # [ACTIVITY LOG]
     log_activity("file:delete", f"Permanently deleted: {name}")
     
     user = session['username']
-    path = os.path.join(get_user_path(), name)
+    path = _safe_join(get_user_path(), name)
+    if not path or path == os.path.abspath(get_user_path()):
+        return jsonify({"status": "error", "msg": "Invalid path"}), 400
     
     # --- [NEW] গিটহাব থেকে ডিলিট করার লজিক ---
     def delete_from_github(username, filename):
@@ -2164,15 +2242,23 @@ def delete_item(name):
 
 @app.route('/rename', methods=['POST'])
 def rename_item():
-    data = request.json
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    data = request.json or {}
     old_name = data.get('old')
     new_name = data.get('new')
     user = session['username']
     
     log_activity("file:rename", f"Renamed {old_name} to {new_name}")
     
-    old = os.path.join(get_user_path(), old_name)
-    new = os.path.join(get_user_path(), new_name)
+    user_dir = get_user_path()
+    old = _safe_join(user_dir, old_name)
+    # UI sends a bare new name for files inside folders: keep same folder.
+    new_rel = new_name if ('/' in str(new_name) or '\\' in str(new_name)) else os.path.join(os.path.dirname(str(old_name)), str(new_name))
+    new = _safe_join(user_dir, new_rel)
+    if not old or not new:
+        return jsonify({"status": "error", "msg": "Invalid path"}), 400
+    new_name = os.path.relpath(new, user_dir).replace('\\', '/')
 
     if os.path.exists(new):
         return jsonify({"status": "error", "msg": f"'{new_name}' already exists!"})
@@ -2249,7 +2335,9 @@ def get_logs(filename):
         })
     
     # [FIX] সঠিক লগ ফাইল পাথ চেক
-    log_file_path = os.path.join(user_dir, f"{filename}.log")
+    log_file_path = _safe_join(user_dir, f"{filename}.log")
+    if not log_file_path:
+        return jsonify({"logs": ""}), 400
     
     if os.path.exists(log_file_path):
         try:
@@ -2275,6 +2363,11 @@ def live_view():
     except Exception:
         pngs = []
     if not pngs:
+        shot = VPC_STATE.get('shot_path', '')
+        if shot and os.path.exists(shot):
+            resp = send_file(shot, mimetype='image/jpeg')
+            resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
         return jsonify({"status": "error", "msg": "no live screenshots yet"}), 404
     latest = os.path.join(shots_dir, pngs[-1])
     resp = send_file(latest, mimetype='image/png')
@@ -2469,13 +2562,25 @@ def vpc_worker():
     lib_env = os.path.join(APP_DIR, 'users', 'admin', 'lib_env')
     if lib_env not in sys.path:
         sys.path.insert(0, lib_env)
-    from playwright.sync_api import sync_playwright
     VPC_STATE.update({'ready': False, 'err': '', 'shot_path': ''})
-    pw = sync_playwright().start()
-    chrome_path = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as e:
+        VPC_STATE['err'] = 'Playwright installed nei: pip install playwright && playwright install chromium (%s)' % e
+        return
+    try:
+        pw = sync_playwright().start()
+    except Exception as e:
+        VPC_STATE['err'] = 'Playwright start failed: %s' % e
+        return
+    chrome_path = os.environ.get('CHROME_PATH', '').strip() or next((p for p in (
+        r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+        '/usr/bin/chromium', '/usr/bin/chromium-browser',
+        '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
+    ) if os.path.exists(p)), '')
     launch = {'headless': True, 'args': [
         '--disable-blink-features=AutomationControlled',
-        '--disable-infobars', '--no-default-browser-check',
+        '--disable-infobars', '--no-default-browser-check', '--no-sandbox', '--disable-gpu', '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
         '--webrtc-ip-handling-policy=disable_non_proxied_udp',
         '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
@@ -2768,6 +2873,8 @@ def _vpc_start():
         threading.Thread(target=vpc_worker, daemon=True).start()
         deadline = _tm.time() + 30
         while not VPC_STATE['ready'] and _tm.time() < deadline:
+            if VPC_STATE.get('err'):
+                break
             _tm.sleep(0.2)
         if not VPC_STATE['ready']:
             raise RuntimeError(VPC_STATE.get('err') or 'browser start failed')
@@ -3321,12 +3428,13 @@ def upload_file():
         log_activity("file:upload", f"Uploaded: {file.filename}")
         
         rel_path = request.form.get('path', '')
-        target_dir = os.path.join(user_dir, rel_path)
-        
+        target_dir = _safe_join(user_dir, rel_path)
+        safe_name = os.path.basename(file.filename.replace('\\', '/'))
+        if not target_dir or not safe_name:
+            return jsonify({"status": "error", "msg": "Invalid path"}), 400
         if not os.path.exists(target_dir):
             os.makedirs(target_dir)
-            
-        file_path = os.path.join(target_dir, file.filename)
+        file_path = _safe_join(target_dir, safe_name)
         
         # ফাইলটি লোকাল স্টোরেজে সেভ করা
         file.save(file_path)
@@ -3576,7 +3684,12 @@ ADMIN_HTML = """
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
         }
-    </style>
+    
+        /* Server visual fix: admin */
+        body{background:radial-gradient(900px 500px at 10% -10%,rgba(37,99,235,.5),transparent 60%),radial-gradient(850px 500px at 96% 0%,rgba(168,85,247,.38),transparent 58%),linear-gradient(145deg,#0b1226,#070b18 55%,#140b28)!important;overflow-x:hidden}
+        .glass,.card,.panel{background:linear-gradient(150deg,rgba(30,41,82,.80),rgba(15,23,42,.90),rgba(46,16,101,.72))!important;border-color:rgba(96,165,250,.30)!important;backdrop-filter:blur(14px)}
+        @media(max-width:640px){body{padding:12px!important}}
+</style>
 </head>
 <body class="flex items-center justify-center min-h-screen p-4">
     
@@ -3776,7 +3889,7 @@ def send_notification():
     
     # যদি শুধু পেজ লোড হয় (msg না থাকে)
     if not msg:
-        return render_template_string(ADMIN_HTML, logged_in=session.get('admin_logged_in'), admin_key=ADMIN_SECRET_KEY)
+        return render_template_string(ADMIN_HTML, logged_in=session.get('admin_logged_in'), admin_key='••••••••')
     
     # অথরাইজেশন চেক
     if not session.get('admin_logged_in'):
@@ -3892,7 +4005,9 @@ def download_file(filename):
     safe_filename = filename.lstrip('/')
     
     # Full path check korar jonno
-    file_full_path = os.path.join(user_directory, safe_filename)
+    file_full_path = _safe_join(user_directory, safe_filename)
+    if not file_full_path:
+        return "Invalid path", 400
     
     # Debug: jodi error hoy console-e path dekhte parbe
     if os.path.exists(file_full_path) and os.path.isfile(file_full_path):
@@ -4849,7 +4964,16 @@ def api_unzip():
         import zipfile
         dest = os.path.dirname(full) or user_dir
         with zipfile.ZipFile(full) as zf:
-            zf.extractall(dest)
+            for member in zf.infolist():
+                member_path = _safe_join(dest, member.filename)
+                if not member_path:
+                    return jsonify({"status": "error", "msg": "Unsafe zip entry"}), 400
+                if member.is_dir():
+                    os.makedirs(member_path, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(member_path), exist_ok=True)
+                    with zf.open(member) as src, open(member_path, 'wb') as out:
+                        shutil.copyfileobj(src, out)
         log_activity("file:unzip", f"Extracted: {target}")
         return jsonify({"status": "success", "msg": f"'{target}' আনজিপ হয়েছে!"})
     except zipfile.BadZipFile:

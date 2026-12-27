@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+users/
+proxies.txt
+.flask_secret
+*.log
