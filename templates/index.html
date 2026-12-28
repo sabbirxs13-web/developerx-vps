@@ -587,7 +587,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r6">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r12">
 </head>
 <body class="min-h-screen">
 
@@ -873,7 +873,7 @@
                 </div>
                 <div class="panel p-4 mb-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <h3 class="text-[10px] font-bold text-gray-400 uppercase">System — Real (live, 2s)</h3>
+                        <h3 class="text-[10px] font-bold text-gray-400 uppercase">System — Real (auto refresh)</h3>
                         <span class="text-[9px] text-gray-600 font-mono" id="procStatsSource">—</span>
                     </div>
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
@@ -1095,6 +1095,27 @@
 <script>
 /* ═══════════ UTILITIES ═══════════ */
 const Toast = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2200, timerProgressBar: true, background: '#1a1d27', color: '#fff' });
+/* Round12 CPU: per-endpoint single-flight. Busy thakle latest same-type call
+   ekbar queue hobe; overlap/burst hobe na, user navigation-o hariye jabe na. */
+const dxFlight = new Map();
+function dxSingleFlight(key, fn, tag) {
+    tag = tag || key;
+    const cur = dxFlight.get(key);
+    if (cur) {
+        let q = cur.next.get(tag);
+        if (!q) { q = { fn, waiters: [] }; cur.next.set(tag, q); } else q.fn = fn;
+        return new Promise((resolve, reject) => q.waiters.push({ resolve, reject }));
+    }
+    const state = { next: new Map() }; dxFlight.set(key, state);
+    let p; try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); }
+    return p.finally(() => {
+        const queued = [...state.next.values()]; dxFlight.delete(key);
+        let chain = Promise.resolve();
+        queued.forEach(q => { chain = chain.then(() => dxSingleFlight(key, q.fn))
+            .then(v => q.waiters.forEach(w => w.resolve(v)), e => q.waiters.forEach(w => w.reject(e))); });
+    });
+}
+window.dxSingleFlight = dxSingleFlight; window.__dxFlight = dxFlight;
 function escapeHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function stripHtml(h) { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || ''; }
 function formatTimeAgo(t) { try { const p = new Date(t); if (isNaN(p.getTime())) return t; const d = Math.floor((Date.now() - p) / 86400000); if (d > 0) return d + 'd ago'; const h = Math.floor((Date.now() - p) / 3600000); if (h > 0) return h + 'h ago'; const m = Math.floor((Date.now() - p) / 60000); if (m < 1) return 'Just now'; return m + 'm ago'; } catch (e) { return t; } }
@@ -1147,13 +1168,13 @@ function extOf(rel){ return (String(rel).split('.').pop()||'').toLowerCase(); }
 let selectedFile=null; let fileSort={key:'name',dir:1}; let multiSelected=new Set();
 function runBtnHTML(rel){ const run=runningFiles.has(rel); return '<button class="icon-btn '+(run?'red':'green')+'" data-run-file="'+escapeHtml(rel)+'" title="'+(run?'Stop (log window-o bondho hobe)':'Run')+'" onclick="event.stopPropagation();'+(run?'stopFile':'runFile')+'('+jsq(rel)+')"><i class="fas fa-'+(run?'stop':'play')+'"></i></button>'; }
 function refreshRunButtons(){ document.querySelectorAll('[data-run-file]').forEach(b=>{ const rel=b.getAttribute('data-run-file'); const run=runningFiles.has(rel); b.className='icon-btn '+(run?'red':'green'); b.title=run?'Stop (log window-o bondho hobe)':'Run'; b.innerHTML='<i class="fas fa-'+(run?'stop':'play')+'"></i>'; b.onclick=e=>{e.stopPropagation(); run?stopFile(rel):runFile(rel);}; }); }
-function syncRunningFiles(){ return fetch('/api/processes').then(r=>r.json()).then(d=>{ if(d.status==='success'){
+function syncRunningFiles(){ return dxSingleFlight('processes', () => fetch('/api/processes').then(r=>r.json()).then(d=>{ if(d.status==='success'){
   const nowRunning=new Map((d.processes||[]).filter(x=>x.alive).map(x=>[x.file,x.pid]));
   if (typeof dxPrevRunning !== 'undefined' && dxPrevRunning && typeof DXS !== 'undefined') {
     dxPrevRunning.forEach((pid,file)=>{ if(!nowRunning.has(file) && (DXS.notifyFinish || DXS.notifyCrash)) Toast.fire({icon:'info',title:file+' sesh/theme geche'}); });
   }
   if (typeof dxPrevRunning !== 'undefined') dxPrevRunning = nowRunning;
-  runningFiles=nowRunning; refreshRunButtons(); } }).catch(()=>{}); }
+  runningFiles=nowRunning; refreshRunButtons(); } }).catch(()=>{}), 'sync'); }
 
 function fileIconHTML(e, isDir) {
     if (isDir) return '<i class="fas fa-folder text-yellow-500 mr-2"></i>';
@@ -1214,7 +1235,7 @@ function loadFiles(path, opts) {
     const tb = document.getElementById('fileTbody');
     if (!samePath && !opts.quiet) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>';
     dxFilesBusy = true;
-    return dxFetchCold('/api/list?path=' + encodeURIComponent(curPath))
+    return dxSingleFlight('list', () => { dxFilesBusy = true; return dxFetchCold('/api/list?path=' + encodeURIComponent(curPath))
         .then(r => r.json())
         .then(d => {
             dxFilesBusy = false;
@@ -1224,7 +1245,7 @@ function loadFiles(path, opts) {
             dxApplyFileData(d, true);
             return d;
         })
-        .catch(() => { dxFilesBusy = false; if (!opts.watch && !samePath) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">Failed to load</td></tr>'; });
+        .catch(() => { dxFilesBusy = false; if (!opts.watch && !samePath) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">Failed to load</td></tr>'; }); }, 'list');
 }
 /* Live watcher: terminal/bot/onno jayga theke file/folder toiri hole manual refresh charai Files-e dekhabe */
 function dxViewVisible(id) {
@@ -1731,7 +1752,7 @@ function showFileMenu(x, y, rel, isDir) {
 /* ═══════════ PROCESSES ═══════════ */
 function loadProcesses() {
     const tb = document.getElementById('procTbody');
-    fetch('/api/processes').then(r => r.json()).then(d => {
+    return dxSingleFlight('processes', () => fetch('/api/processes').then(r => r.json()).then(d => {
         if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-400 text-xs">Unauthorized</td></tr>'; return; }
         const ps = d.processes || []; runningFiles = new Map(ps.filter(x=>x.alive).map(x=>[x.file,x.pid])); refreshRunButtons();
         if (!ps.length) { tb.innerHTML = '<tr><td colspan="8" class="px-4 py-10 text-center text-gray-500 text-xs">কোনো চলমান প্রসেস নেই — File Manager থেকে কোনো .py / .js ফাইল Run করো।</td></tr>'; return; }
@@ -1752,7 +1773,7 @@ function loadProcesses() {
                 + '<button class="icon-btn red" title="Stop" onclick="controlFile(\'stop\',' + jsq(p.file) + ')"><i class="fas fa-stop"></i></button>'
                 + '</td></tr>';
         }).join('');
-    }).catch(() => {});
+    }).catch(() => {}), 'load');
 }
 function controlFile(action, file) {
     if (action === 'stop') closeRunWindows(file);
@@ -1879,14 +1900,14 @@ function editorFindKey(ev) {
 /* ═══════════ NOTIFICATIONS ═══════════ */
 let lastReadCount = 0;
 function checkNotifications() {
-    fetch('/get_latest_notif').then(r => r.json()).then(data => {
+    return dxSingleFlight('notif', () => fetch('/get_latest_notif').then(r => r.json()).then(data => {
         const b = document.getElementById('notif-count');
         const n = data.all_msgs ? data.all_msgs.length : 0;
         if (n > lastReadCount) { b.innerText = n - lastReadCount; b.classList.remove('hidden'); } else b.classList.add('hidden');
-    }).catch(() => {});
+    }).catch(() => {}), 'check');
 }
 function showNotifications() {
-    fetch('/get_latest_notif').then(r => r.json()).then(data => {
+    return dxSingleFlight('notif', () => fetch('/get_latest_notif').then(r => r.json()).then(data => {
         let msgList = '';
         const total = data.all_msgs ? data.all_msgs.length : 0;
         if (total) {
@@ -1902,7 +1923,7 @@ function showNotifications() {
             background: '#0c0e14', color: '#fff', showConfirmButton: false, showCloseButton: true, width: '340px',
             willClose: () => { lastReadCount = total; document.getElementById('notif-count').classList.add('hidden'); }
         });
-    }).catch(() => {});
+    }).catch(() => {}), 'show');
 }
 
 /* ═══════════ FULL PC DESKTOP (windows + taskbar) ═══════════ */
@@ -1912,12 +1933,22 @@ let pcClockT = null;
 /* Timer consolidation: background poll/clock/filewatch/sysinfo ekta 1s scheduler-e.
    Fast interactive timer (terminal 300ms, VPC, log) alada thake, shudhu active hole. */
 const dxSchedTasks = new Map(); let dxSchedT = null;
+function dxPhase(name) { let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 997; return h / 997; }
 function dxEvery(name, ms, fn) {
-    dxSchedTasks.set(name, { ms: Math.max(1000, ms|0), fn, next: Date.now() + Math.max(1000, ms|0) });
+    ms = Math.max(1000, ms|0);
+    const phase = dxPhase(name);
+    // Deterministic phase/jitter: stats/process/file/notif ek second-e burst na.
+    dxSchedTasks.set(name, { ms, fn, phase, count: 0, next: Date.now() + ms + phase * Math.min(4000, ms * .25) });
     if (!dxSchedT) dxSchedT = setInterval(() => {
-        if (document.hidden) return; // hidden-e wake-eo kaj na, due time egiye rakhi
+        if (document.hidden) return; // hidden-e poll na; fire ele due gula stagger hobe
         const now = Date.now();
-        dxSchedTasks.forEach(t => { if (now >= t.next) { t.next = now + t.ms; try { t.fn(); } catch(e) {} } });
+        const due = [...dxSchedTasks.values()].filter(t => now >= t.next).sort((a, b) => a.next - b.next);
+        due.forEach((t, i) => {
+            if (i > 0) { t.next = now + i * 700; return; } // ek tick-e ekta background poll
+            const jitter = ((t.phase + t.count * .137) % 1) * Math.min(3000, t.ms * .2);
+            t.count++; t.next = now + t.ms + jitter;
+            try { t.fn(); } catch(e) {}
+        });
     }, 1000);
     return name;
 }
@@ -2169,7 +2200,7 @@ let vpcAnonTimer = null;
 let vpcAnonData = null;
 let vpcRotUntil = 0;
 function vpcAnonRefresh() {
-    fetch('/vpc/anon').then(r => r.json()).then(d => {
+    return dxSingleFlight('vpc-anon', () => fetch('/vpc/anon').then(r => r.json()).then(d => {
         if (!d || d.status !== 'success') return;
         vpcAnonData = d;
         const bar = document.getElementById('vpcAnon');
@@ -2192,7 +2223,7 @@ function vpcAnonRefresh() {
         if (sel) sel.value = String(d.rotate_on ? d.rotate_every : 0);
         if (d.rotate_on) vpcRotUntil = Date.now() + d.rotate_every * 1000;
         else vpcRotUntil = 0;
-    }).catch(() => {});
+    }).catch(() => {}), 'anon');
 }
 function vpcAnonTick() {
     const t = document.getElementById('vpcRotTimer');
@@ -2456,7 +2487,7 @@ function vpcCloseTab(idx) {
 function vpcTabsRender() {
     const bar = document.getElementById('vpcTabs');
     if (!bar) return;
-    fetch('/vpc/status').then(r => r.json()).then(d => {
+    return dxSingleFlight('vpc-status', () => fetch('/vpc/status').then(r => r.json()).then(d => {
         const info = d.tab_info || [];
         if (d.vw) { VPC_W = d.vw; VPC_H = d.vh; }
         const n = d.tabs || 0, act = d.active || 0;
@@ -2487,7 +2518,7 @@ function vpcTabsRender() {
                 lk.style.color = isHttps ? '#188038' : '#5f6368';
             }
         }
-    }).catch(() => {});
+    }).catch(() => {}), 'tabs');
 }
 /* mobile swipe = scroll, tap = click */
 function vpcTouch(e) {
@@ -2807,7 +2838,7 @@ function fmtBytesJS(n){ if(n===null||n===undefined) return '—'; n=Number(n); c
 function fmtRateJS(bps){ return (bps===null||bps===undefined)?'—':fmtBytesJS(bps)+'/s'; }
 function fmtDurJS(sec){ if(sec===null||sec===undefined) return '—'; sec=Math.floor(sec); const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60; return (d?d+'d ':'')+h+'h '+m+'m '+s+'s'; }
 function updateStats() {
-    fetch('/stats?file=' + activeFile).then(r => r.json()).then(d => {
+    return dxSingleFlight('stats', () => fetch('/stats?file=' + activeFile).then(r => r.json()).then(d => {
         const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
         const bar = (id, v) => { const e = document.getElementById(id); if (e) e.style.width = (v===null||v===undefined?0:Math.min(Math.max(v,0),100)) + '%'; };
         const R = d.real || {};
@@ -2843,7 +2874,7 @@ function updateStats() {
         if (ramChart && r!==null) { ramChart.data.datasets[0].data.shift(); ramChart.data.datasets[0].data.push(Math.min(r,100)); ramChart.update('none'); }
         const nKB = ((R.net_in_bps||0)+(R.net_out_bps||0))/1024;
         if (netChart && (R.net_in_bps!==null&&R.net_in_bps!==undefined)) { netChart.data.datasets[0].data.shift(); netChart.data.datasets[0].data.push(nKB); netChart.update('none'); }
-    }).catch(() => {});
+    }).catch(() => {}), 'stats');
 }
 function makeChart(id, label, color) {
     const c = document.getElementById(id); if (!c) return null;
@@ -3144,7 +3175,7 @@ function openLogs(file, fresh) {
     });
     body.addEventListener('click', () => { if (!inp.disabled) inp.focus(); });
     setTimeout(() => { if (!inp.disabled) inp.focus(); }, 60);
-    const tick = () => { if (document.hidden || el.style.display === 'none') return; const cap = (typeof DXS !== 'undefined' && DXS.lowRam) ? 200 : (typeof DXS !== 'undefined' ? +DXS.logLines : 500); fetch('/logs/' + encodeURI(file) + '?chars=' + (cap * 120)).then(r => r.json()).then(d => {
+    const tick = () => { if (document.hidden || el.style.display === 'none') return; const cap = (typeof DXS !== 'undefined' && DXS.lowRam) ? 200 : (typeof DXS !== 'undefined' ? +DXS.logLines : 500); return dxSingleFlight('logs:' + file, () => fetch('/logs/' + encodeURI(file) + '?chars=' + (cap * 120)).then(r => r.json()).then(d => {
         const lines = stripHtml(d.logs || '').split('\n'); const text = lines.slice(-cap).join('\n');
         const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
         body.textContent = text || 'Waiting for logs…';
@@ -3172,7 +3203,7 @@ function openLogs(file, fresh) {
             }
         });
         st.baseline = false;
-    }).catch(() => {}); };
+    }).catch(() => {}), 'log'); };
     tick(); st.timer = setInterval(tick, (typeof DXS !== 'undefined' && DXS.lowRam) ? 2000 : 1200);
 }
 function openAutomationWindow(file) {
@@ -3181,14 +3212,16 @@ function openAutomationWindow(file) {
     if (e.browser) { e.browser.el.style.display='flex'; return; }
     const el = dxMakeWindow(file, 'browser');
     const img = el.querySelector('.run-browser-img');
-    const st = { el, timer: null }; e.browser = st;
+    const st = { el, timer: null, busy: false, busyAt: 0 }; e.browser = st;
     const tick = () => {
-        if (document.hidden || el.style.display === 'none') return;
+        if (document.hidden || el.style.display === 'none' || (st.busy && Date.now() - st.busyAt < 5000)) return;
+        st.busy = true; st.busyAt = Date.now();
         const probe = new Image();
-        probe.onload = () => { img.src = probe.src; };
+        probe.onload = () => { st.busy = false; img.src = probe.src; };
+        probe.onerror = () => { st.busy = false; };
         probe.src = '/api/automation-preview?t=' + Date.now();
     };
-    tick(); st.timer = setInterval(tick, 800);
+    tick(); st.timer = setInterval(tick, (typeof DXS !== 'undefined' && DXS.lowRam) ? 1600 : 800);
 }
 /* unified window z-order: Files click korle log-er upore, log click korle Files-er upore */
 const _dxPcFocus = pcFocus;
@@ -3597,7 +3630,7 @@ function dxSwitcherShow(step){
   const wins=dxAllWindows();if(!wins.length){Toast.fire({icon:'info',title:'Window nai'});return;}
   let box=document.getElementById('dxSwitcher');
   if(!box){const cur=wins.findIndex(w=>w.classList.contains('focused'));dxSwitcherIdx=cur<0?0:cur;
-    box=document.createElement('div');box.id='dxSwitcher';box.tabIndex=-1;box.style.outline='none';box.innerHTML='<div class="box"><div style="font-weight:800;margin-bottom:10px">Switch window <small style="color:#94a3b8">Ctrl+` / Ctrl+Tab · Enter select · Esc cancel</small></div><div class="items"></div><div style="text-align:center;margin-top:10px"><button id="dxCascadeBtn" style="min-width:0;padding:7px 12px">Cascade windows</button></div></div>';
+    box=document.createElement('div');box.id='dxSwitcher';box.tabIndex=-1;box.style.outline='none';box.innerHTML='<div class="box"><div style="font-weight:800;margin-bottom:10px">Switch window <small style="color:#94a3b8">Ctrl+` · Enter select · Esc cancel</small></div><div class="items"></div><div style="text-align:center;margin-top:10px"><button id="dxCascadeBtn" style="min-width:0;padding:7px 12px">Cascade windows</button></div></div>';
     document.body.appendChild(box);
     box.addEventListener('click',e=>{if(e.target===box)dxSwitcherHide(false);});
     box.querySelector('#dxCascadeBtn').onclick=()=>{dxSwitcherHide(false);dxCascadeWindows();};
@@ -3925,7 +3958,7 @@ function dxApplySettings(changed) {
 }
 function dxPollMs(base, kind) {
   // Low RAM exact locked intervals; hidden tab-e poll puropuri bondho (caller check kore)
-  if (DXS.lowRam) return {stats:15000, file:15000, process:20000, notif:60000}[kind] || Math.max(base, 15000);
+  if (DXS.lowRam) return {stats:30000, file:15000, process:30000, notif:60000}[kind] || Math.max(base, 15000); // Processes stats+list 30s: CPU burst kom
   return base;
 }
 function dxStatsVisible() {
@@ -4023,7 +4056,7 @@ const DXS_ROWS = {
     ['logLines','Log lines','Log window-e sesh koy line', 'select', [[200,'200'],[500,'500'],[1000,'1000'],[2000,'2000']]],
     ['notifyFinish','Notify on finish','Bot sesh hole toast', 'toggle'],
     ['notifyCrash','Notify on crash/stop','Bot theme gele toast', 'toggle'],
-    ['statsInterval','Stats refresh','CPU/RAM update interval', 'select', [[2000,'2s'],[4000,'4s'],[8000,'8s'],[15000,'15s']]]
+    ['statsInterval','Stats refresh','CPU/RAM update interval · Low RAM ON hole 30s', 'select', [[2000,'2s'],[4000,'4s'],[8000,'8s'],[15000,'15s']]]
   ],
   browser: [
     ['vpcQuality','Screenshot quality','Kom = fast + kom RAM/bandwidth', 'range', [35,90,5]],
@@ -4040,7 +4073,7 @@ const DXS_ROWS = {
   performance: [
     ['lowRam','Low RAM mode (default ON)','Polling lomba, blur cap, animation halka, hidden-e poll bondho', 'toggle'],
     ['filePollInterval','File live-check interval','File/folder toiri live dekha', 'select', [[2500,'2.5s'],[3500,'3.5s'],[6000,'6s'],[10000,'10s']]],
-    ['processPollInterval','Process check interval','Bot running state check', 'select', [[3000,'3s'],[5000,'5s'],[10000,'10s']]],
+    ['processPollInterval','Process check interval','Bot running state check · Low RAM ON hole 30s', 'select', [[3000,'3s'],[5000,'5s'],[10000,'10s']]],
     ['notifPollInterval','Notification check','Announcement check interval', 'select', [[15000,'15s'],[30000,'30s'],[60000,'60s']]],
     ['windowAnim','Window animation','Off korle CPU/RAM kom', 'toggle'],
     ['vpcQuality','VPC quality','Screenshot quality (browser section-eo ache)', 'range', [35,90,5]],
@@ -4154,19 +4187,19 @@ function dxLoadSystemInfo() {
   const load = () => {
     const v = document.getElementById('viewProfile');
     if (!document.getElementById('dxSystemInfo') || !dxViewVisible('viewProfile')) return;
-    dxFetchCold('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
-      .catch(() => { el.textContent = 'System info load fail.'; });
+    return dxSingleFlight('system-info', () => dxFetchCold('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
+      .catch(() => { el.textContent = 'System info load fail.'; }), 'system');
   };
   load();
   dxSysInfoTimer = 1;
-  dxEvery('sysInfo', 20000, load); // scheduler-e; load() visibility guard kore
+  dxEvery('sysInfo', DXS.lowRam ? 60000 : 20000, load); // scheduler-e; load() visibility guard kore
 }
 function dxLoadSessionInfo() {
   const el = document.getElementById('dxSessionInfo'); if (!el) return;
-  dxFetchCold('/api/system-info').then(r => r.json()).then(d => {
+  return dxSingleFlight('system-info', () => dxFetchCold('/api/system-info').then(r => r.json()).then(d => {
     dxSysInfoCache = d;
     el.textContent = (d.user || '—') + ' · ' + location.host + ' · panel uptime ' + fmtDurJS((d.real || {}).panel_uptime_sec);
-  }).catch(() => { el.textContent = location.host; });
+  }).catch(() => { el.textContent = location.host; }), 'session');
 }
 function dxExportSettings() {
   const blob = new Blob([JSON.stringify(DXS, null, 2)], {type:'application/json'});
@@ -4230,7 +4263,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r6"></script>
+<script src="/static/macos.js?v=20261228r12"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
