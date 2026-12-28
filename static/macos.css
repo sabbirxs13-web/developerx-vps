@@ -259,3 +259,37 @@ body:not(.dx-light):not(.dx-high-contrast) .dx-dock-more{background:rgba(71,85,1
 /* Low RAM: transparency thakbe, blur halka (CPU/RAM guard) */
 body.mac-low-ram:not(.dx-high-contrast) .pc-window,body.dx-low-ram:not(.dx-high-contrast) .pc-window,body.mac-low-ram:not(.dx-high-contrast) .run-window,body.dx-low-ram:not(.dx-high-contrast) .run-window,body.mac-low-ram:not(.dx-high-contrast) .panel,body.dx-low-ram:not(.dx-high-contrast) .panel,body.mac-low-ram:not(.dx-high-contrast) #pcTaskbar,body.dx-low-ram:not(.dx-high-contrast) #pcTaskbar,body.mac-low-ram:not(.dx-high-contrast) #macMenuBar,body.dx-low-ram:not(.dx-high-contrast) #macMenuBar,body.mac-low-ram:not(.dx-high-contrast) #viewProfile .dx-settings-card,body.dx-low-ram:not(.dx-high-contrast) #viewProfile .dx-settings-card{backdrop-filter:blur(8px) saturate(1.25)!important;-webkit-backdrop-filter:blur(8px) saturate(1.25)!important}
 body:not(.dx-light):not(.dx-high-contrast) #viewProfile #dxSettingsSearch::placeholder{color:#cbd5e1;opacity:.9}
+
+/* ── Light Mode: Control Center / Settings toggle must visibly apply everywhere ──
+   Dark glass rules above are body:not(.dx-light); these give every shell surface
+   a real light counterpart (windows, menu, dock, control center, settings). */
+body.dx-light{--mac-glass:rgba(248,250,252,.72);--mac-glass2:rgba(248,250,252,.86);--mac-line:rgba(100,116,139,.28);--mac-text:#0f172a;color:#0f172a}
+body.dx-light #macMenuBar{background:rgba(248,250,252,.72)!important;color:#0f172a!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);text-shadow:none}
+body.dx-light #macMenuBar button{color:#0f172a!important}
+body.dx-light header,body.dx-light aside{background:linear-gradient(180deg,rgba(248,250,252,.88),rgba(226,232,240,.82))!important;color:#0f172a!important;backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+body.dx-light .pc-window,body.dx-light .run-window{background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(241,245,249,.84) 58%,rgba(224,242,254,.76))!important;color:#0f172a!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border-color:rgba(100,116,139,.35)!important;box-shadow:0 20px 55px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.75)}
+body.dx-light .pc-win-title,body.dx-light .run-win-title{background:linear-gradient(90deg,rgba(255,255,255,.72),rgba(226,232,240,.62))!important;color:#0f172a!important;border-bottom-color:rgba(100,116,139,.25)!important;text-shadow:none}
+body.dx-light .pc-win-title *,body.dx-light .run-win-title *{color:#0f172a!important}
+body.dx-light .panel,body.dx-light .stat-card{background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(241,245,249,.88))!important;color:#0f172a!important;border-color:rgba(148,163,184,.4)!important;box-shadow:0 14px 40px rgba(15,23,42,.14)}
+body.dx-light #pcTaskbar{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(241,245,249,.58) 45%,rgba(226,232,240,.72))!important;border:1px solid rgba(100,116,139,.35)!important;box-shadow:0 18px 46px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35)}
+body.dx-light .mac-side-panel,body.dx-light .mac-menu-pop,body.dx-light .dx-start-box,body.dx-light .mac-spot-box{background:rgba(248,250,252,.88)!important;color:#0f172a!important;border-color:rgba(100,116,139,.3)!important;box-shadow:0 24px 65px rgba(15,23,42,.24);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35)}
+body.dx-light .mac-side-panel h3,body.dx-light .mac-widget,body.dx-light .mac-menu-pop button,body.dx-light .dx-start-box *{color:#0f172a!important}
+body.dx-light .mac-widget{background:rgba(255,255,255,.62)!important;border-color:rgba(100,116,139,.22)!important}
+body.dx-light .mac-widget div{color:#475569!important}
+body.dx-light .mac-toggle{background:rgba(255,255,255,.68)!important;color:#0f172a!important;border-color:rgba(100,116,139,.28)!important}
+body.dx-light .mac-toggle.on{background:#0a84ff!important;color:#fff!important;border-color:#0a84ff!important}
+body.dx-light .mac-toggle small{opacity:.8}
+body.dx-light #viewProfile{--dx-bg:#e8eef8;--dx-surface:rgba(255,255,255,.78);--dx-surface2:rgba(241,245,249,.82);--dx-border:rgba(100,116,139,.3);--dx-text:#0f172a;--dx-muted:#475569;--dx-accent2:#0284c7}
+body.dx-light #viewProfile .dx-settings-card{background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(241,245,249,.82))!important;color:#0f172a!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);box-shadow:0 18px 46px rgba(15,23,42,.16);text-shadow:none}
+body.dx-light #viewProfile .dx-settings-nav,body.dx-light #viewProfile #dxSettingsBody{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+body.dx-light #viewProfile #dxSettingsSearch,body.dx-light #viewProfile input[type=text],body.dx-light #viewProfile input[type=password],body.dx-light #viewProfile select,body.dx-light #viewProfile .dx-set-note,body.dx-light #viewProfile .dx-wall-card,body.dx-light #viewProfile .dx-about-link,body.dx-light #viewProfile .dx-set-back{background:rgba(255,255,255,.78)!important;color:#0f172a!important;border-color:rgba(100,116,139,.3)!important}
+body.dx-light #viewProfile .dx-set-nav{color:#1e293b!important}
+body.dx-light #viewProfile .dx-set-nav:hover{background:rgba(2,132,199,.12)!important;color:#0f172a!important}
+body.dx-light #viewProfile .dx-set-nav.active{background:rgba(2,132,199,.18)!important;color:#0f172a!important}
+body.dx-light #viewProfile .dx-set-txt b,body.dx-light #viewProfile .dx-set-head,body.dx-light #viewProfile .dx-card-head h3{color:#0f172a!important}
+body.dx-light #viewProfile .dx-set-txt small,body.dx-light #viewProfile .dx-card-head p{color:#475569!important}
+body.dx-light #viewProfile #dxSettingsSearch::placeholder{color:#64748b;opacity:1}
+body.dx-light #fileTable thead th{background:rgba(226,232,240,.9)!important;color:#0f172a!important}
+body.dx-light .file-row{color:#0f172a!important}
+body.dx-light .swal2-popup{background:rgba(248,250,252,.94)!important;color:#0f172a!important}
+body.dx-light #dxSwitcher .box,body.dx-light #dxSnapLayouts{background:rgba(248,250,252,.94)!important;color:#0f172a!important}

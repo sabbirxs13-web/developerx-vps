@@ -654,8 +654,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r45">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r45">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r46">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r46">
 </head>
 <body class="min-h-screen">
 
@@ -4171,6 +4171,7 @@ function dxSet(key, val, quiet) {
   }, 450); // debounce: prottek toggle-e server hit na
   if (!quiet && key !== 'toastOn') { /* chupchap save, toast spam na */ }
 }
+window.dxSet = dxSet;
 function dxBeep() {
   try {
     const ctx = dxBeep.ctx || (dxBeep.ctx = new (window.AudioContext || window.webkitAudioContext)());
@@ -4215,6 +4216,7 @@ function dxApplySettings(changed) {
   root.style.setProperty('--dx-panel-alpha', String(Math.max(55, Math.min(100, +DXS.panelAlpha || 92)) / 100));
   root.style.fontSize = ((+DXS.fontScale || 100) / 100 * 16) + 'px';
   root.style.colorScheme = light ? 'light' : 'dark';
+  try { document.dispatchEvent(new CustomEvent('dx-theme-change', {detail:{theme:DXS.theme, light:!!light}})); } catch(e) {}
   const clock = document.getElementById('pcClock');
   if (clock && clock.textContent) clock.textContent = dxClockText();
   // Files
@@ -4261,6 +4263,7 @@ function dxApplySettings(changed) {
   if (changed && changed.startsWith('vpc')) dxRestartVpcTimers();
   if (changed === 'lockTimeout') dxArmLockTimer();
 }
+window.dxApplySettings = dxApplySettings;
 function dxPollMs(base, kind) {
   // Low RAM exact locked intervals; hidden tab-e poll puropuri bondho (caller check kore)
   if (DXS.lowRam) return {stats:30000, file:15000, process:30000, notif:60000}[kind] || Math.max(base, 15000); // Processes stats+list 30s: CPU burst kom
@@ -4727,15 +4730,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r45"></script>
-<script src="/static/mobile.js?v=20261228r45"></script>
+<script src="/static/macos.js?v=20261228r46"></script>
+<script src="/static/mobile.js?v=20261228r46"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r45';
+  s.src = '/static/tunnel.js?v=20261228r46';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

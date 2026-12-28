@@ -238,10 +238,12 @@ function startMenu(){ if($('#macStartMenu')){closeOverlay();return;}
  setTimeout(()=>$('#dxStartInput',o)?.focus(),30); }
 function sidePanel(id,html){ const old=document.getElementById(id); const was=!!old; closePops(); if(was)return null;
  const p=document.createElement('div');p.id=id;p.className='mac-side-panel';p.innerHTML=html;document.body.appendChild(p); return p; }
-function controlCenter(){ const low=localStorage.getItem('dxLowRam')!=='0', motion=localStorage.getItem('dxReduceMotion')==='1';
+function dxIsLight(){ try{ if(typeof DXS!=='undefined'&&DXS.theme) return DXS.theme==='light'||(DXS.theme==='auto'&&matchMedia('(prefers-color-scheme: light)').matches); }catch(e){} return document.body.classList.contains('dx-light'); }
+function dxPaintDarkToggle(b){ const dark=!dxIsLight(); b.classList.toggle('on',dark); b.setAttribute('aria-pressed',dark?'true':'false'); b.innerHTML='<i class="fas '+(dark?'fa-moon':'fa-sun')+'"></i>Dark Mode<br><small>'+(dark?'On':'Off · Light')+'</small>'; }
+function controlCenter(){ const low=localStorage.getItem('dxLowRam')!=='0', motion=localStorage.getItem('dxReduceMotion')==='1', dark=!dxIsLight();
  const p=sidePanel('macControl','<h3>Control Center</h3><div class="mac-toggle-grid">'+
   '<button class="mac-toggle '+(navigator.onLine?'on':'')+'" data-t="wifi"><i class="fas fa-wifi"></i>Wi-Fi<br><small>'+(navigator.onLine?'Online':'Offline')+'</small></button>'+
-  '<button class="mac-toggle on" data-t="dark"><i class="fas fa-moon"></i>Dark Mode<br><small>On</small></button>'+
+  '<button class="mac-toggle '+(dark?'on':'')+'" data-t="dark" aria-pressed="'+dark+'"><i class="fas '+(dark?'fa-moon':'fa-sun')+'"></i>Dark Mode<br><small>'+(dark?'On':'Off · Light')+'</small></button>'+
   '<button class="mac-toggle '+(low?'on':'')+'" data-t="low"><i class="fas fa-leaf"></i>Low RAM<br><small>'+(low?'On':'Off')+'</small></button>'+
   '<button class="mac-toggle '+(motion?'on':'')+'" data-t="motion"><i class="fas fa-person-running"></i>Reduce Motion<br><small>'+(motion?'On':'Off')+'</small></button></div>'+
   '<div class="mac-widget" style="margin-top:10px"><b>System</b><div style="color:#a1a1aa;font-size:12px;margin-top:6px">CPU '+esc($('#sb-cpu')?.textContent||'—')+' · RAM '+esc($('#sb-ram')?.textContent||'—')+'<br>'+esc(batteryTxt||'Battery —')+'</div></div>'+
@@ -250,7 +252,12 @@ function controlCenter(){ const low=localStorage.getItem('dxLowRam')!=='0', moti
   if(t==='low'){const v=localStorage.getItem('dxLowRam')==='0';localStorage.setItem('dxLowRam',v?'1':'0');try{if(typeof DXS!=='undefined'){DXS.lowRam=v;localStorage.setItem('dxSettings',JSON.stringify(DXS));if(window.dxApplySettings)dxApplySettings();}}catch(e){}applyPrefs();controlCenter();controlCenter();}
   else if(t==='motion'){const v=localStorage.getItem('dxReduceMotion')!=='1';localStorage.setItem('dxReduceMotion',v?'1':'0');applyPrefs();controlCenter();controlCenter();}
   else if(t==='wall'){closePops();window.dxWallpaper&&dxWallpaper();}
-  else if(t==='wifi')toast(navigator.onLine?'Wi-Fi Online':'Wi-Fi Offline'); else toast('Dark Mode on ache');}); }
+  else if(t==='wifi')toast(navigator.onLine?'Wi-Fi Online':'Wi-Fi Offline');
+  else if(t==='dark'){ const next=dxIsLight()?'dark':'light';
+   if(window.dxSet)dxSet('theme',next);
+   else { try{const cur=JSON.parse(localStorage.getItem('dxSettings')||'{}');cur.theme=next;localStorage.setItem('dxSettings',JSON.stringify(cur));if(typeof DXS!=='undefined')DXS.theme=next;}catch(e){} document.body.classList.toggle('dx-light',next==='light'); }
+   dxPaintDarkToggle(b); toast(next==='light'?'Light Mode on':'Dark Mode on'); }}); }
+document.addEventListener('dx-theme-change',()=>{const b=document.querySelector('#macControl [data-t="dark"]');if(b)dxPaintDarkToggle(b);});
 function notificationCenter(){ const now=new Date(), first=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7, days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
  let cells='';for(let i=0;i<first;i++)cells+='<span></span>';for(let d=1;d<=days;d++)cells+='<span class="'+(d===now.getDate()?'today':'')+'">'+d+'</span>';
  sidePanel('macNotify','<div style="font-size:30px;font-weight:700">'+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'</div><div style="color:#a1a1aa;margin-bottom:12px">'+now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})+'</div>'+
