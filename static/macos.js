@@ -151,7 +151,13 @@ function installMinimizeEffect(){
 function watchWindows(){ $$('.pc-window,.run-window').forEach(transformWindow);
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('.pc-window,.run-window'))transformWindow(n);$$('.pc-window,.run-window',n).forEach(transformWindow);}}))).observe(document.body,{childList:true,subtree:true}); }
 function overlay(id,html){ closeOverlay(); const o=document.createElement('div');o.id=id;o.className='mac-overlay';o.innerHTML=html;document.body.appendChild(o);
- o.addEventListener('click',e=>{if(e.target===o)closeOverlay();}); return o; }
+ o.addEventListener('click',e=>{if(e.target===o)closeOverlay();});
+ /* Round15: focus trap — Tab overlay-r baire desktop-e jabe na */
+ o.addEventListener('keydown',e=>{ if(e.key!=='Tab')return;
+  const f=$$('input,button:not(:disabled),[tabindex]',o).filter(el=>el.offsetParent!==null);
+  if(!f.length)return; const i=f.indexOf(document.activeElement);
+  e.preventDefault(); f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus(); });
+ return o; }
 function closeOverlay(){ const had=$$('.mac-overlay').length; $$('.mac-overlay').forEach(e=>e.remove()); document.body.classList.remove('dx-launcher-open'); if(had&&launcherReturnFocus&&document.contains(launcherReturnFocus)){try{launcherReturnFocus.focus();}catch(e){}} if(had)launcherReturnFocus=null; }
 function launchpad(){ const extra=[['calc','Calculator','fa-calculator','dock-processes'],['wall','Wallpaper','fa-image','dock-agent'],['trash','Trash','fa-trash','dock-trash']];
  const o=overlay('macLaunchpad','<input id="macLaunchSearch" placeholder="Search" autocomplete="off"><div class="mac-launch-grid" id="macLaunchGrid"></div>');

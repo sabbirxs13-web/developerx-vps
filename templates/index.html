@@ -538,7 +538,7 @@
         @media(max-width:760px){.dx-settings-shell{grid-template-columns:1fr}.dx-settings-nav{display:flex;overflow-x:auto;padding-bottom:4px}}
         .dx-settings-nav{display:flex;flex-direction:column;gap:4px}
         .dx-set-nav{display:flex;align-items:center;gap:9px;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid transparent;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-        .dx-set-nav:hover{background:rgba(59,130,246,.14);color:#fff}.dx-set-nav:focus{outline:none;background:transparent}.dx-set-nav.active:focus{background:linear-gradient(90deg,var(--dx-accent),rgba(124,58,237,.75))}
+        .dx-set-nav:hover{background:rgba(59,130,246,.14);color:#fff}.dx-set-nav:focus{outline:none;background:transparent}.dx-set-nav:focus-visible{outline:2px solid var(--dx-accent,#22d3ee);outline-offset:-2px;background:rgba(59,130,246,.18)}.dx-set-nav.active:focus{background:linear-gradient(90deg,var(--dx-accent),rgba(124,58,237,.75))}
         .dx-set-nav.active{background:linear-gradient(90deg,var(--dx-accent),rgba(124,58,237,.75));color:#fff}
         .dx-set-head{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#e2e8f0;margin:2px 0 10px}
         .dx-set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid rgba(148,163,184,.14)}
@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r14">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r15">
 </head>
 <body class="min-h-screen">
 
@@ -792,8 +792,16 @@
                         <div class="flex items-center gap-2">
                             <button id="modeToggle" onclick="toggleTermMode()" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md border transition" style="color:#3b82f6;border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.1)" title="Switch shell (cmd / PowerShell)">CMD</button>
                             <button id="liveToggle" onclick="toggleLiveView()" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md border transition" style="color:#f43f5e;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.1)" title="Live Browser View — mobile থেকে দেখার জন্য">📺 LIVE</button>
-                            <button onclick="clearTerminal()" class="icon-btn" title="Clear (Ctrl+L)"><i class="fas fa-eraser"></i></button>
+                            <button onclick="termSearchToggle()" class="icon-btn" title="Search terminal (Ctrl+Shift+F)" aria-label="Search terminal"><i class="fas fa-magnifying-glass"></i></button>
+                            <button onclick="clearTerminal()" class="icon-btn" title="Clear (Ctrl+L)" aria-label="Clear terminal"><i class="fas fa-eraser"></i></button>
                         </div>
+                    </div>
+                    <div id="termSearchBar" class="hidden items-center gap-2 px-3 py-2 bg-[#0b0e15] border-b border-[#1b2030]">
+                        <input id="termSearchInput" type="search" placeholder="Terminal-e khujo… (Enter = next)" aria-label="Search terminal output" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 bg-[#0c0e14] border border-[#262c36] rounded-lg px-3 py-1.5 text-xs text-gray-200 outline-none" onkeydown="termSearchKey(event)" oninput="termSearchRun(0)">
+                        <span id="termSearchCount" class="text-[10px] text-gray-400 font-mono" aria-live="polite"></span>
+                        <button class="icon-btn" title="Previous match (Shift+Enter)" aria-label="Previous match" onclick="termSearchRun(-1)"><i class="fas fa-chevron-up"></i></button>
+                        <button class="icon-btn" title="Next match (Enter)" aria-label="Next match" onclick="termSearchRun(1)"><i class="fas fa-chevron-down"></i></button>
+                        <button class="icon-btn" title="Close search (Esc)" aria-label="Close terminal search" onclick="termSearchToggle(false)"><i class="fas fa-times"></i></button>
                     </div>
                     <div id="termHost"></div>
                     <div id="liveView" style="display:none; position:absolute; inset:0; background:#04070d; z-index:30; overflow:auto; border-radius:0 0 14px 14px;">
@@ -1052,17 +1060,17 @@
             <div class="px-4 py-3 border-b border-blue-500/20 flex flex-wrap gap-3 justify-between items-center" style="background:linear-gradient(90deg,rgba(30,64,175,.35),rgba(88,28,135,.28),rgba(8,47,73,.35));backdrop-filter:blur(10px)">
                 <h3 id="editTitle" class="text-xs font-bold text-white uppercase tracking-widest">Editing</h3>
                 <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold text-gray-400">
-                    <span id="editor-dirty" class="hidden">● Unsaved</span>
-                    <span id="editor-status" class="text-emerald-400"></span>
-                    <input id="editor-find" type="text" placeholder="Find… (Enter)" onkeydown="editorFindKey(event)">
+                    <span id="editor-dirty" class="hidden" aria-live="polite">● Unsaved</span>
+                    <span id="editor-status" class="text-emerald-400" aria-live="polite"></span>
+                    <input id="editor-find" type="search" placeholder="Find… (Enter)" aria-label="Find in file" onkeydown="editorFindKey(event)">
                     <span id="lang-label" class="text-cyan-300">AUTO</span>
-                    <button onclick="closeEdit()" class="text-red-500 hover:text-red-400" title="Close"><i class="fas fa-times text-lg"></i></button>
+                    <button onclick="closeEdit()" class="text-red-500 hover:text-red-400" title="Close" aria-label="Close editor"><i class="fas fa-times text-lg"></i></button>
                 </div>
             </div>
             <div class="editor-container flex-1">
                 <div id="editor-gutter" aria-hidden="true">1</div>
                 <pre id="highlight-layer" aria-hidden="true"><code id="highlight-code"></code></pre>
-                <textarea id="editor" spellcheck="false" wrap="off" oninput="syncEditor()" onscroll="syncScroll()" onkeydown="editorKeydown(event)"></textarea>
+                <textarea id="editor" aria-label="Code editor" spellcheck="false" wrap="off" oninput="syncEditor()" onscroll="syncScroll()" onkeydown="editorKeydown(event)"></textarea>
             </div>
             <div class="bg-[#161b22] p-3 border-t border-[#262c36] flex flex-wrap items-center justify-between gap-3">
                 <span class="text-[10px] text-gray-500 font-mono">Tab = indent · Ctrl/Cmd+S = save · Ctrl/Cmd+F = find</span>
@@ -1095,7 +1103,31 @@
 
 <script>
 /* ═══════════ UTILITIES ═══════════ */
-const Toast = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2200, timerProgressBar: true, background: '#1a1d27', color: '#fff' });
+const _dxToastBase = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2200, timerProgressBar: true, background: '#1a1d27', color: '#fff' });
+/* Round15: toast stack cap — ekbare 1 visible, queue max 3, same title dedupe.
+   Rapid fire-e ager toast hariye jay na, abar flood-o hoy na (low RAM/CPU). */
+const Toast = (() => {
+    const q = []; let busy = false;
+    const pump = () => {
+        if (busy || !q.length) return; busy = true;
+        const item = q.shift();
+        Promise.resolve(_dxToastBase.fire(item.opts)).catch(() => {}).finally(() => { busy = false; item.done(); pump(); });
+    };
+    return { fire(opts) {
+        opts = opts || {};
+        const key = (opts.icon || '') + '|' + (opts.title || '');
+        if (q.some(x => x.key === key)) return Promise.resolve();
+        if (q.length >= 3) { const i = q.findIndex(x => x.opts.icon !== 'error'); if (i >= 0) q.splice(i, 1)[0].done(); else if (opts.icon !== 'error') return Promise.resolve(); else q.shift().done(); }
+        return new Promise(res => { q.push({ key, opts, done: res }); pump(); });
+    }, _queue: q };
+})();
+/* Round15 a11y: icon-only button/input-e title/placeholder theke aria-label.
+   Ek pass, kono observer/timer nai (low RAM). Dynamic row render-e abar call hoy. */
+function dxA11yLabels(root) {
+    (root || document).querySelectorAll('button[title]:not([aria-label]),a[title]:not([aria-label])').forEach(el => el.setAttribute('aria-label', el.title));
+    (root || document).querySelectorAll('input[placeholder]:not([aria-label]),textarea[placeholder]:not([aria-label])').forEach(el => el.setAttribute('aria-label', el.placeholder));
+}
+document.addEventListener('DOMContentLoaded', () => dxA11yLabels());
 /* Round12 CPU: per-endpoint single-flight. Busy thakle latest same-type call
    ekbar queue hobe; overlap/burst hobe na, user navigation-o hariye jabe na. */
 const dxFlight = new Map();
@@ -1805,7 +1837,9 @@ function editorLang(name) {
 }
 function setEditorDirty() {
     const dirty = document.getElementById('editor').value !== editorOriginal;
-    document.getElementById('editor-dirty').classList.toggle('hidden', !dirty);
+    const el = document.getElementById('editor-dirty');
+    el.classList.toggle('hidden', !dirty);
+    el.textContent = '● Unsaved' + ((typeof DXS !== 'undefined' && DXS.editorAutosave) ? ' · autosave…' : '');
     return dirty;
 }
 function editFile(name) {
@@ -1828,11 +1862,14 @@ function saveFile() {
     const btn = document.getElementById('editor-save-btn');
     const status = document.getElementById('editor-status');
     btn.disabled = true; status.innerText = 'Saving…'; status.className = 'text-cyan-300';
-    fetch('/edit/' + encodeURI(editingFileName), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: document.getElementById('editor').value }) })
+    const saveName = editingFileName, saveContent = document.getElementById('editor').value;
+    fetch('/edit/' + encodeURI(saveName), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: saveContent }) })
         .then(r => r.json()).then(d => {
             if (d.status === 'success') {
-                editorOriginal = document.getElementById('editor').value; setEditorDirty();
-                status.innerText = 'Saved ✓'; status.className = 'text-emerald-400';
+                /* Round15 race fix: save cholar somoy type korle notun edit
+                   'saved' bole mark hobe na — dirty thakbe, autosave abar pathabe. */
+                if (editingFileName === saveName) { editorOriginal = saveContent; setEditorDirty(); }
+                status.innerText = (editingFileName === saveName && document.getElementById('editor').value !== saveContent) ? 'Saved ✓ · aro change ache' : 'Saved ✓'; status.className = 'text-emerald-400';
                 Toast.fire({ icon: 'success', title: 'Saved!' });
                 if (typeof loadFiles === 'function') loadFiles(curPath || '');
             } else { status.innerText = 'Save failed'; status.className = 'text-red-400'; Toast.fire({ icon: 'error', title: stripHtml(d.msg || 'Error') }); }
@@ -2701,7 +2738,7 @@ function createTerminalTab(id, name, mode) {
     tab.term.loadAddon(tab.fit);
     tab.term.open(tel);
     tab.term.writeln('\x1b[38;2;26;79;204mDeveloper X VPS Terminal — ' + tab.name + '\x1b[0m');
-    tab.term.writeln('Type "help" · ↑↓ history · Tab complete · Ctrl+L clear · Ctrl+C cancel · Ctrl+V / right-click paste');
+    tab.term.writeln('Type "help" · ↑↓ history · Tab complete · Ctrl+L clear · Ctrl+Shift+F search · Ctrl+C cancel · Ctrl+V / right-click paste');
     tab.term.writeln('');
     tab.term.onData(d => handleTermData(tab, d));
     tel.addEventListener('compositionstart', () => { tab.composing = true; });
@@ -2718,6 +2755,9 @@ function createTerminalTab(id, name, mode) {
                 return false;
             }
             return true;  // selection নেই → ^C যায় → program kill
+        }
+        if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+            e.preventDefault(); termSearchToggle(true); return false;
         }
         if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
             e.preventDefault();
@@ -2789,6 +2829,43 @@ function toggleLiveView() {
         if (liveViewTimer) { clearInterval(liveViewTimer); liveViewTimer = null; }
         try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
     }
+}
+/* Round15: terminal search — xterm buffer scan, kono addon/server na (low RAM).
+   Match select + scroll kore; Esc close, Enter next, Shift+Enter prev. */
+let dxTermSearchIdx = -1;
+function termSearchToggle(show) {
+    const bar = document.getElementById('termSearchBar'); if (!bar) return;
+    const open = show !== undefined ? show : bar.classList.contains('hidden');
+    bar.classList.toggle('hidden', !open); bar.classList.toggle('flex', open);
+    if (open) { const i = document.getElementById('termSearchInput'); i.focus(); i.select(); termSearchRun(0); }
+    else { const t = termTabs[activeTermIdx]; if (t && t.term) { try { t.term.clearSelection(); t.term.focus(); } catch (e) {} } }
+}
+function termSearchMatches(q) {
+    const tab = termTabs[activeTermIdx]; if (!tab || !tab.term || !q) return [];
+    const buf = tab.term.buffer.active, needle = q.toLowerCase(), out = [];
+    for (let y = 0; y < buf.length; y++) {
+        const line = buf.getLine(y); if (!line) continue;
+        const text = line.translateToString(true), low = text.toLowerCase();
+        let x = low.indexOf(needle);
+        while (x >= 0 && out.length < 500) { out.push({ x, y }); x = low.indexOf(needle, x + Math.max(1, needle.length)); }
+    }
+    return out;
+}
+function termSearchRun(step) {
+    const inp = document.getElementById('termSearchInput'), cnt = document.getElementById('termSearchCount');
+    const tab = termTabs[activeTermIdx]; if (!inp || !tab || !tab.term) return;
+    const q = inp.value.trim(), hits = termSearchMatches(q);
+    if (!q) { cnt.textContent = ''; dxTermSearchIdx = -1; return; }
+    if (!hits.length) { cnt.textContent = '0 match'; dxTermSearchIdx = -1; return; }
+    dxTermSearchIdx = step === 0 ? Math.min(Math.max(dxTermSearchIdx, 0), hits.length - 1)
+        : (dxTermSearchIdx + step + hits.length) % hits.length;
+    const h = hits[dxTermSearchIdx];
+    cnt.textContent = (dxTermSearchIdx + 1) + '/' + hits.length;
+    try { tab.term.scrollToLine(Math.max(0, h.y - 2)); tab.term.select(h.x, h.y, q.length); } catch (e) {}
+}
+function termSearchKey(ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); termSearchToggle(false); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); termSearchRun(ev.shiftKey ? -1 : 1); }
 }
 function clearTerminal() {
     const tab = termTabs[activeTermIdx];
@@ -3389,20 +3466,21 @@ function dxCtxMenu(x, y, items) {
     const mw=m.offsetWidth||230,mh=Math.min(m.offsetHeight||items.length*38,innerHeight-16);
     m.style.left=Math.max(4,Math.min(x,innerWidth-mw-8))+'px';
     m.style.top=Math.max(4,Math.min(y,innerHeight-mh-8))+'px';
-    const btns=[...m.querySelectorAll('button')]; let done=false;
+    /* Round15: disabled pore set hoy (titlebar menu) — prottek key-te enabled recompute */
+    const btns=()=>[...m.querySelectorAll('button:not(:disabled)')]; let done=false;
     const cleanup=(restore=true)=>{if(done)return;done=true;
       document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',keys,true);
       m.remove();if(restore&&returnFocus&&document.contains(returnFocus)){try{returnFocus.focus();}catch(e){}}};
     m._cleanup=cleanup;
     const outside=e=>{if(!m.contains(e.target))cleanup();};
-    const keys=e=>{const i=btns.indexOf(document.activeElement);
+    const keys=e=>{const list=btns();const i=list.indexOf(document.activeElement);
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cleanup();}
-      else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=(i+(e.key==='ArrowDown'?1:-1)+btns.length)%btns.length;btns[n].focus();}
-      else if(e.key==='Home'){e.preventDefault();btns[0]&&btns[0].focus();}
-      else if(e.key==='End'){e.preventDefault();btns.at(-1)&&btns.at(-1).focus();}
-      else if(e.key==='Tab'){e.preventDefault();const n=(i+(e.shiftKey?-1:1)+btns.length)%btns.length;btns[n].focus();}};
-    btns.forEach(b=>b.onclick=()=>{const fn=items[+b.dataset.i][3];cleanup(false);if(fn)fn();});
-    setTimeout(()=>{if(!done){document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',keys,true);btns[0]&&btns[0].focus();}},0);
+      else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.length)list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length].focus();}
+      else if(e.key==='Home'){e.preventDefault();list[0]&&list[0].focus();}
+      else if(e.key==='End'){e.preventDefault();list.at(-1)&&list.at(-1).focus();}
+      else if(e.key==='Tab'){e.preventDefault();if(list.length)list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus();}};
+    btns().forEach(b=>b.onclick=()=>{const fn=items[+b.dataset.i][3];cleanup(false);if(fn)fn();});
+    setTimeout(()=>{if(!done){document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',keys,true);const f=btns()[0];f&&f.focus();}},0);
     return m;
 }
 function dxWinMoveMode(el,mode){
@@ -4285,7 +4363,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r14"></script>
+<script src="/static/macos.js?v=20261228r15"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
