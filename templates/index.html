@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r24">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r25">
 </head>
 <body class="min-h-screen">
 
@@ -684,6 +684,7 @@
                         <div class="pc-icon" data-app="notepad" onclick="pcIconClick(event,'notepad')" ondblclick="dxNotepad()" title="Double-click to open Notepad"><div class="pc-ico"><i class="fas fa-note-sticky"></i></div><span>Notepad</span></div>
                         <div class="pc-icon" data-app="charmap" onclick="pcIconClick(event,'charmap')" ondblclick="dxCharMap()" title="Double-click to open Character Map"><div class="pc-ico"><i class="fas fa-font"></i></div><span>Char Map</span></div>
                         <div class="pc-icon" data-app="sticky" onclick="pcIconClick(event,'sticky')" ondblclick="dxStickyNotes()" title="Double-click to open Sticky Notes"><div class="pc-ico"><i class="fas fa-sticky-note"></i></div><span>Sticky Notes</span></div>
+                        <div class="pc-icon" data-app="calendar" onclick="pcIconClick(event,'calendar')" ondblclick="dxCalendar()" title="Double-click to open Calendar"><div class="pc-ico"><i class="fas fa-calendar-days"></i></div><span>Calendar</span></div>
                         <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -3705,7 +3706,7 @@ function dxLock() {
     l.addEventListener('click',unlock);l.focus();
 }
 function dxRunDialog() {
-    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / sticky / calculator / https://…',
+    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / sticky / calendar / calculator / https://…',
       background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonText:'Run',confirmButtonColor:'#1a4fcc'})
     .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
       const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
@@ -3715,6 +3716,7 @@ function dxRunDialog() {
       if (v==='notepad'||v==='note') return dxNotepad();
       if (v==='charmap'||v==='charmap.exe'||v==='emoji'||v==='symbols'||v==='character map') return dxCharMap();
       if (v==='sticky'||v==='sticky notes'||v==='stickynotes'||v==='notes') return dxStickyNotes();
+      if (v==='calendar'||v==='cal'||v==='events') return dxCalendar();
       if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
       if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
       if (RUN_EXT.includes(extOf(v))) { runFile(res.value.trim()); return; }
@@ -4139,6 +4141,123 @@ function dxStickyNotes() {
     setTimeout(()=>{ const t=grid.querySelector('.dxStickyText'); if(t)t.focus(); },60);
 }
 
+
+function dxCalendar() {
+    const file='Calendar'; const e=dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
+      const t=e.log.el.querySelector('#dxCalTitle'); if(t)t.focus(); return; }
+    const el=dxMakeWindow(file,'log'); const NW=Math.min(780,innerWidth-24),NH=Math.min(600,innerHeight-110);
+    el.style.width=NW+'px'; el.style.height=NH+'px';
+    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
+    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-calendar-days mr-1"></i>Calendar';
+    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-calendar-days"></i> Calendar';
+    /* Sob client-side localStorage-e — server RAM 0. Cap: 500 event. */
+    const MAXE=500, MAXT=120;
+    const pad=n=>String(n).padStart(2,'0');
+    const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    const todayKey=keyOf(new Date());
+    let view=new Date(); view.setDate(1);
+    let selected=todayKey;
+    let events=[];
+    try{ const raw=localStorage.getItem('dxCalendarEvents');
+      if(raw!==null){ const arr=JSON.parse(raw);
+        if(Array.isArray(arr)) events=arr.slice(0,MAXE).map(ev=>({
+          id:String((ev&&ev.id)||Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
+          date:/^\d{4}-\d{2}-\d{2}$/.test(ev&&ev.date)?ev.date:todayKey,
+          time:/^\d{2}:\d{2}$/.test(ev&&ev.time)?ev.time:'',
+          title:String((ev&&ev.title)||'').slice(0,MAXT) })).filter(ev=>ev.title.trim()); }
+    }catch(err){}
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
+    const btn='padding:7px 12px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
+    const inp='padding:8px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none;color-scheme:dark';
+    wrap.innerHTML=
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
+      '<button id="dxCalPrev" aria-label="Previous month" style="'+btn+'"><i class="fas fa-chevron-left"></i></button>'+
+      '<div id="dxCalMonth" style="font-weight:800;color:#fff;font-size:16px;min-width:150px;text-align:center"></div>'+
+      '<button id="dxCalNext" aria-label="Next month" style="'+btn+'"><i class="fas fa-chevron-right"></i></button>'+
+      '<button id="dxCalToday" style="'+btn+';background:#dc2626;border-color:#dc2626;color:#fff">Today</button>'+
+      '<span style="flex:1"></span><span id="dxCalTodayTxt" style="color:#94a3b8;font-size:12px"></span></div>'+
+      '<div style="flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start">'+
+      '<div style="flex:2 1 340px;min-width:290px;padding:12px">'+
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;color:#64748b;font-size:11px;font-weight:800;text-align:center;margin-bottom:4px">'+
+      ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<div>'+d+'</div>').join('')+'</div>'+
+      '<div id="dxCalGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"></div></div>'+
+      '<div style="flex:1 1 240px;min-width:230px;padding:12px;border-left:1px solid #262c36">'+
+      '<div id="dxCalSel" style="font-weight:800;color:#fff;font-size:14px;margin-bottom:8px"></div>'+
+      '<div id="dxCalList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>'+
+      '<input id="dxCalTitle" maxlength="'+MAXT+'" placeholder="Event title lekho…" aria-label="Event title" spellcheck="false" autocomplete="off" style="'+inp+';width:100%;box-sizing:border-box;margin-bottom:6px">'+
+      '<div style="display:flex;gap:6px"><input id="dxCalTime" type="time" aria-label="Event time" style="'+inp+';flex:1;min-width:0">'+
+      '<button id="dxCalAdd" style="'+btn+';background:#dc2626;border-color:#dc2626;color:#fff"><i class="fas fa-plus"></i> Add Event</button></div>'+
+      '<div id="dxCalUpcoming" style="margin-top:14px"></div></div></div>'+
+      '<div id="dxCalStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Event auto-save hoy browser-e (localStorage)</div>';
+    el.appendChild(wrap);
+    const $=id=>wrap.querySelector('#'+id);
+    const status=m=>{$('dxCalStatus').textContent=m;};
+    const save=()=>{ try{ localStorage.setItem('dxCalendarEvents',JSON.stringify(events));
+        status(events.length+' event · saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+      }catch(err){ status('Save fail: browser storage full hote pare'); } };
+    const fmtDate=k=>{ const p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2])
+      .toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'}); };
+    const byDate=k=>events.filter(ev=>ev.date===k)
+      .sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
+    const render=()=>{
+      $('dxCalMonth').textContent=view.toLocaleDateString([],{month:'long',year:'numeric'});
+      $('dxCalTodayTxt').textContent='Aj: '+fmtDate(todayKey);
+      const y=view.getFullYear(), mo=view.getMonth();
+      const first=(new Date(y,mo,1).getDay()+6)%7; /* Mon-first */
+      const days=new Date(y,mo+1,0).getDate();
+      let html='';
+      for(let i=0;i<first;i++) html+='<div></div>';
+      for(let d=1;d<=days;d++){ const k=y+'-'+pad(mo+1)+'-'+pad(d);
+        const n=byDate(k).length, isToday=k===todayKey, isSel=k===selected;
+        html+='<button class="dxCalDay" data-date="'+k+'" aria-label="'+escapeHtml(fmtDate(k))+(n?', '+n+' event':'')+'" aria-pressed="'+isSel+'" '+
+          'style="min-height:52px;border-radius:10px;cursor:pointer;padding:5px 4px;font:inherit;'+
+          'background:'+(isSel?'#dc2626':isToday?'rgba(220,38,38,.16)':'#12161f')+';'+
+          'border:1px solid '+(isToday?'#dc2626':'#232a36')+';color:'+(isSel?'#fff':'#e2e8f0')+'">'+
+          '<div style="font-weight:'+(isToday||isSel?'800':'600')+';font-size:14px">'+d+'</div>'+
+          (n?'<div style="font-size:10px;opacity:.9">'+'●'.repeat(Math.min(n,3))+(n>3?' +'+(n-3):'')+'</div>':'')+'</button>'; }
+      $('dxCalGrid').innerHTML=html;
+      $('dxCalGrid').querySelectorAll('.dxCalDay').forEach(b=>b.onclick=()=>{ selected=b.dataset.date; render(); });
+      $('dxCalSel').textContent=fmtDate(selected)+(selected===todayKey?' · Today':'');
+      const list=byDate(selected);
+      $('dxCalList').innerHTML=list.length?list.map(ev=>
+        '<div style="display:flex;gap:8px;align-items:center;background:#12161f;border:1px solid #232a36;border-radius:10px;padding:8px 10px">'+
+        '<span style="color:#f87171;font-weight:800;font-size:12px;min-width:44px">'+escapeHtml(ev.time||'—')+'</span>'+
+        '<span style="flex:1;color:#e2e8f0;font-size:13px;word-break:break-word">'+escapeHtml(ev.title)+'</span>'+
+        '<button class="dxCalDel" data-id="'+escapeHtml(ev.id)+'" aria-label="Delete event '+escapeHtml(ev.title)+'" title="Delete event" '+
+        'style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:13px;padding:3px 5px"><i class="fas fa-trash"></i></button></div>').join('')
+        :'<div style="color:#94a3b8;font-size:13px;padding:8px 2px">Ei din-e kono event nai</div>';
+      $('dxCalList').querySelectorAll('.dxCalDel').forEach(b=>b.onclick=()=>{
+        events=events.filter(ev=>ev.id!==b.dataset.id); save(); render();
+        status(events.length+' event · ekta delete holo'); });
+      const up=events.filter(ev=>ev.date>=todayKey)
+        .sort((a,b)=>(a.date+(a.time||'99:99')).localeCompare(b.date+(b.time||'99:99'))).slice(0,5);
+      $('dxCalUpcoming').innerHTML='<div style="font-weight:800;color:#fff;font-size:13px;margin-bottom:6px">Upcoming</div>'+
+        (up.length?up.map(ev=>'<div style="color:#cbd5e1;font-size:12px;padding:3px 0">'+
+          '<span style="color:#f87171;font-weight:700">'+escapeHtml(fmtDate(ev.date).replace(/, \d{4}$/,''))+
+          (ev.time?' '+escapeHtml(ev.time):'')+'</span> · '+escapeHtml(ev.title)+'</div>').join('')
+          :'<div style="color:#94a3b8;font-size:12px">Samne kono event nai</div>');
+    };
+    const addEvent=()=>{
+      const title=$('dxCalTitle').value.trim();
+      if(!title){ status('Age event title lekho'); $('dxCalTitle').focus(); return; }
+      if(events.length>=MAXE){ status('Max '+MAXE+' event — age kichu delete koro'); return; }
+      events.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+        date:selected,time:$('dxCalTime').value||'',title:title.slice(0,MAXT)});
+      $('dxCalTitle').value=''; $('dxCalTime').value=''; save(); render();
+      status(events.length+' event · '+fmtDate(selected)+' add holo'); $('dxCalTitle').focus(); };
+    $('dxCalAdd').onclick=addEvent;
+    $('dxCalTitle').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ev.preventDefault();addEvent();} });
+    $('dxCalPrev').onclick=()=>{ view.setMonth(view.getMonth()-1); render(); };
+    $('dxCalNext').onclick=()=>{ view.setMonth(view.getMonth()+1); render(); };
+    $('dxCalToday').onclick=()=>{ const n=new Date(); view=new Date(n.getFullYear(),n.getMonth(),1);
+      selected=todayKey; render(); };
+    e.log={el,timer:null,ports:new Set(),baseline:true};
+    render();
+    setTimeout(()=>{ const t=$('dxCalTitle'); if(t)t.focus(); },60);
+}
+
 /* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
 function pcStartMenu() {
     let m=document.getElementById('pcStartMenu'); if(m){m.remove();return;}
@@ -4155,6 +4274,7 @@ function pcStartMenu() {
       '<button data-act="notepad"><i class="fas fa-note-sticky"></i>Notepad</button>'+
       '<button data-act="charmap"><i class="fas fa-font"></i>Character Map</button>'+
       '<button data-act="sticky"><i class="fas fa-sticky-note"></i>Sticky Notes</button>'+
+      '<button data-act="calendar"><i class="fas fa-calendar-days"></i>Calendar</button>'+
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
@@ -4176,6 +4296,7 @@ function pcStartMenu() {
         else if(a==='notepad')dxNotepad();
         else if(a==='charmap')dxCharMap();
         else if(a==='sticky')dxStickyNotes();
+        else if(a==='calendar')dxCalendar();
         else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
@@ -4888,14 +5009,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r24"></script>
+<script src="/static/macos.js?v=20261228r25"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r24';
+  s.src = '/static/tunnel.js?v=20261228r25';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
