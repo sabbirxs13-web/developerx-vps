@@ -204,6 +204,13 @@ document.querySelectorAll('.dx-tun-chip').forEach(c => c.onclick = () => {
 showParse();
 window.dxTunnelOpen = open;
 window.dxTunnel = open;
+window.dxTunnelToggle = async function(){
+  open();
+  await refresh();
+  const t = current();
+  if (t && (t.status === 'running' || t.status === 'starting')) await stop();
+  else await start(false);
+};
 
 /* Desktop icon + Dock button (macOS shell thakle dock-e, na hole desktop-e) */
 function addLaunchers() {

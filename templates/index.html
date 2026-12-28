@@ -843,7 +843,7 @@
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                         <div><div class="flex justify-between mb-1"><span class="text-gray-500">CPU</span><b class="text-blue-400" id="ps-cpu">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-cpu-bar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-cpu-sub">—</p></div>
                         <div><div class="flex justify-between mb-1"><span class="text-gray-500">RAM</span><b class="text-cyan-400" id="ps-ram">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-ram-bar" class="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-ram-sub">—</p></div>
-                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">Disk</span><b class="text-emerald-400" id="ps-disk">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-disk-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-disk-sub">—</p></div>
+                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">Host filesystem</span><b class="text-emerald-400" id="ps-disk">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-disk-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-disk-sub">—</p></div>
                         <div class="space-y-1 text-[11px]"><p class="flex justify-between"><span class="text-gray-500">Load 1/5/15</span><b class="text-gray-200" id="ps-load">—</b></p><p class="flex justify-between"><span class="text-gray-500">Net ↓/↑</span><b class="text-gray-200" id="ps-net">—</b></p><p class="flex justify-between"><span class="text-gray-500">Panel uptime</span><b class="text-gray-200" id="ps-uptime">—</b></p></div>
                     </div>
                 </div>
@@ -991,7 +991,7 @@
                             <div class="space-y-2 text-[10px]">
                                 <div class="flex justify-between"><span class="text-gray-500">Python:</span><span class="text-green-500">Available</span></div>
                                 <div class="flex justify-between"><span class="text-gray-500">Node.js:</span><span class="text-green-500">Available</span></div>
-                                <div class="flex justify-between"><span class="text-gray-500">Storage:</span><span class="text-white" id="profile-storage">—</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Storage:</span><span class="text-white" id="profile-storage">Ephemeral (resets on deploy)</span></div>
                             </div>
                         </div>
                         <div class="panel p-4">
@@ -2628,7 +2628,7 @@ function updateStats() {
         const R = d.real || {};
         set('cpu', d.cpu); set('ram', d.ram); set('uptime', d.uptime);
         set('net_in', d.net_in); set('net_out', d.net_out);
-        set('sb-cpu', d.cpu); set('sb-ram', d.ram); set('profile-storage', d.disk);
+        set('sb-cpu', d.cpu); set('sb-ram', d.ram);
         const c = (R.cpu_percent===null||R.cpu_percent===undefined)?null:Number(R.cpu_percent);
         const r = (R.ram_percent===null||R.ram_percent===undefined)?null:Number(R.ram_percent);
         const cpuSub = R.cpu_limit_cores?('limit '+R.cpu_limit_cores+' CPU'):(R.cpu_cores_used!==null&&R.cpu_cores_used!==undefined?R.cpu_cores_used+' core used':'—');
@@ -2649,7 +2649,7 @@ function updateStats() {
         /* Processes real panel */
         set('ps-cpu', d.cpu); set('ps-cpu-sub', cpuSub); bar('ps-cpu-bar', c);
         set('ps-ram', d.ram); set('ps-ram-sub', ramSub + (R.ram_source?' · '+R.ram_source:'')); bar('ps-ram-bar', r);
-        set('ps-disk', d.disk); set('ps-disk-sub', (R.disk_percent===null||R.disk_percent===undefined?'—':R.disk_percent+'% used') + ' · folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—')); bar('ps-disk-bar', R.disk_percent);
+        set('ps-disk', d.disk); set('ps-disk-sub', 'host total, not your quota · ' + (R.disk_percent===null||R.disk_percent===undefined?'—':R.disk_percent+'% used') + ' · folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—') + ' / quota ' + (R.user_quota_mb||'—') + 'MB'); bar('ps-disk-bar', R.disk_percent);
         set('ps-load', '—'); const _lr=document.getElementById('ps-load'); if(_lr&&_lr.parentElement)_lr.parentElement.style.display='none';
         set('ps-net', '↓' + d.net_in + ' ↑' + d.net_out);
         set('ps-uptime', fmtDurJS(R.panel_uptime_sec));
@@ -3692,7 +3692,7 @@ function dxSettingsExtra(cat) {
     '<a class="btn btn-gray" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Download workspace zip</a>' +
     '<button class="btn" style="background:#7f1d1d;color:#fff" onclick="dxResetSettings()"><i class="fas fa-rotate-left"></i> Reset settings</button></div>' +
     '<p class="dx-set-note">Workspace zip-e tomar file thakbe (log/cache/node_modules bad, boro file cap ache). Server redeploy-e file muche jay bole backup rekho.</p>';
-  if (cat === 'system') return '<div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
+  if (cat === 'system') return '<div class="dx-set-note"><b>Storage:</b> Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
     '<div class="dx-set-note"><b>Shortcuts:</b> Win+E Files · Win+R Run · Win+D Desktop · Win+L Lock · Win+I Settings · ' +
     'Alt+Tab Switch · Ctrl+Shift+Esc Task Manager · Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste</div>';
   if (cat === 'appearance') return '<p class="dx-set-note">Wallpaper: uporer Desktop Wallpaper picker (photo + gradient). Light theme panel-e apply hoy; desktop photo wallpaper jemon ache temon thake.</p>';
@@ -3739,6 +3739,12 @@ function dxRenderSettings() {
   if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo(); else if (typeof dxSysInfoTimer !== 'undefined') clearInterval(dxSysInfoTimer);
   if (dxSettingsCat === 'security' && !q) dxLoadSessionInfo();
 }
+window.dxOpenSettingsCategory = function(cat) {
+  dxSettingsCat = cat;
+  if (typeof dxRenderSettings === 'function') dxRenderSettings();
+  const b = document.getElementById('dxSettingsBody');
+  if (b) setTimeout(() => b.scrollIntoView({block:'start'}), 60);
+};
 let dxSysInfoCache = null, dxSysInfoTimer = null;
 function dxLoadSystemInfo() {
   const el = document.getElementById('dxSystemInfo'); if (!el) return;
@@ -3836,15 +3842,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228b"></script>
+<script src="/static/macos.js?v=20261228c"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228b';
-  s.onload = () => { window.__dxTunnelLoading = false; if (window.dxTunnelOpen) window.dxTunnelOpen(); };
+  s.src = '/static/tunnel.js?v=20261228c';
+  s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
 };
