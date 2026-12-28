@@ -122,7 +122,7 @@ function transformWindow(w){ if(w.dataset.macDone)return; const title=w.querySel
 }
 function genieMinimize(w,appId){ if(!w||w.style.display==='none'||w.dataset.dxMinimizing)return;
  const target=document.querySelector('#macDockPinned [data-app="'+appId+'"]')||$('#pcStartBtn');
- const finish=()=>{w.style.display='none';delete w.dataset.dxMinimizing;if(window.dxWinPersist)dxWinPersist();};
+ const finish=()=>{w.style.display='none';w.classList.remove('dx-genie');delete w.dataset.dxMinimizing;if(window.dxFocusNextVisible)dxFocusNextVisible(w);if(window.dxWinPersist)dxWinPersist();};
  if(!target||!w.animate||localStorage.getItem('dxReduceMotion')==='1'){finish();return;}
  w.dataset.dxMinimizing='1'; const r=w.getBoundingClientRect(),t=target.getBoundingClientRect();
  const dx=(t.left+t.width/2)-(r.left+r.width/2), dy=(t.top+t.height/2)-(r.top+r.height/2);

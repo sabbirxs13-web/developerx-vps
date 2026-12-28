@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r13">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r14">
 </head>
 <body class="min-h-screen">
 
@@ -1966,8 +1966,11 @@ const PC_APPS = { vpc: ['Browser', 'fa-chrome'], console: ['Terminal', 'fa-termi
 
 /* Claude round3 snap: halves/top-max, ghost, restore geometry, <768 off */
 function dxLowRamOn(){return document.body.classList.contains('mac-low-ram')||document.body.classList.contains('dx-low-ram')||localStorage.getItem('dxLowRam')!=='0';}
-function dxSnapArea(el){if(el.classList.contains('pc-window')){const d=document.getElementById('pcDesktop');const r=d.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height,ox:0,oy:0};}
- return{left:0,top:0,width:innerWidth,height:Math.max(240,innerHeight-64),ox:0,oy:0};}
+function dxSnapArea(el){const dock=document.getElementById('pcTaskbar');const dockTop=dock?dock.getBoundingClientRect().top:innerHeight;
+ if(el.classList.contains('pc-window')){const d=document.getElementById('pcDesktop');const r=d.getBoundingClientRect();
+  /* Round14: maximized/snap window dock-er niche dhukbe na (dock top - 8px gap) */
+  return{left:r.left,top:r.top,width:r.width,height:Math.max(240,Math.min(r.height,dockTop-8-r.top)),ox:0,oy:0};}
+ return{left:0,top:0,width:innerWidth,height:Math.max(240,Math.min(innerHeight-64,dockTop-8)),ox:0,oy:0};}
 function dxSnapRect(side,a){const hw=Math.floor(a.width/2),hh=Math.floor(a.height/2);
  if(side==='max')return[0,0,a.width,a.height]; if(side==='left')return[0,0,hw,a.height];
  if(side==='right')return[a.width-hw,0,hw,a.height]; if(side==='tl')return[0,0,hw,hh];
@@ -1991,7 +1994,7 @@ function dxSnapRestore(el){if(!el||!el.dataset.snap)return false;el.style.left=(
  delete el.dataset.snap;el.dataset.max='0';const ic=el.querySelector('.pc-win-max i');if(ic)ic.className='fas fa-square';if(el.classList.contains('pc-window'))dxWinPersist();return true;}
 function pcFocus(w) {
     if (!w) return;
-    document.querySelectorAll('.pc-window.focused').forEach(x => x.classList.remove('focused'));
+    document.querySelectorAll('.pc-window.focused,.run-window.focused').forEach(x => x.classList.remove('focused'));
     document.querySelectorAll('.pc-task-btn.active').forEach(x => x.classList.remove('active'));
     w.classList.add('focused');
     w.style.zIndex = dxNextWinZ();
@@ -2129,7 +2132,18 @@ function openApp(id) {
     addTaskBtn(id, app[0], app[1]);
     pcFocus(w); dxWinPersist();
 }
-function minWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'none'; dxWinPersist(); } }
+/* Round14: minimize/close-er por focus porer visible window-te jabe, stale focused thakbe na */
+function dxFocusNextVisible(exclude){
+    const vis=[...document.querySelectorAll('.pc-window,.run-window')]
+      .filter(x=>x!==exclude&&x.style.display!=='none'&&x.offsetParent!==null)
+      .sort((a,b)=>(+b.style.zIndex||0)-(+a.style.zIndex||0));
+    document.querySelectorAll('.pc-window.focused,.run-window.focused').forEach(x=>x.classList.remove('focused'));
+    document.querySelectorAll('.pc-task-btn.active').forEach(x=>x.classList.remove('active'));
+    const next=vis[0]; if(!next)return;
+    if(next.classList.contains('run-window'))dxFocusRun(next); else pcFocus(next);
+}
+window.dxFocusNextVisible=dxFocusNextVisible;
+function minWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'none'; dxFocusNextVisible(w); dxWinPersist(); } }
 function maxWin(id) {
     const w=document.getElementById('win-'+id); if(!w)return;
     if(w.dataset.snap==='max'){dxSnapRestore(w);}
@@ -2141,7 +2155,7 @@ function focusWin(id) { const w = document.getElementById('win-' + id); if (w) {
 function closeWin(id) {
     const w = document.getElementById('win-' + id); if (w) w.remove();
     const b = document.getElementById('task-' + id); if (b) b.remove();
-    dxWinPersist();
+    dxFocusNextVisible(null); dxWinPersist();
 }
 function addTaskBtn(id, name, ico) {
     const bar = document.getElementById('pcTaskApps');
@@ -3012,7 +3026,8 @@ function dxDock() {
     return d;
 }
 function dxFocusRun(el) {
-    document.querySelectorAll('.run-window.focused').forEach(x => x.classList.remove('focused'));
+    document.querySelectorAll('.pc-window.focused,.run-window.focused').forEach(x => x.classList.remove('focused'));
+    document.querySelectorAll('.pc-task-btn.active').forEach(x => x.classList.remove('active'));
     el.classList.add('focused'); el.style.zIndex = dxNextWinZ();
     document.querySelectorAll('#runDock button').forEach(b => b.classList.toggle('active', b.dataset.win === el.id));
 }
@@ -3046,10 +3061,10 @@ function dxMakeWindow(file, kind) {
     dockBtn.dataset.win = el.id;
     dockBtn.innerHTML = '<i class="' + icon + '"></i> ' + escapeHtml(file.split('/').pop()) + (isBrowser ? ' · Browser' : ' · Logs');
     dockBtn.title = title;
-    dockBtn.onclick = () => { if (el.style.display === 'none' || !el.classList.contains('focused')) { el.style.display = 'flex'; dxFocusRun(el); } else el.style.display = 'none'; };
+    dockBtn.onclick = () => { if (el.style.display === 'none' || !el.classList.contains('focused')) { el.style.display = 'flex'; dxFocusRun(el); } else { el.style.display = 'none'; dxFocusNextVisible(el); } };
     dockBtn.oncontextmenu = e => { e.preventDefault(); dxCtxMenu(e.clientX, e.clientY, [
         ['focus','fa-window-restore','Restore / Focus', () => { el.style.display='flex'; dxFocusRun(el); }],
-        ['min','fa-minus','Minimize', () => el.style.display='none'],
+        ['min','fa-minus','Minimize', () => { el.style.display='none'; dxFocusNextVisible(el); }],
         ['close','fa-xmark','Close window (bot cholbe)', () => dxCloseOne(file, kind)],
         ['stop','fa-stop','Stop bot + close', () => stopFile(file)],
     ]); };
@@ -4270,7 +4285,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r13"></script>
+<script src="/static/macos.js?v=20261228r14"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
