@@ -7,7 +7,7 @@ const APPS=[
  ['files','Files','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
  ['vpc','Browser','fa-globe','dock-browser'],['processes','Processes','fa-microchip','dock-processes'],
  ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc'],['clock','Clock','fa-clock','dock-clock'],['paint','Paint','fa-palette','dock-paint'],['trash','Trash','fa-trash','dock-trash']];
-const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
+const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',tunnel:'Tunnel',winclean:'WinClean',github:'GitHub',activity:'Activity',requirements:'Requirements',calc:'Calculator',clock:'Clock',paint:'Paint',trash:'Trash'};
 let activeApp='DeveloperX', batteryTxt='';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openMacApp(id){ if(id==='tunnel'){window.dxTunnel&&dxTunnel();setActive('Tunnel');return;} if(id==='winclean'){window.runFile&&runFile('WinClean.bat');setActive('WinClean');return;} if(id==='calc'){window.dxCalculator&&dxCalculator();setActive('Calculator');return;} if(id==='clock'){window.dxClock&&dxClock();setActive('Clock');return;} if(id==='paint'){window.dxPaint&&dxPaint();setActive('Paint');return;} if(id==='trash'){openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);return;} if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
@@ -56,9 +56,12 @@ function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createEl
  document.addEventListener('click',e=>{if(!e.target.closest('.mac-menu-pop,.mac-side-panel,#macMenuBar'))closePops();});
 }
 
-const DOCK_DEFAULT=['files','console','vpc','processes','agent','profile','tunnel','winclean'];
-function dockPins(){ try{const v=JSON.parse(localStorage.getItem('dxDockPinsV2')||'null');if(Array.isArray(v))return v.filter(id=>APPS.some(a=>a[0]===id));}catch(e){} return [...DOCK_DEFAULT]; }
-function savePins(v){localStorage.setItem('dxDockPinsV2',JSON.stringify(v));}
+const DOCK_DEFAULT=['files','console','vpc','processes','agent','profile','tunnel','winclean','calc','clock','paint'];
+function dockPins(){ try{let v=JSON.parse(localStorage.getItem('dxDockPinsV3')||'null');
+ if(!Array.isArray(v)){v=JSON.parse(localStorage.getItem('dxDockPinsV2')||'null');
+  if(Array.isArray(v)){v=v.filter(id=>APPS.some(a=>a[0]===id));['calc','clock','paint'].forEach(id=>{if(!v.includes(id))v.push(id);});savePins(v);return v;}}
+ if(Array.isArray(v))return v.filter(id=>APPS.some(a=>a[0]===id));}catch(e){} return [...DOCK_DEFAULT]; }
+function savePins(v){localStorage.setItem('dxDockPinsV3',JSON.stringify(v));}
 function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
  try{PC_APPS.github=['GitHub','fa-github'];PC_APPS.activity=['Activity','fa-clock-rotate-left'];PC_APPS.requirements=['Requirements','fa-cubes'];}catch(e){}
  const start=$('#pcStartBtn'); if(start){start.innerHTML='<i class="fas fa-border-all"></i>';start.title='Start (Ctrl+Esc)';start.dataset.label='Start';start.setAttribute('aria-label','Start');start.onclick=()=>startMenu();}
@@ -73,7 +76,7 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
    return '<button class="mac-dock-item '+a[3]+(running.includes(id)?' running':'')+'" data-app="'+id+'" data-label="'+a[1]+'" aria-label="'+a[1]+'"><i class="fas '+a[2]+'"></i><span class="mac-dock-badge" data-badge="'+id+'"></span><span class="dot"></span></button>';}).join('')+
    ''; // Trash dock-e na, desktop rail-e
   pin.querySelectorAll('[data-app]').forEach(b=>{const id=b.dataset.app;
-   b.onclick=()=>{ if(id==='calc'||id==='clock'||id==='winclean'||id==='tunnel'){openMacApp(id);setTimeout(render,60);return;}
+   b.onclick=()=>{ if(id==='calc'||id==='clock'||id==='paint'||id==='winclean'||id==='tunnel'){openMacApp(id);setTimeout(render,60);return;}
      const w=document.getElementById('win-'+id);
      if(w){ if(w.style.display==='none'||!w.classList.contains('focused'))focusWin(id); else minWin(id); }
      else openMacApp(id); setTimeout(render,60); };
@@ -167,7 +170,7 @@ function overlay(id,html){ closeOverlay(); const o=document.createElement('div')
   e.preventDefault(); f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus(); });
  return o; }
 function closeOverlay(){ const had=$$('.mac-overlay').length; $$('.mac-overlay').forEach(e=>e.remove()); document.body.classList.remove('dx-launcher-open'); if(had){let t=launcherReturnFocus; if(!t||t===document.body||!document.contains(t))t=$('#macSpotBtn')||$('#pcStartBtn'); if(t){try{t.focus({preventScroll:true});}catch(e){}}} if(had)launcherReturnFocus=null; }
-function launchpad(){ launcherReturnFocus=document.activeElement; const extra=[['calc','Calculator','fa-calculator','dock-processes'],['wall','Wallpaper','fa-image','dock-agent'],['trash','Trash','fa-trash','dock-trash']];
+function launchpad(){ launcherReturnFocus=document.activeElement; const extra=[['wall','Wallpaper','fa-image','dock-agent']];
  const o=overlay('macLaunchpad','<input id="macLaunchSearch" placeholder="Search" autocomplete="off" aria-label="Search apps"><div class="mac-launch-grid" id="macLaunchGrid"></div>');
  const all=[...APPS,...extra]; const grid=$('#macLaunchGrid',o);
  const render=q=>{grid.innerHTML=all.filter(a=>a[1].toLowerCase().includes(q)).map(a=>'<button class="mac-launch-app" data-id="'+a[0]+'"><span class="ico '+a[3]+'"><i class="fas '+a[2]+'"></i></span>'+a[1]+'</button>').join('');
@@ -190,7 +193,7 @@ function tunnelStartStop(){ setActive('Tunnel');
  if(window.dxTunnelToggle){window.dxTunnelToggle();return;}
  window.__dxTunnelPending='toggle'; if(window.dxTunnel)dxTunnel(); }
 const LAUNCHER_ITEMS=[
- ...APPS.slice(0,8).map(a=>({label:a[1],hint:'App',icon:a[2],cls:a[3],keywords:a[0]+' app open',fn:()=>openMacApp(a[0])})),
+ ...APPS.map(a=>({label:a[1],hint:'App',icon:a[2],cls:a[3],keywords:a[0]+' app open',fn:()=>openMacApp(a[0])})),
  {label:'Toggle Low RAM',hint:'Action',icon:'fa-leaf',cls:'dock-processes',keywords:'lowram ram performance battery saver',fn:toggleLowRam},
  {label:'Tunnel Start / Stop',hint:'Action',icon:'fa-globe',cls:'dock-tunnel',keywords:'tunnel cloudflare public url start stop',fn:tunnelStartStop},
  {label:'Settings: System & RAM',hint:'Settings',icon:'fa-gear',cls:'dock-settings',keywords:'settings system ram storage ephemeral about',fn:()=>openSettingsCategory('system')},
@@ -219,7 +222,7 @@ function spotlight(){ launcherReturnFocus=document.activeElement;
  setTimeout(()=>$('#macSpotInput',o)?.focus(),30); }
 function startMenu(){ if($('#macStartMenu')){closeOverlay();return;}
  launcherReturnFocus=document.activeElement;
- const pinned=APPS.slice(0,8);
+ const pinned=['files','console','vpc','processes','agent','profile','tunnel','winclean','calc','clock','paint','trash'].map(id=>APPS.find(a=>a[0]===id)).filter(Boolean);
  const o=overlay('macStartMenu','<div class="dx-start-box" role="dialog" aria-label="Start menu">'+
   '<input id="dxStartInput" placeholder="Search apps & actions" autocomplete="off" aria-label="Search apps and actions">'+
   '<div class="dx-start-head">Pinned</div><div class="dx-start-pinned">'+
@@ -291,7 +294,7 @@ function desktopIcons(){
  const GW=92, GH=98, TOP=46;
  const loadPos=()=>{try{return JSON.parse(localStorage.getItem('dxIconPos')||'{}')}catch(e){return{}}};
  const savePos=p=>localStorage.setItem('dxIconPos',JSON.stringify(p));
- const RAIL=['trash','calc','files','console'];
+ const RAIL=['trash','calc','clock','paint','files','console'];
  $$('.pc-icon',wrap).forEach(ic=>{ic.style.display=RAIL.includes(ic.dataset.app)?'':'none';});
  RAIL.forEach(id=>{const ic=wrap.querySelector('[data-app="'+id+'"]');if(ic)wrap.appendChild(ic);});
  const icons=()=>RAIL.map(id=>wrap.querySelector('[data-app="'+id+'"]')).filter(Boolean);

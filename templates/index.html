@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r20">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r21">
 </head>
 <body class="min-h-screen">
 
@@ -4152,7 +4152,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const b=ev.target.closest('.pc-task-btn'); if(!b)return;
         ev.preventDefault();
         const id=b.id.replace('task-','');
-        const pins=(()=>{try{return JSON.parse(localStorage.getItem('dxDockPinsV2')||'[]');}catch(e){return[];}})();
+        const pins=(()=>{try{return JSON.parse(localStorage.getItem('dxDockPinsV3')||'[]');}catch(e){return[];}})();
         const pinned=pins.includes(id);
         dxCtxMenu(ev.clientX, ev.clientY, [
             ['focus','fa-window-restore','Restore / Focus',()=>focusWin(id)],
@@ -4166,7 +4166,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ['sep'],
             [pinned?'unpin':'pin','fa-thumbtack',pinned?'Unpin from Dock':'Pin to Dock',()=>{
               let v=pins; v=pinned?v.filter(x=>x!==id):[...v,id];
-              localStorage.setItem('dxDockPinsV2',JSON.stringify(v));
+              localStorage.setItem('dxDockPinsV3',JSON.stringify(v));
               if(window.__macDockRender)window.__macDockRender();}],
             ['close','fa-xmark','Close window',()=>closeWin(id)],
         ]);
@@ -4639,14 +4639,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r20"></script>
+<script src="/static/macos.js?v=20261228r21"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r20';
+  s.src = '/static/tunnel.js?v=20261228r21';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
