@@ -14,6 +14,12 @@ css.textContent = `
 .dx-tun-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;background:inherit;border-radius:18px 18px 0 0}
 .dx-tun-head h2{font-size:16px;margin:0;flex:1}
 .dx-tun-body{padding:16px 18px}
+.dx-tun-urlbar{position:sticky;top:57px;z-index:3;display:flex;gap:8px;align-items:center;padding:10px 18px;background:rgba(15,20,32,.96);border-bottom:1px solid rgba(255,255,255,.1)}
+.dx-tun-urlbar .dot{width:9px;height:9px;border-radius:50%;background:#64748b;flex:none}
+.dx-tun-urlbar.live .dot{background:#34d399}
+.dx-tun-urlbar input{flex:1;min-width:0;background:#0c0e16;border:1px solid #262b3a;color:#e5e7eb;border-radius:8px;padding:8px 10px;font-size:13px}
+.dx-tun-urlbar button{border:none;border-radius:8px;padding:8px 13px;font-weight:700;cursor:pointer;background:#0284c7;color:#fff}
+.dx-tun-urlbar button:disabled{opacity:.4;cursor:not-allowed}
 .dx-tun-warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin-bottom:14px}
 .dx-tun-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
 .dx-tun-row label{font-size:11px;color:#9ca3af;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
@@ -44,6 +50,7 @@ win.innerHTML = `<div class="dx-tun-card" role="dialog" aria-label="Tunnel Manag
   <div class="dx-tun-head"><span style="font-size:20px">🌐</span><h2>Tunnel Manager</h2>
   <span id="dxTunStatus" style="font-size:12px;color:#9ca3af"></span>
   <button class="dx-tun-x" id="dxTunClose" title="Close">✕</button></div>
+  <div class="dx-tun-urlbar" id="dxTunUrlBar"><span class="dot"></span><input id="dxTunUrlInput" readonly value="Tunnel off — Run dile public URL ekhane asbe" aria-label="Tunnel public URL"><button id="dxTunBarCopy" disabled>Copy</button><button id="dxTunBarOpen" disabled>Open</button></div>
   <div class="dx-tun-body">
     <div class="dx-tun-warn">⚠️ <b>Public URL mane link jana jekeu dhukte parbe.</b> Website-er port (3000/8000) expose koro. Panel-er nijer port expose korle login page-o public hobe — tokhon alada confirm chaibe. Tunnel default <b>off</b>, Stop dile URL sathe sathe more jabe.</div>
     <div class="dx-tun-prov" id="dxTunProv"></div>
@@ -95,18 +102,20 @@ function current() {
   return state.tunnels.find(t => t.provider === p && !r.error && t.port === r.port && t.host === r.host) ||
          state.tunnels.find(t => t.status === 'running' || t.status === 'starting');
 }
+function visibleProviders() {
+  // Clean list: localtunnel hidden; ngrok shudhu token set thakle.
+  return state.providers.filter(p => p.id !== 'localtunnel' && (p.id !== 'ngrok' || p.token_set));
+}
 function render() {
   const prov = $('dxTunProv'), sel = $('dxTunSel'), keep = sel.value;
-  prov.innerHTML = state.providers.map(p => `
+  const providers = visibleProviders();
+  prov.innerHTML = providers.map(p => `
     <div class="dx-tun-p ${p.id === (keep || 'cloudflare') ? 'sel' : ''}" data-p="${p.id}">
-      <b>${esc(p.name)} ${p.token
-        ? `<span class="dx-tun-badge tok">${p.token_set ? 'token set ✓' : 'token lagbe'}</span>`
-        : '<span class="dx-tun-badge">token lage na</span>'}
-      ${p.installed ? '' : '<span class="dx-tun-badge no">binary nai</span>'}</b>
+      <b>${esc(p.name)}${p.token ? ' <span class="dx-tun-badge tok">token set</span>' : ''}${p.installed ? '' : ' <span class="dx-tun-badge no">unavailable</span>'}</b>
       <small>${esc(p.note)}</small></div>`).join('');
-  sel.innerHTML = state.providers.map(p =>
+  sel.innerHTML = providers.map(p =>
     `<option value="${p.id}">${esc(p.name)}${p.token ? ' (token)' : ''}</option>`).join('');
-  sel.value = keep && state.providers.some(p => p.id === keep) ? keep : 'cloudflare';
+  sel.value = keep && providers.some(p => p.id === keep) ? keep : 'cloudflare';
   prov.querySelectorAll('.dx-tun-p').forEach(el => el.onclick = () => { sel.value = el.dataset.p; render(); });
   const t = current();
   const running = t && (t.status === 'running' || t.status === 'starting');
@@ -115,6 +124,16 @@ function render() {
   $('dxTunStatus').textContent = running ? (t.url ? '● Live' : '● Start hocche…') : '○ Off';
   $('dxTunStatus').style.color = running ? '#6ee7b7' : '#9ca3af';
   const fwd = t && (t.forwarded_url || t.url);
+  const bar = $('dxTunUrlBar'), barIn = $('dxTunUrlInput');
+  if (bar && barIn) {
+    const live = !!(t && t.url);
+    bar.classList.toggle('live', live);
+    barIn.value = live ? fwd : (running ? 'Tunnel start hocche… public URL asche' : 'Tunnel off — Run dile public URL ekhane asbe');
+    $('dxTunBarCopy').disabled = !live;
+    $('dxTunBarOpen').disabled = !live;
+    $('dxTunBarCopy').onclick = async () => { try { await navigator.clipboard.writeText(fwd); toast('Tunnel URL copy hoyeche'); } catch(e){ prompt('Copy koro:', fwd); } };
+    $('dxTunBarOpen').onclick = () => window.open(fwd.startsWith('http') ? fwd : 'http://' + fwd, '_blank', 'noopener');
+  }
   $('dxTunUrl').innerHTML = t && t.url ? `<div class="dx-tun-url">
       <div style="flex:1;min-width:220px"><a href="${esc(fwd.startsWith('http') ? fwd : 'http://' + fwd)}" target="_blank" rel="noopener">${esc(fwd)}</a>
       <div style="font-size:11.5px;color:#a7f3d0;margin-top:4px">↪ forward hocche: ${esc(t.target || '')} · ${esc(t.path_note || '')}</div></div>
@@ -183,6 +202,7 @@ $('dxTunLocalUrl').oninput = () => { showParse(); };
 document.querySelectorAll('.dx-tun-chip').forEach(c => c.onclick = () => {
   $('dxTunLocalUrl').value = 'http://localhost:' + c.dataset.port; showParse(); render(); });
 showParse();
+window.dxTunnelOpen = open;
 window.dxTunnel = open;
 
 /* Desktop icon + Dock button (macOS shell thakle dock-e, na hole desktop-e) */

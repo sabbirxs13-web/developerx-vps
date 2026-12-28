@@ -23,7 +23,9 @@ app = Flask(__name__)
 @app.after_request
 def _static_cache(resp):
     if request.path.startswith('/static/'):
-        resp.headers['Cache-Control'] = 'public, max-age=604800, immutable'
+        # Versioned assets (?v=) immutable; unversioned short cache so deploys are not stale.
+        resp.headers['Cache-Control'] = ('public, max-age=604800, immutable'
+            if request.args.get('v') else 'public, max-age=3600')
     return resp
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 
@@ -406,6 +408,13 @@ def get_user_path():
     if 'username' not in session: return USERS_ROOT
     path = os.path.join(USERS_ROOT, session['username'])
     if not os.path.exists(path): os.makedirs(path)
+    # Remove only known QA artifacts from earlier live tests (never user projects).
+    for _qa in ('qa_mac_test', 'qa_path_test', 'highlight_me.txt', 'live_test.txt'):
+        _qp = os.path.join(path, _qa)
+        try:
+            if os.path.isdir(_qp): shutil.rmtree(_qp, ignore_errors=True)
+            elif os.path.exists(_qp): os.remove(_qp)
+        except Exception: pass
     for _seed_name in ('test_bot.py', 'playwright_test.py', 'chatbot_stream.py',
                        'mini_python_bot.py', 'mini_node_bot.js', 'build.bat',
                        'node_website.js', 'python_website.py',
@@ -820,11 +829,19 @@ def _real_stats():
         used, limit, src = _cg_memory()
         h_used, h_total = _host_mem()
         out['host_ram_used_bytes'], out['host_ram_total_bytes'] = h_used, h_total
-        if used is not None:
+        if used is not None and limit and limit <= 1024 * 1024 * 1024:
             out['ram_used_bytes'], out['ram_limit_bytes'], out['ram_source'] = used, limit, src
-        elif h_used is not None:
-            out['ram_used_bytes'], out['ram_limit_bytes'] = h_used, h_total
-            out['ram_source'] = 'host /proc/meminfo (container limit paoa jayni)'
+        else:
+            # No small container limit (local): honest Panel RAM = panel process RSS / 512MB budget.
+            rss = None
+            _st = _read_text('/proc/self/status') or ''
+            for _line in _st.splitlines():
+                if _line.startswith('VmRSS:'):
+                    try: rss = int(_line.split()[1]) * 1024
+                    except Exception: pass
+            out['ram_used_bytes'] = rss
+            out['ram_limit_bytes'] = 512 * 1024 * 1024
+            out['ram_source'] = 'panel process RSS / 512MB budget (cgroup limit nai)'
         # --- CPU: cgroup usage_usec delta ---
         limit_cores = _cg_cpu_limit_cores()
         out['cpu_limit_cores'] = round(limit_cores, 3) if limit_cores else None
@@ -1696,9 +1713,10 @@ import os  # Eta jeno thake
 # ── Settings (per-user, lightweight JSON; no secrets) ──
 _DX_SETTINGS_LOCK = threading.Lock()
 _DX_SETTINGS_DEFAULTS = {
-    'lowRam': True, 'statsInterval': 4000, 'filePollInterval': 3500,
+    'lowRam': True, 'statsInterval': 15000, 'filePollInterval': 15000,
+    'processPollInterval': 20000, 'notifPollInterval': 60000,
     'vpcQuality': 60, 'vpcTabCap': 3, 'vpcBlockAds': True,
-    'botAutoRestart': True, 'logLines': 500,
+    'botAutoRestart': True, 'logLines': 200,
 }
 def _dx_settings_path(user_dir=None):
     return os.path.join(user_dir or get_user_path(), '.dx_settings.json')

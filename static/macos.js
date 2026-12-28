@@ -6,11 +6,11 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const APPS=[
  ['files','Files','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
  ['vpc','Browser','fa-chrome','dock-browser'],['processes','Processes','fa-microchip','dock-processes'],
- ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['github','GitHub','fa-github','dock-terminal'],['activity','Activity','fa-clock-rotate-left','dock-processes'],['requirements','Requirements','fa-cubes','dock-agent'],['calc','Calculator','fa-calculator','dock-processes']];
+ ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['github','GitHub','fa-github','dock-terminal'],['activity','Activity','fa-clock-rotate-left','dock-processes'],['requirements','Requirements','fa-cubes','dock-agent'],['calc','Calculator','fa-calculator','dock-processes']];
 const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
 let activeApp='DeveloperX', batteryTxt='';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openMacApp(id){ if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
+function openMacApp(id){ if(id==='tunnel'){window.dxTunnel&&dxTunnel();setActive('Tunnel');return;} if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
 function setActive(n){activeApp=n;const e=$('#macActiveApp');if(e)e.textContent=n;document.title=n+' — DeveloperX';}
 function toast(t){ if(window.Toast) Toast.fire({icon:'info',title:t}); }
 function closePops(){ $$('.mac-menu-pop,.mac-side-panel').forEach(e=>e.remove()); $$('#macMenuBar button.open').forEach(e=>e.classList.remove('open')); }
@@ -51,7 +51,7 @@ function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createEl
  document.addEventListener('click',e=>{if(!e.target.closest('.mac-menu-pop,.mac-side-panel,#macMenuBar'))closePops();});
 }
 
-function dockPins(){ try{const v=JSON.parse(localStorage.getItem('dxDockPins')||'null');if(Array.isArray(v))return v;}catch(e){} return APPS.map(a=>a[0]); }
+function dockPins(){ try{const v=JSON.parse(localStorage.getItem('dxDockPins')||'null');if(Array.isArray(v)){if(!v.includes('tunnel'))v.push('tunnel');return v;}}catch(e){} return APPS.map(a=>a[0]); }
 function savePins(v){localStorage.setItem('dxDockPins',JSON.stringify(v));}
 function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
  try{PC_APPS.github=['GitHub','fa-github'];PC_APPS.activity=['Activity','fa-clock-rotate-left'];PC_APPS.requirements=['Requirements','fa-cubes'];}catch(e){}
@@ -83,7 +83,7 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
    badge.textContent=n;badge.classList.toggle('show',n>0);badge.title=n+' running process';}catch(e){} }
  render(); window.__macDockRender=render;
  new MutationObserver(()=>render()).observe($('#pcWindows')||document.body,{childList:true});
- setInterval(updateProcBadge,5000);
+ setInterval(updateProcBadge,20000); // LowRAM exact process poll
 }
 
 function transformWindow(w){ if(w.dataset.macDone)return; const title=w.querySelector('.pc-win-title,.run-win-title'); if(!title)return; w.dataset.macDone='1';
@@ -269,20 +269,24 @@ function desktopIcons(){
 }
 
 /* ── Detailed SVG icon glyphs (inline, low RAM) ── */
-const GLYPH={
-files:'<svg viewBox="0 0 48 48"><path d="M24 4v40" stroke="rgba(255,255,255,.55)" stroke-width="2"/><circle cx="15" cy="19" r="3.2" fill="#fff"/><circle cx="33" cy="19" r="3.2" fill="#fff"/><path d="M11 32c4 5 22 5 26 0" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg>',
-console:'<svg viewBox="0 0 48 48"><path d="M10 14l12 10-12 10" stroke="#4ade80" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 36h14" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
-vpc:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#2563eb" stroke-width="3.4"/><polygon points="32,13 27,27 15,35 20,21" fill="#ef4444"/><polygon points="32,13 27,27 20,21" fill="#f8fafc"/><circle cx="24" cy="24" r="2.6" fill="#1e3a8a"/></svg>',
-processes:'<svg viewBox="0 0 48 48"><path d="M6 30h9l5-16 7 24 5-12h10" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-agent:'<svg viewBox="0 0 48 48"><path d="M24 4l4.5 14L43 22l-14.5 4L24 40l-4.5-14L5 22l14.5-4z" fill="#fff"/><circle cx="38" cy="38" r="4" fill="#fde68a"/></svg>',
-profile:'<svg viewBox="0 0 48 48"><g fill="#f8fafc"><circle cx="24" cy="24" r="7"/><g id="gt"><rect x="21" y="4" width="6" height="11" rx="2.4"/></g><use href="#gt" transform="rotate(45 24 24)"/><use href="#gt" transform="rotate(90 24 24)"/><use href="#gt" transform="rotate(135 24 24)"/><use href="#gt" transform="rotate(180 24 24)"/><use href="#gt" transform="rotate(225 24 24)"/><use href="#gt" transform="rotate(270 24 24)"/><use href="#gt" transform="rotate(315 24 24)"/></g><circle cx="24" cy="24" r="3.4" fill="#64748b"/></svg>',
-winclean:'<svg viewBox="0 0 48 48"><path d="M31 5l6 6-13 15-6-6z" fill="#fef3c7"/><path d="M18 20l-9 17c7 3 15 1 20-5l-5-7z" fill="#fff"/><path d="M13 33l4 4M19 30l4 4" stroke="#22c55e" stroke-width="2.6" stroke-linecap="round"/><path d="M38 30l1.6 4L44 36l-4.4 1.6L38 42l-1.6-4.4L32 36l4.4-2z" fill="#fde68a"/></svg>',
-tunnel:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="3.6"/><ellipse cx="24" cy="24" rx="8.5" ry="18" fill="none" stroke="#fff" stroke-width="3"/><path d="M6.5 19h35M6.5 29h35" stroke="#fff" stroke-width="3"/></svg>',
-trash:'<svg viewBox="0 0 48 48"><path d="M12 14h24l-2.4 27a4 4 0 0 1-4 3.6H18.4a4 4 0 0 1-4-3.6z" fill="#f8fafc" stroke="#6b7280" stroke-width="2"/><path d="M8 14h32M19 14V8h10v6" stroke="#4b5563" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M19 21v15M24 21v15M29 21v15" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/></svg>',
-calc:'<svg viewBox="0 0 48 48"><rect x="10" y="5" width="28" height="38" rx="5" fill="#1f2937"/><rect x="15" y="10" width="18" height="8" rx="2" fill="#a7f3d0"/><g fill="#fff"><circle cx="17" cy="25" r="2.6"/><circle cx="24" cy="25" r="2.6"/><circle cx="31" cy="25" r="2.6"/><circle cx="17" cy="33" r="2.6"/><circle cx="24" cy="33" r="2.6"/></g><circle cx="31" cy="33" r="3" fill="#f97316"/></svg>',
-launchpad:'<svg viewBox="0 0 48 48"><g><rect x="6" y="6" width="15" height="15" rx="4.5" fill="#f87171"/><rect x="27" y="6" width="15" height="15" rx="4.5" fill="#fbbf24"/><rect x="6" y="27" width="15" height="15" rx="4.5" fill="#34d399"/><rect x="27" y="27" width="15" height="15" rx="4.5" fill="#60a5fa"/></g></svg>',
-github:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#111827"/><path d="M24 12a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-3c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 24 12z" fill="#fff"/></svg>'};
-function beautifyIcons(){
+/* SVG sprite: saturated flat Fluent tiles, white glyph, no pastel/glow */
+const DX_SPRITE = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+'<symbol id="dx-i-files" viewBox="0 0 48 48"><path d="M5 13a4 4 0 0 1 4-4h9l5 6h16a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#fff"/></symbol>' +
+'<symbol id="dx-i-console" viewBox="0 0 48 48"><path d="M11 13l13 11-13 11" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 37h12" stroke="#fff" stroke-width="6" stroke-linecap="round"/></symbol>' +
+'<symbol id="dx-i-vpc" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="4"/><ellipse cx="24" cy="24" rx="8" ry="18" fill="none" stroke="#fff" stroke-width="3.4"/><path d="M6 19h36M6 29h36" stroke="#fff" stroke-width="3.4"/></symbol>' +
+'<symbol id="dx-i-processes" viewBox="0 0 48 48"><path d="M5 29h10l5-17 7 25 5-13h11" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
+'<symbol id="dx-i-agent" viewBox="0 0 48 48"><path d="M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#fff"/></symbol>' +
+'<symbol id="dx-i-profile" viewBox="0 0 48 48"><g fill="#fff"><circle cx="24" cy="24" r="7"/><rect x="21" y="3" width="6" height="12" rx="2"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(45 24 24)"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(90 24 24)"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(135 24 24)"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(180 24 24)"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(225 24 24)"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(270 24 24)"/><rect x="21" y="3" width="6" height="12" rx="2" transform="rotate(315 24 24)"/></g></symbol>' +
+'<symbol id="dx-i-winclean" viewBox="0 0 48 48"><path d="M32 4l7 7-14 16-7-7z" fill="#fff"/><path d="M18 20L7 39c8 4 18 2 24-6l-6-8z" fill="#fff"/></symbol>' +
+'<symbol id="dx-i-tunnel" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="4"/><path d="M10 32c8-12 20-12 28 0M24 8v10M17 14l7 7 7-7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
+'<symbol id="dx-i-trash" viewBox="0 0 48 48"><path d="M12 14h24l-2 28H14z" fill="#fff"/><path d="M7 14h34M19 14V7h10v7" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>' +
+'<symbol id="dx-i-calc" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="4" fill="#fff"/><rect x="16" y="11" width="16" height="7" fill="#0D9488"/><g fill="#0D9488"><circle cx="17" cy="26" r="2.6"/><circle cx="24" cy="26" r="2.6"/><circle cx="31" cy="26" r="2.6"/><circle cx="17" cy="35" r="2.6"/><circle cx="24" cy="35" r="2.6"/><circle cx="31" cy="35" r="2.6"/></g></symbol>' +
+'<symbol id="dx-i-launchpad" viewBox="0 0 48 48"><g fill="#fff"><rect x="6" y="6" width="15" height="15" rx="3"/><rect x="27" y="6" width="15" height="15" rx="3"/><rect x="6" y="27" width="15" height="15" rx="3"/><rect x="27" y="27" width="15" height="15" rx="3"/></g></symbol>' +
+'<symbol id="dx-i-github" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#fff"/><circle cx="17" cy="21" r="3" fill="#0F172A"/><circle cx="31" cy="21" r="3" fill="#0F172A"/><path d="M15 32c5 5 13 5 18 0" stroke="#0F172A" stroke-width="4" fill="none" stroke-linecap="round"/></symbol>' +
+'</defs></svg>';
+function dxSprite(){ if(!document.getElementById('dxIconSprite')){const d=document.createElement('div');d.id='dxIconSprite';d.innerHTML=DX_SPRITE;document.body.appendChild(d);} }
+const GLYPH={}; ['files','console','vpc','processes','agent','profile','winclean','tunnel','trash','calc','launchpad','github'].forEach(id=>GLYPH[id]='<svg aria-hidden="true"><use href="#dx-i-'+id+'"></use></svg>');
+function beautifyIcons(){ dxSprite();
  $$('#pcIcons .pc-icon').forEach(ic=>{const g=GLYPH[ic.dataset.app];const box=ic.querySelector('.pc-ico');
   if(g&&box&&!box.dataset.svg){box.dataset.svg='1';box.innerHTML=g;}});
  $$('#macDockPinned [data-app],#macDockPinned [data-trash]').forEach(b=>{

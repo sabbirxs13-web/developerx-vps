@@ -553,7 +553,7 @@
         .editor-container.dx-editor-light #editor{caret-color:#0f172a!important}
         .editor-container.dx-editor-midnight{background:#000!important}
     </style>
-    <link rel="stylesheet" href="/static/macos.css">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228b">
 </head>
 <body class="min-h-screen">
 
@@ -641,6 +641,7 @@
                         <div class="pc-icon" data-app="files" onclick="pcIconClick(event,'files')" ondblclick="openApp('files')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#f59e0b] to-[#ef4444]"><i class="fas fa-folder-open"></i></div><span>Files</span></div>
                         <div class="pc-icon" data-app="processes" onclick="pcIconClick(event,'processes')" ondblclick="openApp('processes')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#10b981] to-[#059669]"><i class="fas fa-microchip"></i></div><span>Processes</span></div>
                         <div class="pc-icon" data-app="agent" onclick="pcIconClick(event,'agent')" ondblclick="openApp('agent')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#a855f7] to-[#d946ef]"><i class="fas fa-robot"></i></div><span>Agent</span></div>
+                        <div class="pc-icon" data-app="tunnel" onclick="pcIconClick(event,'tunnel')" ondblclick="dxTunnel()" title="Double-click to open Tunnel"><div class="pc-ico"><i class="fas fa-globe"></i></div><span>Tunnel</span></div>
                         <div class="pc-icon" data-app="profile" onclick="pcIconClick(event,'profile')" ondblclick="openApp('profile')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-user-cog"></i></div><span>Settings</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -2630,22 +2631,26 @@ function updateStats() {
         set('sb-cpu', d.cpu); set('sb-ram', d.ram); set('profile-storage', d.disk);
         const c = (R.cpu_percent===null||R.cpu_percent===undefined)?null:Number(R.cpu_percent);
         const r = (R.ram_percent===null||R.ram_percent===undefined)?null:Number(R.ram_percent);
-        const cpuSub = [R.cpu_limit_cores?('limit '+R.cpu_limit_cores+' CPU'):(R.cpu_cores_used!==null&&R.cpu_cores_used!==undefined?R.cpu_cores_used+' core used':null),
-                        (R.host_cpu_percent!==null&&R.host_cpu_percent!==undefined)?'host '+R.host_cpu_percent+'%':null].filter(Boolean).join(' · ') || '—';
+        const cpuSub = R.cpu_limit_cores?('limit '+R.cpu_limit_cores+' CPU'):(R.cpu_cores_used!==null&&R.cpu_cores_used!==undefined?R.cpu_cores_used+' core used':'—');
+        const ramMB = R.ram_used_bytes==null?'—':(R.ram_used_bytes/1048576).toFixed(1);
+        const ramLimMB = R.ram_limit_bytes==null?'512':(R.ram_limit_bytes/1048576).toFixed(0);
+        const ramTxt = 'Panel RAM ' + ramMB + ' / ' + ramLimMB + ' MB';
         const ramSub = r===null?'—':(r+'% used');
+        const ramColor = r===null?'#94a3b8':(r>=85?'#f87171':(r>=60?'#fbbf24':'#34d399'));
+        set('ram', ramTxt); set('sb-ram', ramTxt); set('ps-ram', ramTxt);
+        ['sb-ram-bar','ps-ram-bar'].forEach(id=>{const e=document.getElementById(id); if(e)e.style.background=ramColor;});
+        ['ram','sb-ram','ps-ram'].forEach(id=>{const e=document.getElementById(id); if(e)e.style.color=ramColor;});
         set('cpu-sub', cpuSub); set('ram-sub', ramSub);
-        set('sb-detail', 'Load ' + (R.load?R.load.join(' / '):'—') + ' · Disk ' + d.disk + ' · ↓' + d.net_in + ' ↑' + d.net_out);
-        const srcTxt = 'CPU: ' + (R.cpu_source||'—') + ' · RAM: ' + (R.ram_source||'—') +
-            (R.host_ram_total_bytes ? ' · Host RAM ' + fmtBytesJS(R.host_ram_used_bytes) + ' / ' + fmtBytesJS(R.host_ram_total_bytes) : '') +
-            ' · Folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—') + ' / quota ' + (R.user_quota_mb||'—') + 'MB' +
-            ' · Panel uptime ' + fmtDurJS(R.panel_uptime_sec);
+        set('sb-detail', 'Folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—') + ' · ↓' + d.net_in + ' ↑' + d.net_out);
+        const srcTxt = 'Panel RAM: cgroup limit · Folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—') +
+            ' / quota ' + (R.user_quota_mb||'—') + 'MB · Panel uptime ' + fmtDurJS(R.panel_uptime_sec);
         set('statsSource', srcTxt); set('procStatsSource', srcTxt);
         bar('sb-cpu-bar', c); bar('sb-ram-bar', r);
         /* Processes real panel */
         set('ps-cpu', d.cpu); set('ps-cpu-sub', cpuSub); bar('ps-cpu-bar', c);
         set('ps-ram', d.ram); set('ps-ram-sub', ramSub + (R.ram_source?' · '+R.ram_source:'')); bar('ps-ram-bar', r);
         set('ps-disk', d.disk); set('ps-disk-sub', (R.disk_percent===null||R.disk_percent===undefined?'—':R.disk_percent+'% used') + ' · folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—')); bar('ps-disk-bar', R.disk_percent);
-        set('ps-load', R.load?R.load.join(' / '):'—');
+        set('ps-load', '—'); const _lr=document.getElementById('ps-load'); if(_lr&&_lr.parentElement)_lr.parentElement.style.display='none';
         set('ps-net', '↓' + d.net_in + ' ↑' + d.net_out);
         set('ps-uptime', fmtDurJS(R.panel_uptime_sec));
         /* Charts: shudhu real value push, null hole fake 0 na */
@@ -3421,11 +3426,11 @@ const DXS_DEFAULTS = {
   showExtensions:true, previewPane:false, fileRenderCap:250,
   termFont:13, termBlink:true, termScrollback:2000, termBell:false, termShell:'cmd',
   editorTheme:'dark', editorFont:13, editorTab:4, editorWrap:false, editorLines:true, editorAutosave:false,
-  botAutoRestart:true, logLines:500, notifyFinish:true, notifyCrash:true, statsInterval:4000,
+  botAutoRestart:true, logLines:200, notifyFinish:true, notifyCrash:true, statsInterval:15000,
   vpcQuality:60, vpcRefresh:650, vpcTabCap:3, vpcBlockAds:true, vpcIdleClose:10,
   toastOn:true, toastSound:false, toastPos:'bottom-end',
   lockTimeout:0, reduceMotion:false, highContrast:false, largerText:false,
-  lowRam:true, filePollInterval:3500, processPollInterval:5000, notifPollInterval:30000
+  lowRam:true, filePollInterval:15000, processPollInterval:20000, notifPollInterval:60000
 };
 let DXS = {...DXS_DEFAULTS};
 try { Object.assign(DXS, JSON.parse(localStorage.getItem('dxSettings') || '{}')); } catch(e) {}
@@ -3475,7 +3480,7 @@ function dxApplySettings(changed) {
   const b = document.body, root = document.documentElement;
   const light = DXS.theme === 'light' || (DXS.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
   b.classList.toggle('dx-light', !!light);
-  b.classList.toggle('dx-no-anim', !DXS.windowAnim || DXS.reduceMotion || DXS.lowRam && DXS.windowAnim === false);
+  b.classList.toggle('dx-no-anim', !DXS.windowAnim || DXS.reduceMotion || !!DXS.lowRam);
   b.classList.toggle('dx-reduce-motion', !!DXS.reduceMotion);
   b.classList.toggle('dx-high-contrast', !!DXS.highContrast);
   b.classList.toggle('dx-larger-text', !!DXS.largerText);
@@ -3484,7 +3489,7 @@ function dxApplySettings(changed) {
   b.classList.toggle('dx-taskbar-large', DXS.taskbarSize === 'large');
   b.classList.toggle('dx-low-ram', !!DXS.lowRam);
   root.style.setProperty('--dx-accent', DXS.accent || '#2563eb');
-  root.style.setProperty('--dx-blur', (DXS.lowRam ? Math.min(+DXS.blur || 0, 8) : (+DXS.blur || 0)) + 'px');
+  root.style.setProperty('--dx-blur', (DXS.lowRam ? 4 : Math.min(+DXS.blur || 0, 14)) + 'px');
   root.style.setProperty('--dx-panel-alpha', String(Math.max(55, Math.min(100, +DXS.panelAlpha || 92)) / 100));
   root.style.fontSize = ((+DXS.fontScale || 100) / 100 * 16) + 'px';
   root.style.colorScheme = light ? 'light' : 'dark';
@@ -3534,20 +3539,21 @@ function dxApplySettings(changed) {
   if (changed && changed.startsWith('vpc')) dxRestartVpcTimers();
   if (changed === 'lockTimeout') dxArmLockTimer();
 }
-function dxPollMs(base) {
-  // Low RAM: interval lomba; hidden tab-e poll puropuri bondho (caller check kore)
-  return DXS.lowRam ? Math.max(base, base * 1.5) : base;
+function dxPollMs(base, kind) {
+  // Low RAM exact locked intervals; hidden tab-e poll puropuri bondho (caller check kore)
+  if (DXS.lowRam) return {stats:15000, file:15000, process:20000, notif:60000}[kind] || Math.max(base, 15000);
+  return base;
 }
 function dxStartPolling() {
   dxPollTimers.forEach(clearInterval); dxPollTimers = [];
   const add = (fn, ms) => dxPollTimers.push(setInterval(() => { if (!document.hidden) fn(); }, ms));
-  add(updateStats, dxPollMs(+DXS.statsInterval || 4000));
-  add(syncRunningFiles, dxPollMs(+DXS.processPollInterval || 5000));
+  add(updateStats, dxPollMs(+DXS.statsInterval || 15000, 'stats'));
+  add(syncRunningFiles, dxPollMs(+DXS.processPollInterval || 20000, 'process'));
   add(() => {
     const v = document.getElementById('viewProcesses');
     if (v && !v.classList.contains('hidden')) loadProcesses();
-  }, dxPollMs(+DXS.processPollInterval || 5000));
-  add(checkNotifications, dxPollMs(+DXS.notifPollInterval || 30000));
+  }, dxPollMs(+DXS.processPollInterval || 20000, 'process'));
+  add(checkNotifications, dxPollMs(+DXS.notifPollInterval || 60000, 'notif'));
 }
 let dxFileWatchTimer = null;
 function dxRestartFileWatcher() {
@@ -3558,7 +3564,7 @@ function dxRestartFileWatcher() {
     const pe = document.getElementById('pathEdit');
     if (pe && !pe.classList.contains('hidden')) return;
     loadFiles(curPath, {watch:true, quiet:true});
-  }, dxPollMs(+DXS.filePollInterval || 3500));
+  }, dxPollMs(+DXS.filePollInterval || 15000, 'file'));
 }
 function dxRestartVpcTimers() {
   const v = document.getElementById('viewVpc');
@@ -3730,25 +3736,36 @@ function dxRenderSettings() {
       };
     }
   });
-  if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo();
+  if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo(); else if (typeof dxSysInfoTimer !== 'undefined') clearInterval(dxSysInfoTimer);
   if (dxSettingsCat === 'security' && !q) dxLoadSessionInfo();
 }
-let dxSysInfoCache = null;
+let dxSysInfoCache = null, dxSysInfoTimer = null;
 function dxLoadSystemInfo() {
   const el = document.getElementById('dxSystemInfo'); if (!el) return;
   const render = d => {
     const R = d.real || {}, V = d.versions || {};
-    const mb = n => n == null ? '—' : (n / 1048576).toFixed(1) + ' MB';
-    el.innerHTML = '<b>Real system</b><br>CPU: ' + (R.cpu_percent ?? '—') + '% · RAM: ' + mb(R.ram_used_bytes) +
-      ' / ' + mb(R.ram_limit_bytes) + ' (' + (R.ram_percent ?? '—') + '%) · ' + escapeHtml(R.ram_source||'') + '<br>Load: ' + (R.load ? R.load.join(' / ') : '—') +
-      ' · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) + '<br>Python ' + escapeHtml(V.python || '—') +
-      ' · Node ' + escapeHtml(V.node || '—') + '<br>ffmpeg: ' + escapeHtml(V.ffmpeg || '—') +
-      '<br>yt-dlp: ' + escapeHtml(V.yt_dlp || '—') + '<br>' + escapeHtml(V.platform || '') +
-      ' · Shell: ' + escapeHtml(V.shell || '—') + ' · User: ' + escapeHtml(d.user || '—');
+    const used = R.ram_used_bytes==null?null:R.ram_used_bytes/1048576;
+    const lim = R.ram_limit_bytes==null?512:R.ram_limit_bytes/1048576;
+    const pct = R.ram_percent==null?(used==null?null:used/lim*100):R.ram_percent;
+    const color = pct==null?'#94a3b8':(pct>=85?'#f87171':(pct>=60?'#fbbf24':'#34d399'));
+    el.innerHTML = '<b>Panel RAM</b> <span style="color:'+color+';font-weight:700">' +
+      (used==null?'—':used.toFixed(1)) + ' / ' + lim.toFixed(0) + ' MB' +
+      (pct==null?'':' ('+pct+'%)') + '</span>' +
+      '<div style="height:8px;background:rgba(148,163,184,.25);border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:'+(pct==null?0:Math.min(100,pct))+'%;background:'+color+'"></div></div>' +
+      'CPU: ' + (R.cpu_percent ?? '—') + '% · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) +
+      '<br>Python ' + escapeHtml(V.python || '—') + ' · Node ' + escapeHtml(V.node || '—') +
+      '<br>ffmpeg: ' + escapeHtml(V.ffmpeg || '—') + '<br>yt-dlp: ' + escapeHtml(V.yt_dlp || '—') +
+      '<br>' + escapeHtml(V.platform || '') + ' · Shell: ' + escapeHtml(V.shell || '—') + ' · User: ' + escapeHtml(d.user || '—');
   };
-  if (dxSysInfoCache) { render(dxSysInfoCache); return; }
-  fetch('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
-    .catch(() => { el.textContent = 'System info load fail.'; });
+  const load = () => {
+    const v = document.getElementById('viewProfile');
+    if (document.hidden || !document.getElementById('dxSystemInfo') || (v && v.classList.contains('hidden'))) return;
+    fetch('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
+      .catch(() => { el.textContent = 'System info load fail.'; });
+  };
+  load();
+  clearInterval(dxSysInfoTimer);
+  dxSysInfoTimer = setInterval(load, 20000); // only while Settings/System open; load() guards visibility
 }
 function dxLoadSessionInfo() {
   const el = document.getElementById('dxSessionInfo'); if (!el) return;
@@ -3819,7 +3836,18 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js"></script>
-<script src="/static/tunnel.js"></script>
+<script src="/static/macos.js?v=20261228b"></script>
+<script>
+/* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
+window.dxTunnel = function(){
+  if (window.__dxTunnelLoading) return;
+  window.__dxTunnelLoading = true;
+  const s = document.createElement('script');
+  s.src = '/static/tunnel.js?v=20261228b';
+  s.onload = () => { window.__dxTunnelLoading = false; if (window.dxTunnelOpen) window.dxTunnelOpen(); };
+  s.onerror = () => { window.__dxTunnelLoading = false; };
+  document.head.appendChild(s);
+};
+</script>
 </body>
 </html>

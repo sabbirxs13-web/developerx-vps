@@ -113,3 +113,24 @@ body.mac-low-ram #pcTaskbar{backdrop-filter:blur(14px) saturate(1.4);-webkit-bac
 /* Balanced glass: windows readable, halka transparency, pani-pani na */
 .pc-window,.run-window{background:linear-gradient(150deg,rgba(30,41,82,.92),rgba(15,23,42,.94) 58%,rgba(46,16,101,.90))!important;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
 body.mac-low-ram .pc-window,body.mac-low-ram .run-window{backdrop-filter:blur(8px)}
+
+/* ── Locked decision list: flat Fluent tiles, dock scrim, exact radii ── */
+body.pc-mode #pcTaskbar{background:rgba(15,20,32,.88)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body.mac-low-ram #pcTaskbar{backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
+.pc-ico::before,.mac-dock-item::before,#pcStartBtn::before,.mac-launch-app .ico::before{display:none!important}
+.pc-ico{border-radius:10px!important;box-shadow:none!important;border:0!important}
+.mac-dock-item,.pc-task-btn,#pcStartBtn{border-radius:12px!important;box-shadow:none!important;border:0!important}
+.mac-launch-app .ico{border-radius:6px!important;box-shadow:none!important}
+.mac-menu-pop button,.mac-spot-results button{border-radius:6px!important}
+.pc-icon span{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.75)!important}
+.pc-icon[data-app=files] .pc-ico,.dock-finder{background:#D97706!important}
+.pc-icon[data-app=console] .pc-ico,.dock-terminal{background:#0F172A!important}
+.pc-icon[data-app=profile] .pc-ico,.dock-settings{background:#475569!important}
+.pc-icon[data-app=tunnel] .pc-ico,.dock-tunnel{background:#0284C7!important}
+.pc-icon[data-app=winclean] .pc-ico{background:#059669!important}
+.pc-icon[data-app=vpc] .pc-ico,.dock-browser{background:#2563EB!important;color:#fff!important}
+.pc-icon[data-app=processes] .pc-ico,.dock-processes{background:#0D9488!important}
+.pc-icon[data-app=agent] .pc-ico,.dock-agent{background:#7C3AED!important}
+.dock-trash{background:#475569!important;color:#fff!important}
+#pcStartBtn{background:#2563EB!important}
+body.mac-low-ram *,body.dx-low-ram *{animation:none!important;transition:none!important}
