@@ -614,6 +614,13 @@
         #viewProfile #dxLoginHistory>div,#viewProfile #dxBlockedIps>div{border-radius:12px!important;padding:12px 16px!important;margin:8px 0!important}
         #viewProfile #dxSettingsBody>.dx-settings-card{margin-top:16px}
         #viewProfile #dxSettingsCardHolder{display:none!important}
+        /* Windows drill-down: list -> vitore page, back */
+        #viewProfile .dx-settings-shell{display:block}
+        #viewProfile .dx-settings-nav{padding:8px}
+        #viewProfile .dx-set-nav{width:100%;padding:14px 16px;font-size:13px;border-radius:12px}
+        #viewProfile .dx-set-nav .chev{margin-left:auto;opacity:.55}
+        #viewProfile .dx-set-back{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;margin-bottom:14px;border-radius:10px;border:1px solid var(--dx-border);background:var(--dx-surface2);color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer}
+        #viewProfile .dx-set-back:hover{border-color:var(--dx-accent2);color:#fff}
         @media(max-width:760px){ #viewProfile .dx-settings-shell{grid-template-columns:1fr}#viewProfile .dx-settings-card{padding:16px!important}}
         #dxPreviewPane{border-top:1px solid #1b2030;padding:12px 16px;font-size:12px;color:#cbd5e1;background:rgba(2,6,23,.45)}
         .editor-container.dx-editor-light{background:#f8fafc!important}
@@ -647,8 +654,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r43">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r43">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r44">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r44">
 </head>
 <body class="min-h-screen">
 
@@ -4150,7 +4157,7 @@ const DXS_DEFAULTS = {
 let DXS = {...DXS_DEFAULTS};
 try { Object.assign(DXS, JSON.parse(localStorage.getItem('dxSettings') || '{}')); } catch(e) {}
 window.DXS = DXS;
-let dxSettingsCat = 'appearance', dxSettingsSaveT = null, dxPollTimers = [], dxLockTimer = null, dxVpcIdleTimer = null;
+let dxSettingsCat = 'appearance', dxSettingsDetail = false, dxSettingsSaveT = null, dxPollTimers = [], dxLockTimer = null, dxVpcIdleTimer = null;
 let dxPrevRunning = null, dxEditorSaveT = null, dxFileRenderLimit = DXS.fileRenderCap || 250;
 
 function dxSet(key, val, quiet) {
@@ -4437,10 +4444,14 @@ function dxSettingsExtra(cat) {
 function dxRenderSettings() {
   const nav = document.getElementById('dxSettingsNav'), body = document.getElementById('dxSettingsBody');
   if (!nav || !body) return;
+  const q0 = ((document.getElementById('dxSettingsSearch') || {}).value || '').trim();
+  const showDetail = dxSettingsDetail || !!q0;
+  nav.style.display = showDetail ? 'none' : '';
+  body.style.display = showDetail ? '' : 'none';
   nav.innerHTML = DXS_CATS.map(c =>
-    '<button type="button" data-cat="' + c[0] + '" class="dx-set-nav' + (c[0] === dxSettingsCat ? ' active' : '') + '">' +
-    '<i class="fas ' + c[2] + '"></i><span>' + c[1] + '</span></button>').join('');
-  nav.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { dxSettingsCat = b.dataset.cat; dxRenderSettings(); });
+    '<button type="button" data-cat="' + c[0] + '" class="dx-set-nav">' +
+    '<i class="fas ' + c[2] + '"></i><span>' + c[1] + '</span><i class="fas fa-chevron-right chev"></i></button>').join('');
+  nav.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { dxSettingsCat = b.dataset.cat; dxSettingsDetail = true; dxRenderSettings(); });
   const q = (document.getElementById('dxSettingsSearch') || {}).value || '';
   let html = '';
   if (q.trim()) {
@@ -4449,10 +4460,12 @@ function dxRenderSettings() {
       const rows = (DXS_ROWS[c[0]] || []).filter(r => (c[1] + ' ' + r[1] + ' ' + r[2]).toLowerCase().includes(needle));
       if (rows.length) html += '<h4 class="dx-set-head">' + c[1] + '</h4>' + rows.map(r => dxSettingRow(c[0], r)).join('');
     });
-    if (!html) html = '<p class="dx-set-note">Kichu pai ni — onno word diye search koro.</p>';
+    html = '<button type="button" class="dx-set-back" onclick="dxSettingsBack()"><i class="fas fa-arrow-left"></i> Back</button>' +
+      (html || '<p class="dx-set-note">Kichu pai ni — onno word diye search koro.</p>');
   } else {
     const cat = DXS_CATS.find(c => c[0] === dxSettingsCat) || DXS_CATS[0];
-    html = '<h4 class="dx-set-head"><i class="fas ' + cat[2] + '"></i> ' + cat[1] + '</h4>' +
+    html = '<button type="button" class="dx-set-back" onclick="dxSettingsBack()"><i class="fas fa-arrow-left"></i> Back</button>' +
+      '<h4 class="dx-set-head"><i class="fas ' + cat[2] + '"></i> ' + cat[1] + '</h4>' +
       (DXS_ROWS[cat[0]] || []).map(r => dxSettingRow(cat[0], r)).join('') + dxSettingsExtra(cat[0]);
   }
   // innerHTML bodlanor age card gula holder-e rescue (na hole node hariye jabe)
@@ -4486,8 +4499,13 @@ function dxRenderSettings() {
   if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo(); else if (typeof dxEveryOff === 'function') dxEveryOff('sysInfo');
   if (dxSettingsCat === 'security' && !q) { dxLoadSessionInfo(); dxLoadLoginHistory(); }
 }
+window.dxSettingsBack = function() {
+  dxSettingsDetail = false;
+  const si = document.getElementById('dxSettingsSearch'); if (si) si.value = '';
+  dxRenderSettings();
+};
 window.dxOpenSettingsCategory = function(cat) {
-  dxSettingsCat = cat;
+  dxSettingsCat = cat; dxSettingsDetail = true;
   if (typeof dxRenderSettings === 'function') dxRenderSettings();
   const b = document.getElementById('dxSettingsBody');
   if (b) setTimeout(() => b.scrollIntoView({block:'start'}), 60);
@@ -4709,15 +4727,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r43"></script>
-<script src="/static/mobile.js?v=20261228r43"></script>
+<script src="/static/macos.js?v=20261228r44"></script>
+<script src="/static/mobile.js?v=20261228r44"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r43';
+  s.src = '/static/tunnel.js?v=20261228r44';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
