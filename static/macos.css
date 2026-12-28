@@ -176,3 +176,10 @@ body.mac-low-ram *,body.dx-low-ram *{animation:none!important;transition:none!im
 .dx-start-footer button:hover{background:rgba(255,255,255,.12)}
 .dx-start-footer i{margin-right:5px}
 @media(max-width:767px){#macStartMenu{padding:0;justify-content:flex-end}.dx-start-box{width:100%;max-width:none;height:min(560px,calc(100dvh - 70px));max-height:calc(100dvh - 70px);border-radius:18px 18px 0 0}body.dx-launcher-open #pcTaskbar{display:none!important}}
+
+/* Claude round3 */
+#dxLock{z-index:100000!important}
+body.dx-locked #pcTaskbar,body.dx-locked #macMenuBar,body.dx-locked #pcIcons{pointer-events:none!important}
+#pcIcons .pc-icon[data-app=trash] .pc-ico{background:#475569!important}
+#pcIcons .pc-icon[data-app=calc] .pc-ico{background:#0D9488!important}
+@media(max-width:767px){#dxSnapGhost{display:none!important}}

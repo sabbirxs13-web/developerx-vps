@@ -151,8 +151,8 @@ const LAUNCHER_ITEMS=[
  ...APPS.slice(0,8).map(a=>({label:a[1],hint:'App',icon:a[2],cls:a[3],keywords:a[0]+' app open',fn:()=>openMacApp(a[0])})),
  {label:'Toggle Low RAM',hint:'Action',icon:'fa-leaf',cls:'dock-processes',keywords:'lowram ram performance battery saver',fn:toggleLowRam},
  {label:'Tunnel Start / Stop',hint:'Action',icon:'fa-globe',cls:'dock-tunnel',keywords:'tunnel cloudflare public url start stop',fn:tunnelStartStop},
- {label:'Settings: System & RAM',hint:'Settings',icon:'fa-microchip',cls:'dock-settings',keywords:'settings system ram storage ephemeral about',fn:()=>openSettingsCategory('system')},
- {label:'Settings: Appearance',hint:'Settings',icon:'fa-palette',cls:'dock-agent',keywords:'settings appearance theme wallpaper accent blur',fn:()=>openSettingsCategory('appearance')}
+ {label:'Settings: System & RAM',hint:'Settings',icon:'fa-gear',cls:'dock-settings',keywords:'settings system ram storage ephemeral about',fn:()=>openSettingsCategory('system')},
+ {label:'Settings: Appearance',hint:'Settings',icon:'fa-gear',cls:'dock-agent',keywords:'settings appearance theme wallpaper accent blur',fn:()=>openSettingsCategory('appearance')}
 ];
 let launcherReturnFocus=null;
 function launcherResults(box,inp){
@@ -222,7 +222,8 @@ function applyPrefs(){ document.body.classList.toggle('mac-low-ram',localStorage
 function renameDesktop(){ const map={vpc:'Browser',console:'Terminal',files:'Files',processes:'Processes',agent:'Agent',profile:'Settings'};
  $$('.pc-icon').forEach(ic=>{const s=ic.querySelector('span');if(s&&map[ic.dataset.app])s.textContent=map[ic.dataset.app];});
  try{PC_APPS.files[0]='Files';PC_APPS.processes[0]='Processes';PC_APPS.profile[0]='Settings';}catch(e){} }
-document.addEventListener('keydown',e=>{ const mod=e.metaKey||e.ctrlKey;
+document.addEventListener('keydown',e=>{ if(document.getElementById('dxLock'))return; const mod=e.metaKey||e.ctrlKey;
+ if(e.shiftKey&&e.key==='F10'){const d=$('#pcDesktop');const view=$('#viewPc');if(d&&view&&!view.classList.contains('hidden')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();const f=document.activeElement.closest&&document.activeElement.closest('.pc-icon');const r=f?f.getBoundingClientRect():d.getBoundingClientRect();window.dxDesktopMenu&&dxDesktopMenu(f?r.left:r.left+r.width/2,f?r.bottom:r.top+80);}return;}
  if(e.ctrlKey&&!e.shiftKey&&e.key==='Escape'){e.preventDefault();startMenu();return;}
  if(mod&&(e.code==='Space'||e.key.toLowerCase()==='k')){e.preventDefault();spotlight();}
  else if(e.key==='Escape'){closeOverlay();closePops();}
@@ -239,9 +240,12 @@ function desktopIcons(){
  const GW=92, GH=98, TOP=46;
  const loadPos=()=>{try{return JSON.parse(localStorage.getItem('dxIconPos')||'{}')}catch(e){return{}}};
  const savePos=p=>localStorage.setItem('dxIconPos',JSON.stringify(p));
- const icons=()=>$$('.pc-icon',wrap);
- function defaultPos(i){const cols=Math.max(1,Math.floor((desk.clientHeight-TOP-110)/GH));const col=Math.floor(i/cols),row=i%cols;
-  return [Math.max(8,desk.clientWidth-104-col*GW),TOP+row*GH];}
+ const RAIL=['trash','calc','files','console'];
+ $$('.pc-icon',wrap).forEach(ic=>{ic.style.display=RAIL.includes(ic.dataset.app)?'':'none';});
+ RAIL.forEach(id=>{const ic=wrap.querySelector('[data-app="'+id+'"]');if(ic)wrap.appendChild(ic);});
+ const icons=()=>RAIL.map(id=>wrap.querySelector('[data-app="'+id+'"]')).filter(Boolean);
+ function defaultPos(i){const col=i%2,row=Math.floor(i/2);
+  return [Math.max(8,desk.clientWidth-188+col*92),TOP+row*GH];}
  function place(ic,i){const p=loadPos()[ic.dataset.app]||defaultPos(i);
   ic.style.left=Math.max(4,Math.min(p[0],desk.clientWidth-84))+'px';
   ic.style.top=Math.max(TOP,Math.min(p[1],desk.clientHeight-120))+'px';}
@@ -290,28 +294,33 @@ function desktopIcons(){
    if(band)band.remove(); else icons().forEach(i=>i.classList.remove('selected'));};
   addEventListener('pointermove',mv); addEventListener('pointerup',up);
  });
- // Right-click desktop + icon
+ // Desktop wallpaper menu exact; native context menu everywhere else
+ function desktopMenu(x,y){
+  const low=localStorage.getItem('dxLowRam')!=='0';
+  const items=[
+   ['files','fa-folder-open','Open Files',()=>openMacApp('files')],
+   ['wall','fa-image','Change Wallpaper',()=>window.dxWallpaper&&dxWallpaper()],
+   ['low','fa-leaf','Toggle Low RAM'+(low?' (ON)':' (OFF)'),()=>toggleLowRam()],
+   ['term','fa-terminal','Open Terminal',()=>openMacApp('console')],
+   ['settings','fa-gear','Settings',()=>openMacApp('profile')]];
+  if(window.dxCtxMenu)dxCtxMenu(x,y,items);
+ }
+ window.dxDesktopMenu=desktopMenu;
+ const wallpaperTarget=e=>!e.target.closest('.pc-icon,.pc-window,.run-window,#pcTaskbar,#macMenuBar,button,input,textarea,select,a');
  desk.addEventListener('contextmenu',e=>{
-  if(e.target.closest('.pc-window,.run-window,#pcTaskbar'))return;
-  e.preventDefault(); const ic=e.target.closest('.pc-icon');
-  const items=[];
-  if(ic){items.push(['open','fa-arrow-up-right-from-square','Open',()=>ic.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))],
-    ['rename','fa-pen','Rename Icon…',()=>{const s=ic.querySelector('span');const old=s?s.textContent:'';
-      if(window.Swal)Swal.fire({title:'Rename Icon',input:'text',inputValue:old,background:'#2c2c34',color:'#fff',showCancelButton:true})
-       .then(r=>{if(r.value&&s){s.textContent=r.value;const m=JSON.parse(localStorage.getItem('dxIconNames')||'{}');m[ic.dataset.app]=r.value;localStorage.setItem('dxIconNames',JSON.stringify(m));}});}],
-    ['sep']);}
-  items.push(
-   ['wall','fa-image','Change Wallpaper…',()=>window.dxWallpaper&&dxWallpaper()],
-   ['newfolder','fa-folder-plus','New Folder',()=>window.actionPrompt&&actionPrompt('folder')],
-   ['newfile','fa-file-circle-plus','New File',()=>window.actionPrompt&&actionPrompt('file')],
-   ['sep'],
-   ['sort','fa-arrow-down-a-z','Sort Icons by Name',()=>cleanUp(true)],
-   ['clean','fa-broom','Clean Up Icons',()=>cleanUp(false)],
-   ['snap','fa-border-all',(snapOn()?'✓ ':'')+'Snap to Grid',()=>{localStorage.setItem('dxSnapIcons',snapOn()?'0':'1');toast('Snap to Grid '+(snapOn()?'ON':'OFF'));}],
-   ['sep'],
-   ['refresh','fa-rotate-right','Refresh',()=>{placeAll();if(window.loadFiles)loadFiles(window.curPath||'');toast('Desktop refreshed');}]);
-  if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);
+  if(!wallpaperTarget(e))return; // native elsewhere
+  e.preventDefault();desktopMenu(e.clientX,e.clientY);
  });
+ let lpTimer=null,lpStart=null;
+ desk.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'||!wallpaperTarget(e))return;
+  lpStart=[e.clientX,e.clientY];
+  lpTimer=setTimeout(()=>{desktopMenu(lpStart[0],lpStart[1]);desk.dataset.dxSuppressClick='1';
+   setTimeout(()=>delete desk.dataset.dxSuppressClick,350);},550);
+ });
+ const cancelLp=()=>{clearTimeout(lpTimer);lpTimer=null;};
+ desk.addEventListener('pointermove',e=>{if(lpStart&&Math.hypot(e.clientX-lpStart[0],e.clientY-lpStart[1])>10)cancelLp();});
+ desk.addEventListener('pointerup',cancelLp);desk.addEventListener('pointercancel',cancelLp);
  // saved custom icon names
  try{const m=JSON.parse(localStorage.getItem('dxIconNames')||'{}');
   icons().forEach(ic=>{if(m[ic.dataset.app]){const s=ic.querySelector('span');if(s)s.textContent=m[ic.dataset.app];}});}catch(e){}
