@@ -5614,7 +5614,7 @@ def api_list():
             continue
 
     entries.sort(key=lambda x: (not x['is_dir'], x['name'].lower()))
-    return jsonify({"status": "success", "path": rel_path.replace('\\', '/'), "entries": entries})
+    return jsonify({"status": "success", "path": rel_path.replace('\\', '/'), "abs_path": target, "entries": entries})
 
 
 # ============================================================

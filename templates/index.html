@@ -399,7 +399,15 @@
         #runDock button.active{color:#fff;border-color:#3b82f6;background:rgba(26,79,204,.35)}
         .pc-icon.selected{background:rgba(59,130,246,.28);outline:1px solid rgba(96,165,250,.7)}
         .pc-task-btn .run-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block}
-        #dxCtxMenu{position:fixed;z-index:95;min-width:200px;background:#12141c;border:1px solid #2b3245;border-radius:11px;box-shadow:0 18px 50px rgba(0,0,0,.65);padding:5px}
+        #dxCtxMenu{position:fixed;z-index:95;min-width:220px;max-width:min(300px,94vw);max-height:calc(100dvh - 16px);overflow-y:auto;background:#12141c;border:1px solid #2b3245;border-radius:11px;box-shadow:0 18px 50px rgba(0,0,0,.65);padding:5px;scrollbar-width:thin}
+        #dxCtxMenu .ctx-sep{height:1px;background:#262c36;margin:5px 8px}
+        #fileCtxMenu{max-height:calc(100dvh - 16px);overflow-y:auto;scrollbar-width:thin}
+        #pathBar{display:flex;align-items:center;gap:4px;flex:1;min-width:200px;background:rgba(22,27,34,.65);border:1px solid #262c36;border-radius:9px;padding:4px 6px}
+        #pathBar:focus-within{border-color:#3b82f6}
+        #breadcrumb{cursor:text;flex:1;min-width:0}
+        #pathEdit{flex:1;min-width:0;background:#0c0e14;border:1px solid #3b82f6;border-radius:7px;padding:5px 8px;font-size:12px;color:#fff;outline:none;font-family:monospace}
+        .path-icon-btn{flex:none;width:26px;height:26px;border-radius:7px;color:#94a3b8;cursor:pointer;background:none;border:none}
+        .path-icon-btn:hover{background:rgba(59,130,246,.18);color:#fff}
         #dxCtxMenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:12px;color:#d1d5db;cursor:pointer;background:none;border:none}
         #dxCtxMenu button:hover{background:rgba(59,130,246,.16);color:#fff}
         #dxFlyout{position:fixed;right:12px;bottom:58px;z-index:95;width:300px;background:rgba(14,17,26,.97);border:1px solid #2a3242;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:14px;color:#e2e8f0}
@@ -680,7 +688,7 @@
             <div id="viewFiles" class="hidden">
                 <div class="panel overflow-hidden">
                     <div class="p-4 border-b border-[#1b2030] flex flex-wrap items-center gap-2">
-                        <button class="btn btn-gray" id="navBack" title="Back (Alt+Left)" onclick="navHistoryGo(-1)"><i class="fas fa-arrow-left"></i></button><button class="btn btn-gray" id="navFwd" title="Forward (Alt+Right)" onclick="navHistoryGo(1)"><i class="fas fa-arrow-right"></i></button><button class="btn btn-gray" title="Up (Alt+Up)" onclick="goUp()"><i class="fas fa-arrow-up"></i></button><div id="breadcrumb" class="flex items-center gap-1 text-xs flex-1 min-w-[200px] overflow-x-auto no-scrollbar font-mono"></div>
+                        <button class="btn btn-gray" id="navBack" title="Back (Alt+Left)" onclick="navHistoryGo(-1)"><i class="fas fa-arrow-left"></i></button><button class="btn btn-gray" id="navFwd" title="Forward (Alt+Right)" onclick="navHistoryGo(1)"><i class="fas fa-arrow-right"></i></button><button class="btn btn-gray" title="Up (Alt+Up)" onclick="goUp()"><i class="fas fa-arrow-up"></i></button><div id="pathBar" title="Path bar: click kore path edit/copy (Ctrl+L)"><div id="breadcrumb" class="flex items-center gap-1 text-xs overflow-x-auto no-scrollbar font-mono whitespace-nowrap" onclick="pathBarClick(event)"></div><input id="pathEdit" class="hidden" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="pathEditKey(event)" onblur="pathEditCancel()"><button class="path-icon-btn" title="Copy full path" onclick="event.stopPropagation();copyCurrentPath()"><i class="fas fa-copy"></i></button><button class="path-icon-btn" title="Edit path (Ctrl+L)" onclick="event.stopPropagation();pathEditStart()"><i class="fas fa-pen"></i></button></div>
                         <div class="flex items-center gap-2">
                             <input type="text" id="fileSearch" oninput="filterFileRows(this.value)" placeholder="Search files..." class="bg-[#161b22] border border-[#262c36] rounded-lg px-3 py-2 text-xs outline-none focus:border-blue-500 w-40">
                             <button class="btn btn-gray" onclick="loadFiles(curPath)"><i class="fas fa-sync-alt"></i></button>
@@ -1007,6 +1015,8 @@ function fileIconHTML(e, isDir) {
 }
 
 let navHist=[], navIdx=-1, navSuppress=false;
+let curAbsPath='', dxUserRoot='';
+function fullPathOf(rel){ rel=(rel||'').replace(/^\/+/, ''); return dxUserRoot ? (rel ? dxUserRoot + '/' + rel : dxUserRoot) : '/' + rel; }
 function loadFiles(path) {
     curPath = path || '';
     if (!navSuppress && navHist[navIdx] !== curPath) { navHist=navHist.slice(0,navIdx+1); navHist.push(curPath); navIdx=navHist.length-1; }
@@ -1020,6 +1030,8 @@ function loadFiles(path) {
         .then(d => {
             if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">' + escapeHtml(d.msg || 'Error') + '</td></tr>'; return; }
             fileList = d.entries;
+            curAbsPath = d.abs_path || '';
+            if (curAbsPath) { const suf = d.path ? '/' + d.path : ''; dxUserRoot = suf && curAbsPath.endsWith(suf) ? curAbsPath.slice(0, -suf.length) : curAbsPath; }
             renderBreadcrumb(d.path);
             renderFiles(d.entries);
             collectScripts(d.entries);
@@ -1037,7 +1049,47 @@ function renderBreadcrumb(path) {
         html += '<span class="text-gray-600 mx-1">/</span><span class="crumb" onclick="loadFiles(' + jsq(acc) + ')">' + escapeHtml(p) + '</span>';
     });
     bc.innerHTML = html;
+    bc.title = 'Current path: ' + fullPathOf(path) + ' — click empty jaygay / pen icon-e path edit, copy icon-e copy';
 }
+/* Path bar: click empty area (segment na) -> editable full path, Enter navigate, Esc cancel */
+function pathBarClick(ev) { if (!ev.target.closest('.crumb')) pathEditStart(); }
+function pathEditStart() {
+    const bc=document.getElementById('breadcrumb'), inp=document.getElementById('pathEdit');
+    if (!bc || !inp) return;
+    inp.value = fullPathOf(curPath);
+    bc.classList.add('hidden'); inp.classList.remove('hidden');
+    inp.focus(); inp.select();
+}
+function pathEditCancel() {
+    const bc=document.getElementById('breadcrumb'), inp=document.getElementById('pathEdit');
+    if (!bc || !inp || inp.classList.contains('hidden')) return;
+    inp.classList.add('hidden'); bc.classList.remove('hidden');
+}
+function normalizePathInput(v) {
+    v=(v||'').trim().replace(/^["']|["']$/g,'').replace(/\\/g,'/');
+    if (dxUserRoot && (v===dxUserRoot || v.startsWith(dxUserRoot + '/'))) v=v.slice(dxUserRoot.length);
+    v=v.replace(/^~\/?/,'').replace(/^home\/?/i,'').replace(/^\/+/, '').replace(/\/+$/,'');
+    return v;
+}
+function pathEditKey(ev) {
+    if (ev.key==='Escape') { ev.preventDefault(); pathEditCancel(); return; }
+    if (ev.key!=='Enter') return;
+    ev.preventDefault();
+    const rel=normalizePathInput(ev.target.value);
+    fetch('/api/list?path=' + encodeURIComponent(rel)).then(r=>r.json()).then(d=>{
+        if (d.status==='success') { pathEditCancel(); loadFiles(rel); }
+        else { Toast.fire({icon:'error',title:'Folder pai ni: ' + (rel || '/')}); ev.target.select(); }
+    }).catch(()=>Toast.fire({icon:'error',title:'Path check fail'}));
+}
+function copyTextFallback(text, label) {
+    const done=()=>Toast.fire({icon:'success',title:(label||'Copied') + ': ' + text});
+    const legacy=()=>{ try { const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove();
+        if (ok) done(); else window.prompt('Copy koro (Ctrl+C):', text); } catch(e){ window.prompt('Copy koro (Ctrl+C):', text); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(legacy);
+    else legacy();
+}
+function copyCurrentPath() { copyTextFallback(fullPathOf(curPath), 'Path copied'); }
 
 function collectScripts(entries) {
     entries.forEach(e => { if (!e.is_dir && RUN_EXT.includes(e.ext)) scriptFiles.add(e.rel_path); });
@@ -1280,11 +1332,7 @@ function sortFiles(key) {
     else fileSort = { key, dir: 1 };
     renderFiles(fileList);
 }
-function copyPath(rel) {
-    const done = () => Toast.fire({ icon: 'success', title: 'Path copied: ' + rel });
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rel).then(done).catch(done);
-    else done();
-}
+function copyPath(rel) { copyTextFallback(fullPathOf(rel), 'Path copied'); }
 function hideFileMenu() { document.getElementById('fileCtxMenu').classList.add('hidden'); }
 function showFileMenu(x, y, rel, isDir) {
     const e = extOf(rel);
@@ -1311,9 +1359,9 @@ function showFileMenu(x, y, rel, isDir) {
     menu.innerHTML = '<div class="ctx-head">' + escapeHtml(rel) + '</div>' + items.map(it =>
         '<button data-act="' + it[0] + '" class="' + (it[0]==='delete'?'danger':'') + '"><i class="fas ' + it[1] + ' w-4"></i>' + it[2] + '</button>').join('');
     menu.classList.remove('hidden');
-    const mw = 210, mh = items.length * 36 + 40;
-    menu.style.left = Math.min(x, innerWidth - mw - 8) + 'px';
-    menu.style.top = Math.min(y, innerHeight - mh - 8) + 'px';
+    const mw = menu.offsetWidth || 220, mh = Math.min(menu.offsetHeight || items.length * 36 + 40, innerHeight - 16);
+    menu.style.left = Math.max(4, Math.min(x, innerWidth - mw - 8)) + 'px';
+    menu.style.top = Math.max(4, Math.min(y, innerHeight - mh - 8)) + 'px';
     menu.querySelectorAll('button').forEach(b => b.onclick = () => {
         hideFileMenu();
         const act = b.dataset.act;
@@ -2810,13 +2858,45 @@ function showProperties(rel, isDir) {
           '<br>Modified: '+escapeHtml(d.modified)+'</div>'});
     });
 }
+/* Terminal window-e sotti cd kore (pwd = oi folder) */
+function dxTermCd(dir) {
+    try { initTerm(); } catch(e){}
+    const tab = termTabs[activeTermIdx] || termTabs[0];
+    if (!tab) return false;
+    const cmd = dir ? "cd '~/" + dir.replace(/'/g, "'\\''") + "'" : 'cd ~';
+    if (tab.busy) { tab.queue.push(cmd); }
+    else { tab.term.write(termPrompt(tab) + cmd + '\r\n'); submitTermCommand(tab, cmd); }
+    setTimeout(()=>{ try { tab.fit.fit(); tab.term.focus(); } catch(e){} }, 120);
+    return true;
+}
+function dxOpenTerminalHere(dir) {
+    // Desktop (parent) theke: Terminal window khulo, iframe ready hole cd pathao
+    openApp('console');
+    let tries = 0;
+    const iv = setInterval(() => {
+        tries++;
+        const fr = document.querySelector('#win-console .pc-win-frame');
+        try {
+            if (fr && fr.contentWindow && fr.contentWindow.dxTermCd) { fr.contentWindow.dxTermCd(dir); clearInterval(iv); return; }
+        } catch(e){}
+        if (tries > 40) clearInterval(iv);
+    }, 150);
+}
 function openTerminalHere(rel, isDir) {
-    const dir = isDir ? rel : rel.split('/').slice(0,-1).join('/');
-    if (window.parent !== window) { try { window.parent.openApp('console'); } catch(e){} }
-    else if (document.getElementById('viewPc') && !document.getElementById('viewPc').classList.contains('hidden')) openApp('console');
-    else showTab('console');
-    Toast.fire({icon:'info',title:'Terminal: cd ' + (dir || '.') + ' — command ta terminal-e likho'});
-    try { navigator.clipboard.writeText('cd ' + (dir ? '"' + dir + '"' : '~')); } catch(e){}
+    const dir = (rel == null ? curPath : (isDir ? rel : rel.split('/').slice(0,-1).join('/')));
+    if (window.parent !== window) {
+        try { window.parent.dxOpenTerminalHere(dir); Toast.fire({icon:'success',title:'Terminal khuleche: ' + fullPathOf(dir)}); return; } catch(e){}
+    }
+    const pc = document.getElementById('viewPc');
+    if (pc && !pc.classList.contains('hidden')) dxOpenTerminalHere(dir);
+    else { showTab('console'); setTimeout(()=>dxTermCd(dir), 80); }
+    Toast.fire({icon:'success',title:'Terminal: ' + fullPathOf(dir)});
+}
+function selectAllFiles() {
+    multiSelected.clear();
+    document.querySelectorAll('#fileTbody tr[data-rel]').forEach(r=>{multiSelected.add(r.dataset.rel);r.classList.add('multi-selected');});
+    const mc=document.getElementById('multiCount'); if(mc)mc.textContent='('+multiSelected.size+')';
+    renderFiles(fileList);
 }
 function toggleFileView() {
     const v = document.getElementById('viewFiles');
@@ -2859,9 +2939,11 @@ function pcIconClick(ev, app) {
 function dxCtxMenu(x, y, items) {
     let m = document.getElementById('dxCtxMenu'); if (m) m.remove();
     m = document.createElement('div'); m.id='dxCtxMenu';
-    m.innerHTML = items.map((it,i)=>'<button data-i="'+i+'"><i class="fas '+it[1]+' w-4"></i>'+escapeHtml(it[2])+'</button>').join('');
+    m.innerHTML = items.map((it,i)=> it[0]==='sep' ? '<div class="ctx-sep"></div>' : '<button data-i="'+i+'"><i class="fas '+it[1]+' w-4"></i>'+escapeHtml(it[2])+'</button>').join('');
     document.body.appendChild(m);
-    m.style.left = Math.min(x, innerWidth-220)+'px'; m.style.top = Math.min(y, innerHeight-items.length*38-16)+'px';
+    const mw=m.offsetWidth||230, mh=Math.min(m.offsetHeight||items.length*38, innerHeight-16);
+    m.style.left = Math.max(4, Math.min(x, innerWidth-mw-8))+'px';
+    m.style.top = Math.max(4, Math.min(y, innerHeight-mh-8))+'px';
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const fn=items[+b.dataset.i][3]; m.remove(); if(fn)fn(); });
     setTimeout(()=>document.addEventListener('click',()=>{const q=document.getElementById('dxCtxMenu');if(q)q.remove();},{once:true}),10);
 }
@@ -3016,6 +3098,7 @@ document.addEventListener('keydown', ev => {
         return;
     }
     if (ev.ctrlKey && ev.shiftKey && ev.key==='Escape') { ev.preventDefault(); if(!document.getElementById('viewPc').classList.contains('hidden'))openApp('processes'); else showTab('processes'); return; }
+    if (filesVisible && ev.ctrlKey && ev.key.toLowerCase()==='l') { ev.preventDefault(); pathEditStart(); return; }
     if (!filesVisible || typing) return;
     const wrap=document.getElementById('fileScrollWrap');
     if (ev.key==='F5') { ev.preventDefault(); loadFiles(curPath); }
@@ -3023,9 +3106,7 @@ document.addEventListener('keydown', ev => {
     else if (ev.altKey && ev.key==='ArrowRight') { ev.preventDefault(); navHistoryGo(1); }
     else if (ev.altKey && ev.key==='ArrowUp') { ev.preventDefault(); goUp(); }
     else if (ev.altKey && ev.key==='Enter' && selectedFile) { ev.preventDefault(); showProperties(selectedFile.rel, selectedFile.isDir); }
-    else if (ev.ctrlKey && ev.key.toLowerCase()==='a') { ev.preventDefault(); multiSelected.clear();
-        document.querySelectorAll('#fileTbody tr[data-rel]').forEach(r=>{multiSelected.add(r.dataset.rel);r.classList.add('multi-selected');});
-        document.getElementById('multiCount').textContent='('+multiSelected.size+')'; renderFiles(fileList); }
+    else if (ev.ctrlKey && ev.key.toLowerCase()==='a') { ev.preventDefault(); selectAllFiles(); }
     else if (ev.ctrlKey && ev.key.toLowerCase()==='c') { ev.preventDefault(); copyCutFiles('copy'); }
     else if (ev.ctrlKey && ev.key.toLowerCase()==='x') { ev.preventDefault(); copyCutFiles('cut'); }
     else if (ev.ctrlKey && ev.key.toLowerCase()==='v') { ev.preventDefault(); pasteFiles(); }
@@ -3068,10 +3149,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (fv) fv.addEventListener('contextmenu', ev => {
         if (ev.target.closest('tr[data-rel],button,input,a')) return;
         ev.preventDefault();
+        const grid = fv.classList.contains('files-grid');
+        const sortMark = k => fileSort.key===k ? ' ✓' : '';
         const items=[
+            ['term','fa-terminal','Open Terminal Here',()=>openTerminalHere(curPath,true)],
+            ['copypath','fa-copy','Copy Path',()=>copyCurrentPath()],
+            ['sep'],
             ['paste','fa-paste','Paste (Ctrl+V)',()=>pasteFiles()],
             ['newfile','fa-file-circle-plus','New File',()=>actionPrompt('file')],
             ['newfolder','fa-folder-plus','New Folder (Ctrl+Shift+N)',()=>actionPrompt('folder')],
+            ['sep'],
+            ['selall','fa-object-group','Select All (Ctrl+A)',()=>selectAllFiles()],
+            ['sortname','fa-arrow-down-a-z','Sort by Name'+sortMark('name'),()=>{ if(fileSort.key!=='name')sortFiles('name'); else renderFiles(fileList); }],
+            ['sortsize','fa-arrow-down-1-9','Sort by Size'+sortMark('size'),()=>{ if(fileSort.key!=='size')sortFiles('size'); else renderFiles(fileList); }],
+            ['sortmtime','fa-clock','Sort by Modified'+sortMark('mtime'),()=>{ if(fileSort.key!=='mtime')sortFiles('mtime'); else renderFiles(fileList); }],
+            ['view','fa-th-large', grid ? 'View: List' : 'View: Grid',()=>toggleFileView()],
+            ['sep'],
+            ['props','fa-circle-info','Properties',()=>showProperties(curPath,true)],
             ['refresh','fa-rotate','Refresh (F5)',()=>loadFiles(curPath)],
             ['bin','fa-trash','Recycle Bin',()=>loadFiles('.recycle_bin')],
         ];
