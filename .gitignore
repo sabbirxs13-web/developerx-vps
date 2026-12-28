@@ -4,3 +4,5 @@ users/
 proxies.txt
 .flask_secret
 *.log
+.dx_login_history.json
+.dx_security.json

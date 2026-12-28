@@ -404,7 +404,7 @@
         .run-send{padding:8px 13px;border-radius:9px;border:none;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
         .run-send:disabled{opacity:.45;cursor:default}
         .run-browser-bar{padding:7px 12px;background:#161b22;border-bottom:1px solid #262c36;font-size:11px;color:#9ca3af;font-family:monospace;display:flex;gap:8px;align-items:center}
-        .run-browser-img{flex:1;width:100%;object-fit:contain;background:#000;min-height:0}
+        .run-browser-img{flex:1;width:100%;height:100%;object-fit:contain;background:#07111f;min-height:0}.run-browser-stage{flex:1;min-height:0;display:flex;position:relative;background:#07111f}.run-browser-status{position:absolute;left:10px;bottom:10px;padding:5px 9px;border-radius:999px;background:rgba(2,6,23,.78);color:#a5f3fc;font-size:10px;font-family:monospace;pointer-events:none}
         #runDock{position:fixed;left:10px;bottom:10px;z-index:85;display:flex;gap:6px;flex-wrap:wrap;max-width:70vw}
         #runDock button{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:9px;font-size:11px;font-weight:600;color:#cbd5e1;background:rgba(18,20,28,.94);border:1px solid #2b3245;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
         #runDock button.active{color:#fff;border-color:#3b82f6;background:rgba(26,79,204,.35)}
@@ -544,8 +544,20 @@
         body.dx-light input,body.dx-light select,body.dx-light textarea{background:#fff!important;color:#0f172a!important;border-color:#cbd5e1!important}
         body.dx-light .file-row{border-color:#e2e8f0!important}
         body.dx-light #fileTable thead th{background:#eff6ff!important}
-        .dx-settings-shell{display:grid;grid-template-columns:190px 1fr;gap:14px}
-        @media(max-width:760px){.dx-settings-shell{grid-template-columns:1fr}.dx-settings-nav{display:flex;overflow-x:auto;padding-bottom:4px}}
+        .dx-settings-wrap{max-width:980px;margin:0 auto}
+        .dx-settings-card{padding:18px!important;border-radius:18px}
+        .dx-card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+        .dx-card-head .ico{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(37,99,235,.35),rgba(124,58,237,.35));border:1px solid rgba(96,165,250,.4);color:#7dd3fc}
+        .dx-card-head h3{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f1f5f9;margin:0}
+        .dx-card-head p{font-size:11px;color:#94a3b8;margin:2px 0 0}
+        .dx-settings-shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+        #dxSettingsBody{background:rgba(2,6,23,.35);border:1px solid rgba(148,163,184,.14);border-radius:14px;padding:6px 16px 14px;min-height:280px}
+        .dx-settings-nav{background:rgba(2,6,23,.35);border:1px solid rgba(148,163,184,.14);border-radius:14px;padding:8px;position:sticky;top:8px}
+        .dx-set-nav i{width:18px;text-align:center;color:#7dd3fc}
+        .dx-set-nav.active i{color:#fff}
+        .dx-account-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        @media(max-width:640px){.dx-account-grid{grid-template-columns:1fr}}
+        @media(max-width:760px){.dx-settings-shell{grid-template-columns:1fr}.dx-settings-nav{flex-direction:row;overflow-x:auto;position:static}.dx-settings-card{padding:14px!important}}
         .dx-settings-nav{display:flex;flex-direction:column;gap:4px}
         .dx-set-nav{display:flex;align-items:center;gap:9px;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid transparent;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
         .dx-set-nav:hover{background:rgba(59,130,246,.14);color:#fff}.dx-set-nav:focus{outline:none;background:transparent}.dx-set-nav:focus-visible{outline:2px solid var(--dx-accent,#22d3ee);outline-offset:-2px;background:rgba(59,130,246,.18)}.dx-set-nav.active:focus{background:linear-gradient(90deg,var(--dx-accent),rgba(124,58,237,.75))}
@@ -567,6 +579,40 @@
         body.dx-light .dx-set-note{background:#eff6ff;color:#334155}
         .dx-set-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
         .dx-about-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.dx-about-link{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:76px;padding:12px 10px;border-radius:14px;background:rgba(15,23,42,.55);border:1px solid rgba(96,165,250,.22);color:#e2e8f0;font-size:11px;font-weight:600;text-decoration:none;transition:transform .15s,border-color .15s}.dx-about-link:hover{transform:translateY(-2px);border-color:rgba(96,165,250,.65)}.dx-about-link i{font-size:24px}
+
+        /* ── Settings decoration (Claude locked): fixed dark palette, 8px spacing ── */
+        #viewProfile *,#viewProfile *::before,#viewProfile *::after{box-sizing:border-box}
+        #viewProfile{--dx-bg:#0b1120;--dx-surface:#111827;--dx-surface2:#0f172a;--dx-border:rgba(148,163,184,.16);--dx-text:#f1f5f9;--dx-muted:#94a3b8;--dx-accent2:#38bdf8}
+        #viewProfile .dx-settings-wrap{max-width:1024px}
+        #viewProfile .dx-settings-card{background:linear-gradient(160deg,rgba(17,24,39,.96),rgba(15,23,42,.94))!important;border:1px solid var(--dx-border)!important;border-radius:16px!important;padding:24px!important;box-shadow:0 16px 40px rgba(2,6,23,.45)}
+        #viewProfile .dx-card-head{gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--dx-border)}
+        #viewProfile .dx-card-head .ico{width:40px;height:40px;border-radius:12px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:var(--dx-accent2)}
+        #viewProfile .dx-card-head h3{font-size:14px;letter-spacing:.04em;color:var(--dx-text)}
+        #viewProfile .dx-card-head p{font-size:12px;color:var(--dx-muted);margin-top:4px}
+        #viewProfile #dxSettingsSearch{background:var(--dx-surface2)!important;border:1px solid var(--dx-border)!important;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+        #viewProfile #dxSettingsSearch:focus{border-color:var(--dx-accent2)!important;box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+        #viewProfile .dx-settings-shell{grid-template-columns:208px minmax(0,1fr);gap:16px}
+        #viewProfile .dx-settings-nav,#viewProfile #dxSettingsBody{background:rgba(2,6,23,.45);border:1px solid var(--dx-border);border-radius:16px}
+        #viewProfile .dx-settings-nav{padding:8px;gap:4px}
+        #viewProfile .dx-set-nav{padding:8px 12px;border-radius:8px;border-left:3px solid transparent;color:#cbd5e1}
+        #viewProfile .dx-set-nav:hover{background:rgba(56,189,248,.10)}
+        #viewProfile .dx-set-nav.active{background:rgba(56,189,248,.16);border-left-color:var(--dx-accent2);color:#fff}
+        #viewProfile .dx-set-nav.active i{color:var(--dx-accent2)}
+        #viewProfile #dxSettingsBody{padding:16px}
+        #viewProfile .dx-set-head{margin:0 0 8px;color:var(--dx-text)}
+        #viewProfile .dx-set-row{padding:16px 8px;border-bottom:1px solid var(--dx-border)}
+        #viewProfile .dx-set-row:last-child{border-bottom:0}
+        #viewProfile .dx-set-note{background:var(--dx-surface2);border:1px solid var(--dx-border);border-radius:12px;padding:16px;margin-top:16px;color:var(--dx-muted)}
+        #viewProfile .dx-account-grid{gap:16px}
+        #viewProfile input[type=text],#viewProfile input[type=password]{background:var(--dx-surface2)!important;border:1px solid var(--dx-border)!important;border-radius:12px!important;padding:12px 16px!important}
+        #viewProfile input[type=text]:focus,#viewProfile input[type=password]:focus{border-color:var(--dx-accent2)!important;box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+        #viewProfile .dx-wall-grid{gap:8px}
+        #viewProfile .dx-wall-card{border:1px solid var(--dx-border);border-radius:12px;background:var(--dx-surface2)}
+        #viewProfile .dx-wall-card.selected{border-color:var(--dx-accent2);box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+        #viewProfile .dx-about-links{gap:8px}
+        #viewProfile .dx-about-link{border-radius:12px;padding:16px 8px;background:var(--dx-surface2);border:1px solid var(--dx-border)}
+        #viewProfile #dxLoginHistory>div,#viewProfile #dxBlockedIps>div{border-radius:12px!important;padding:12px 16px!important;margin:8px 0!important}
+        @media(max-width:760px){#viewProfile .dx-settings-shell{grid-template-columns:1fr}#viewProfile .dx-settings-card{padding:16px!important}}
         #dxPreviewPane{border-top:1px solid #1b2030;padding:12px 16px;font-size:12px;color:#cbd5e1;background:rgba(2,6,23,.45)}
         .editor-container.dx-editor-light{background:#f8fafc!important}
         .editor-container.dx-editor-light #highlight-layer{color:#0f172a}
@@ -599,8 +645,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r34">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r34">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r40">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r40">
 </head>
 <body class="min-h-screen">
 
@@ -797,12 +843,14 @@
                         <button class="icon-btn" title="Close search (Esc)" aria-label="Close terminal search" onclick="termSearchToggle(false)"><i class="fas fa-times"></i></button>
                     </div>
                     <div id="termHost"></div>
-                    <div id="liveView" style="display:none; position:absolute; inset:0; background:#04070d; z-index:30; overflow:auto; border-radius:0 0 14px 14px;">
-                        <div class="flex items-center justify-between px-3 py-2 bg-[#0e111a] border-b border-[#1b2030] sticky top-0">
-                            <span class="text-[10px] text-gray-400 font-mono"><span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1 animate-pulse"></span>Live Browser — VPS-এ চলা browser-এর live view (প্রতি ৩ সেকেন্ডে refresh)</span>
-                            <button onclick="toggleLiveView()" class="icon-btn" title="Close"><i class="fas fa-times"></i></button>
+                    <div id="liveView" style="display:none; position:absolute; inset:0; background:#07111f; z-index:30; overflow:hidden; border-radius:0 0 14px 14px; flex-direction:column;">
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 bg-[#0e111a] border-b border-[#1b2030] shrink-0">
+                            <span class="text-[10px] text-gray-400 font-mono truncate"><span id="liveDot" class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1 animate-pulse"></span><span id="liveStatus">Live Browser — screenshot khujchi…</span></span>
+                            <span class="flex gap-1 shrink-0"><button onclick="refreshLiveView(true)" class="icon-btn" title="Refresh now" aria-label="Refresh live browser"><i class="fas fa-rotate-right"></i></button><button onclick="toggleLiveView()" class="icon-btn" title="Close" aria-label="Close live browser"><i class="fas fa-times"></i></button></span>
                         </div>
-                        <img id="liveImg" src="/live?t=0" alt="Live Browser" style="width:100%; display:block; border-radius:0 0 14px 14px;">
+                        <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#07111f;">
+                            <img id="liveImg" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">
+                        </div>
                     </div>
                 </div>
 
@@ -985,58 +1033,44 @@
 
             <!-- ─────── VIEW: PROFILE ─────── -->
             <div id="viewProfile" class="hidden">
-                <div class="max-w-4xl mx-auto space-y-4 pb-10">
-                    <div class="panel p-6">
-                        <div class="text-center mb-6">
-                            <div class="w-14 h-14 bg-[#1a4fcc]/10 border border-[#1a4fcc]/40 rounded-full flex items-center justify-center mx-auto mb-2">
-                                <i class="fas fa-user-shield text-[#1a4fcc] text-xl"></i>
-                            </div>
-                            <h2 class="text-sm font-bold uppercase tracking-widest text-white">Account Settings</h2>
-                            <p class="text-[10px] text-gray-500 mt-1">Update your hosting credentials</p>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Username</label>
-                                <input type="text" id="new_user" placeholder="{{ user }}" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 rounded-lg text-xs outline-none focus:border-[#1a4fcc] text-gray-200">
-                            </div>
-                            <div>
-                                <label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Password</label>
-                                <div class="relative">
-                                    <input type="password" id="new_pass" placeholder="••••••••" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 pr-10 rounded-lg text-xs outline-none focus:border-[#1a4fcc] text-gray-200">
-                                    <button onclick="togglePass()" class="absolute inset-y-0 right-3 text-gray-500 hover:text-[#1a4fcc]"><i id="eye-icon" class="fas fa-eye text-xs"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                        <button onclick="updateProfile()" class="w-full btn btn-primary justify-center py-3 uppercase mt-6"><i class="fas fa-save"></i> Update Credentials</button>
-                    </div>
-                    <div class="panel p-5">
-                        <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-widest"><i class="fas fa-image text-cyan-300"></i> Desktop Wallpaper</h3>
-                        <p class="text-[11px] text-gray-500 mb-4">Sundor default wallpaper choose koro — choice save thakbe.</p>
-                        <div id="dxWallpaperPicker" class="dx-wall-grid"></div>
-                    </div>
-                    <div class="panel p-5">
-                        <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-widest"><i class="fas fa-gear text-cyan-300"></i> Settings Center</h3>
-                        <p class="text-[11px] text-gray-500 mb-3">Windows/macOS/Linux-er moto category — search kore khujo, sob toggle real + save thake. Low RAM mode default ON.</p>
-                        <input id="dxSettingsSearch" type="search" placeholder="Search settings… (wallpaper, RAM, terminal, lock)" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 rounded-lg text-xs outline-none text-gray-200 mb-4">
+                <div class="dx-settings-wrap space-y-4 pb-10">
+                    <div class="panel dx-settings-card">
+                        <div class="dx-card-head"><div class="ico"><i class="fas fa-gear"></i></div><div><h3>Settings</h3><p>Category choose koro, search kore khujo — sob toggle real + save thake. Low RAM default ON.</p></div></div>
+                        <input id="dxSettingsSearch" type="search" placeholder="Search settings… (wallpaper, RAM, terminal, lock)" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 rounded-xl text-xs outline-none text-gray-200 mb-4">
                         <div class="dx-settings-shell">
                             <nav id="dxSettingsNav" class="dx-settings-nav" aria-label="Settings categories"></nav>
                             <div id="dxSettingsBody" class="min-w-0"></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="panel p-4">
-                            <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-3 tracking-widest">System Info</h3>
-                            <div class="space-y-2 text-[10px]">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="panel dx-settings-card">
+                            <div class="dx-card-head"><div class="ico"><i class="fas fa-user-shield"></i></div><div><h3>Account Settings</h3><p>Hosting credentials update koro</p></div></div>
+                            <div class="dx-account-grid">
+                                <div><label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Username</label>
+                                <input type="text" id="new_user" placeholder="{{ user }}" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 rounded-xl text-xs outline-none focus:border-[#1a4fcc] text-gray-200"></div>
+                                <div><label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Password</label>
+                                <div class="relative"><input type="password" id="new_pass" placeholder="••••••••" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 pr-10 rounded-xl text-xs outline-none focus:border-[#1a4fcc] text-gray-200">
+                                <button onclick="togglePass()" class="absolute inset-y-0 right-3 text-gray-500 hover:text-[#1a4fcc]"><i id="eye-icon" class="fas fa-eye text-xs"></i></button></div></div>
+                            </div>
+                            <button onclick="updateProfile()" class="w-full btn btn-primary justify-center py-3 uppercase mt-4"><i class="fas fa-save"></i> Update Credentials</button>
+                        </div>
+                        <div class="panel dx-settings-card">
+                            <div class="dx-card-head"><div class="ico"><i class="fas fa-image"></i></div><div><h3>Desktop Wallpaper</h3><p>Wallpaper choose koro — choice save thakbe</p></div></div>
+                            <div id="dxWallpaperPicker" class="dx-wall-grid"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="panel dx-settings-card">
+                            <div class="dx-card-head"><div class="ico"><i class="fas fa-circle-info"></i></div><div><h3>System Info</h3><p>Runtime status</p></div></div>
+                            <div class="space-y-2 text-[11px]">
                                 <div class="flex justify-between"><span class="text-gray-500">Python:</span><span class="text-green-500">Available</span></div>
                                 <div class="flex justify-between"><span class="text-gray-500">Node.js:</span><span class="text-green-500">Available</span></div>
-                                <div class="flex justify-between"><span class="text-gray-500">Storage:</span><span class="text-white" id="profile-storage">Ephemeral (resets on deploy)</span></div>
+                                <div class="flex justify-between gap-3"><span class="text-gray-500">Storage:</span><span class="text-white text-right" id="profile-storage">Ephemeral (resets on deploy)</span></div>
                             </div>
                         </div>
-                        <div class="panel p-4">
-                            <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-3 tracking-widest text-center">About / Support</h3>
-                            <div class="flex justify-around items-center h-full gap-2">
-                                <a class="dx-about-link" href="https://www.facebook.com/developerxx1" target="_blank" rel="noopener" title="Facebook Page"><i class="fab fa-facebook" style="color:#1877F2"></i><span>Facebook Page</span></a><a class="dx-about-link" href="https://t.me/automation_service_developer_x" target="_blank" rel="noopener" title="Telegram"><i class="fab fa-telegram" style="color:#24A1DE"></i><span>Telegram</span></a><a class="dx-about-link" href="https://www.facebook.com/profile.php?id=61570948843981" target="_blank" rel="noopener" title="Developer"><i class="fas fa-user-gear" style="color:#60a5fa"></i><span>Developer</span></a><a class="dx-about-link" href="https://wa.me/8801410014442" target="_blank" rel="noopener" title="WhatsApp"><i class="fab fa-whatsapp" style="color:#25D366"></i><span>WhatsApp</span></a><a class="dx-about-link" href="https://automationservice.online" target="_blank" rel="noopener" title="Website"><i class="fas fa-globe" style="color:#a78bfa"></i><span>Website</span></a>
-                            </div>
+                        <div class="panel dx-settings-card">
+                            <div class="dx-card-head"><div class="ico"><i class="fas fa-heart"></i></div><div><h3>About / Support</h3><p>Icon-e click korlei khulbe</p></div></div>
+                            <div class="dx-about-links" style="margin-top:0"><a class="dx-about-link" href="https://www.facebook.com/developerxx1" target="_blank" rel="noopener" title="Facebook Page"><i class="fab fa-facebook" style="color:#1877F2"></i><span>Facebook Page</span></a><a class="dx-about-link" href="https://t.me/automation_service_developer_x" target="_blank" rel="noopener" title="Telegram"><i class="fab fa-telegram" style="color:#24A1DE"></i><span>Telegram</span></a><a class="dx-about-link" href="https://www.facebook.com/profile.php?id=61570948843981" target="_blank" rel="noopener" title="Developer"><i class="fas fa-user-gear" style="color:#60a5fa"></i><span>Developer</span></a><a class="dx-about-link" href="https://wa.me/8801410014442" target="_blank" rel="noopener noreferrer" title="WhatsApp"><i class="fab fa-whatsapp" style="color:#25D366"></i><span>WhatsApp</span></a><a class="dx-about-link" href="https://automationservice.online" target="_blank" rel="noopener" title="Website"><i class="fas fa-globe" style="color:#a78bfa"></i><span>Website</span></a></div>
                         </div>
                     </div>
                 </div>
@@ -2965,22 +2999,40 @@ function toggleTermMode() {
     pollTerm(tab);
     try { tab.term.focus(); } catch (e) {}
 }
-let liveViewTimer = null;
+let liveViewTimer = null, liveViewBusy = false;
+function refreshLiveView(manual) {
+    const lv = document.getElementById('liveView'), img = document.getElementById('liveImg');
+    const status = document.getElementById('liveStatus'), dot = document.getElementById('liveDot');
+    if (!lv || !img || lv.style.display === 'none' || liveViewBusy) return;
+    if (!manual && (document.hidden || !dxViewVisible('viewConsole'))) return;
+    liveViewBusy = true;
+    const url = '/live?t=' + Date.now(), probe = new Image();
+    probe.onload = () => {
+        img.src = url; liveViewBusy = false;
+        const ready = probe.naturalWidth > 0 && !url.includes('placeholder');
+        if (status) status.textContent = 'Live Browser — auto refresh 3s · ' + new Date().toLocaleTimeString();
+        if (dot) dot.className = 'inline-block w-2 h-2 rounded-full bg-green-500 mr-1 animate-pulse';
+    };
+    probe.onerror = () => {
+        liveViewBusy = false;
+        if (status) status.textContent = 'Live Browser — screenshot pawa jayni, abar try hocche…';
+        if (dot) dot.className = 'inline-block w-2 h-2 rounded-full bg-red-500 mr-1';
+    };
+    probe.src = url;
+}
 function toggleLiveView() {
     const lv = document.getElementById('liveView');
-    const img = document.getElementById('liveImg');
-    if (!lv || !img) return;
-    const show = lv.style.display === 'none';
-    lv.style.display = show ? 'block' : 'none';
+    if (!lv) return;
+    const show = lv.style.display === 'none' || !lv.style.display;
+    lv.style.display = show ? 'flex' : 'none';
     if (show) {
-        const refresh = () => { if (document.hidden || !dxViewVisible('viewConsole')) return; img.src = '/live?t=' + Date.now(); };
-        refresh();
-        liveViewTimer = setInterval(refresh, 3000);
-        try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
+        refreshLiveView(true);
+        clearInterval(liveViewTimer);
+        liveViewTimer = setInterval(() => refreshLiveView(false), 3000);
     } else {
-        if (liveViewTimer) { clearInterval(liveViewTimer); liveViewTimer = null; }
-        try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
+        clearInterval(liveViewTimer); liveViewTimer = null;
     }
+    try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
 }
 /* Round15: terminal search — xterm buffer scan, kono addon/server na (low RAM).
    Match select + scroll kore; Esc close, Enter next, Shift+Enter prev. */
@@ -3291,7 +3343,7 @@ function dxMakeWindow(file, kind) {
       '<button data-a="close" title="Close window only — bot cholte thakbe. Stop korte File Manager-er stop button chap dao" aria-label="Close window">✕</button></div></div>' +
       (isBrowser
         ? '<div class="run-browser-bar"><i class="fas fa-eye text-cyan-400"></i><span>automation://playwright — live preview (headless browser ekhane dekha jacche)</span></div>' +
-          '<img class="run-browser-img" alt="Automation live preview">'
+          '<div class="run-browser-stage"><img class="run-browser-img" alt=""><span class="run-browser-status">Screenshot khujchi…</span></div>'
         : '<div class="run-site-bar" style="display:none"></div><pre class="run-log-body">Connecting…</pre>' +
           '<div class="run-input-bar"><span class="run-prompt">&gt;</span>' +
           '<input class="run-input" placeholder="Type input and press Enter… (input() / prompt-er answer ekhane dao)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
@@ -3482,10 +3534,11 @@ function openAutomationWindow(file) {
     const tick = () => {
         if (document.hidden || el.style.display === 'none' || (st.busy && Date.now() - st.busyAt < 5000)) return;
         st.busy = true; st.busyAt = Date.now();
-        const probe = new Image();
-        probe.onload = () => { st.busy = false; img.src = probe.src; };
-        probe.onerror = () => { st.busy = false; };
-        probe.src = '/api/automation-preview?t=' + Date.now();
+        const probe = new Image(), url = '/api/automation-preview?t=' + Date.now();
+        const badge = el.querySelector('.run-browser-status');
+        probe.onload = () => { st.busy = false; img.src = url; if (badge) badge.textContent = 'Live · ' + new Date().toLocaleTimeString(); };
+        probe.onerror = () => { st.busy = false; if (badge) badge.textContent = 'Screenshot pawa jayni · retry hocche'; };
+        probe.src = url;
     };
     tick(); st.timer = setInterval(tick, (typeof DXS !== 'undefined' && DXS.lowRam) ? 1600 : 800);
 }
@@ -4346,14 +4399,21 @@ function dxSettingRow(cat, row) {
 function dxSettingsExtra(cat) {
   if (cat === 'security') return '<div class="dx-set-note">Session: <b id="dxSessionInfo">loading…</b><br>' +
     'Password change: uporer Account Settings theke nije type kore save koro — password chat-e kokhono dio na. ' +
-    'Lock overlay asol logout na; Sign out Start menu-te.</div>';
+    'Lock overlay asol logout na; Sign out Start menu-te.</div>' +
+    '<div class="dx-set-note"><b><i class="fas fa-clock-rotate-left"></i> Login History</b> ' +
+    '<span style="opacity:.75">(kon device theke login holo / holo na · sesh 100)</span>' +
+    '<div style="float:right"><button type="button" class="btn btn-gray" style="padding:4px 10px" onclick="dxLoadLoginHistory()"><i class="fas fa-rotate"></i> Refresh</button> ' +
+    '<button type="button" class="btn btn-gray" style="padding:4px 10px" onclick="dxClearLoginHistory()"><i class="fas fa-trash"></i> Clear</button></div>' +
+    '<div style="clear:both;margin-top:10px"><button type="button" class="btn btn-gray" style="padding:4px 10px" onclick="dxSignOutOtherSessions()"><i class="fas fa-right-from-bracket"></i> Sign out other devices</button></div>' +
+    '<div id="dxBlockedIps" style="margin-top:10px"></div>' +
+    '<div id="dxLoginHistory" style="clear:both;margin-top:10px">Loading…</div></div>';
   if (cat === 'backup') return '<div class="dx-set-actions">' +
     '<button class="btn btn-primary" onclick="dxExportSettings()"><i class="fas fa-download"></i> Export settings JSON</button>' +
     '<label class="btn btn-gray" style="cursor:pointer"><i class="fas fa-upload"></i> Import settings<input type="file" accept=".json,application/json" class="hidden" onchange="dxImportSettings(this)"></label>' +
     '<a class="btn btn-gray" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Download workspace zip</a>' +
     '<button class="btn" style="background:#7f1d1d;color:#fff" onclick="dxResetSettings()"><i class="fas fa-rotate-left"></i> Reset settings</button></div>' +
     '<p class="dx-set-note">Workspace zip-e tomar file thakbe (log/cache/node_modules bad, boro file cap ache). Server redeploy-e file muche jay bole backup rekho.</p>';
-  if (cat === 'system') return '<div class="dx-set-note"><b>About DeveloperX</b><br>Amader page, channel ar website — icon-e click korlei khulbe.<div class="dx-about-links"><a class="dx-about-link" href="https://www.facebook.com/developerxx1" target="_blank" rel="noopener" title="Facebook Page"><i class="fab fa-facebook" style="color:#1877F2"></i><span>Facebook Page</span></a><a class="dx-about-link" href="https://t.me/automation_service_developer_x" target="_blank" rel="noopener" title="Telegram"><i class="fab fa-telegram" style="color:#24A1DE"></i><span>Telegram</span></a><a class="dx-about-link" href="https://www.facebook.com/profile.php?id=61570948843981" target="_blank" rel="noopener" title="Developer"><i class="fas fa-user-gear" style="color:#60a5fa"></i><span>Developer</span></a><a class="dx-about-link" href="https://wa.me/8801410014442" target="_blank" rel="noopener" title="WhatsApp"><i class="fab fa-whatsapp" style="color:#25D366"></i><span>WhatsApp</span></a><a class="dx-about-link" href="https://automationservice.online" target="_blank" rel="noopener" title="Website"><i class="fas fa-globe" style="color:#a78bfa"></i><span>Website</span></a></div></div>' + '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
+  if (cat === 'system') return '<div class="dx-set-note"><b>About DeveloperX</b><br>Amader page, channel ar website — icon-e click korlei khulbe.<div class="dx-about-links"><a class="dx-about-link" href="https://www.facebook.com/developerxx1" target="_blank" rel="noopener" title="Facebook Page"><i class="fab fa-facebook" style="color:#1877F2"></i><span>Facebook Page</span></a><a class="dx-about-link" href="https://t.me/automation_service_developer_x" target="_blank" rel="noopener" title="Telegram"><i class="fab fa-telegram" style="color:#24A1DE"></i><span>Telegram</span></a><a class="dx-about-link" href="https://www.facebook.com/profile.php?id=61570948843981" target="_blank" rel="noopener" title="Developer"><i class="fas fa-user-gear" style="color:#60a5fa"></i><span>Developer</span></a><a class="dx-about-link" href="https://wa.me/8801410014442" target="_blank" rel="noopener noreferrer" title="WhatsApp"><i class="fab fa-whatsapp" style="color:#25D366"></i><span>WhatsApp</span></a><a class="dx-about-link" href="https://automationservice.online" target="_blank" rel="noopener" title="Website"><i class="fas fa-globe" style="color:#a78bfa"></i><span>Website</span></a></div></div>' + '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
      '<div class="dx-set-note"><b>Shortcuts:</b> Ctrl+Esc Start · Esc Close menu · Ctrl+Shift+Esc Task Manager · Ctrl/Cmd+K Search · ' +
     'Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste · Ctrl+` Switch window<br>' +
     'Win/Alt shortcut browser/OS intercept korte pare, tai guaranteed bola hoy na.</div>';
@@ -4399,7 +4459,7 @@ function dxRenderSettings() {
     }
   });
   if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo(); else if (typeof dxEveryOff === 'function') dxEveryOff('sysInfo');
-  if (dxSettingsCat === 'security' && !q) dxLoadSessionInfo();
+  if (dxSettingsCat === 'security' && !q) { dxLoadSessionInfo(); dxLoadLoginHistory(); }
 }
 window.dxOpenSettingsCategory = function(cat) {
   dxSettingsCat = cat;
@@ -4444,6 +4504,94 @@ function dxLoadSessionInfo() {
     dxSysInfoCache = d;
     el.textContent = (d.user || '—') + ' · ' + location.host + ' · panel uptime ' + fmtDurJS((d.real || {}).panel_uptime_sec);
   }).catch(() => { el.textContent = location.host; }), 'session');
+}
+
+function dxLoadLoginHistory() {
+  const el = document.getElementById('dxLoginHistory'); if (!el) return;
+  fetch('/api/login-history').then(r => r.json()).then(d => {
+    const rows = (d && d.history) || [];
+    const blocked = (d && d.blocked_ips) || [];
+    const currentIp = (d && d.current_ip) || '';
+    const bel = document.getElementById('dxBlockedIps');
+    if (bel) {
+      bel.innerHTML = '<b><i class="fas fa-ban"></i> Blocked IPs</b> ' +
+        (blocked.length ? blocked.map(b =>
+          '<div style="display:flex;gap:10px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.35)">' +
+          '<i class="fas fa-ban" style="color:#f87171"></i><div style="flex:1;min-width:0"><b>' + escapeHtml(b.ip || '') + '</b>' +
+          '<br><small style="opacity:.8">Blocked ' + escapeHtml(b.time || '') + ' · by ' + escapeHtml(b.by || '') + '</small></div>' +
+          '<button type="button" class="btn btn-gray" style="padding:4px 10px" data-unblock-ip="' + escapeHtml(b.ip || '') + '">Unblock</button></div>').join('')
+        : '<span style="opacity:.75">— ekhono kono IP block nai.</span>');
+      bel.querySelectorAll('[data-unblock-ip]').forEach(btn => btn.onclick = () => dxUnblockIp(btn.dataset.unblockIp));
+    }
+    if (!rows.length) { el.innerHTML = '<span style="opacity:.75">Ekhono kono login history nai.</span>'; return; }
+    const reasonTxt = {success:'Login successful', wrong_password:'Wrong password', not_found:'User not found', suspended:'Account suspended', empty:'Empty field', error:'Server error', blocked:'IP blocked'};
+    el.innerHTML = rows.map(h => {
+      const ok = !!h.success;
+      const icon = /phone|mobile|iphone/i.test(h.device || '') ? 'fa-mobile-screen' : (/tablet|ipad/i.test(h.device || '') ? 'fa-tablet-screen-button' : 'fa-desktop');
+      let actions = '';
+      if (h.session_active && h.session_id) {
+        actions += '<button type="button" class="btn btn-gray" style="padding:4px 10px" data-signout-session="' + escapeHtml(h.session_id) + '" data-current="' + (h.is_current_session ? '1' : '') + '">' +
+          '<i class="fas fa-right-from-bracket"></i> ' + (h.is_current_session ? 'Sign out (this device)' : 'Sign out') + '</button> ';
+      } else if (h.session_revoked) {
+        actions += '<small style="opacity:.7">Signed out</small> ';
+      }
+      if (h.ip) {
+        if (h.ip_blocked) actions += '<button type="button" class="btn btn-gray" style="padding:4px 10px" data-unblock-ip="' + escapeHtml(h.ip) + '">Unblock IP</button>';
+        else actions += '<button type="button" class="btn" style="padding:4px 10px;background:#7f1d1d;color:#fff" data-block-ip="' + escapeHtml(h.ip) + '"><i class="fas fa-ban"></i> Block IP</button>';
+      }
+      const isCurrentIp = h.ip && h.ip === currentIp;
+      return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.18)">' +
+        '<i class="fas ' + icon + '" style="font-size:18px;width:22px;text-align:center;color:' + (ok ? '#34d399' : '#f87171') + '"></i>' +
+        '<div style="flex:1;min-width:180px"><b>' + escapeHtml(h.device || 'Unknown device') + '</b> · ' + escapeHtml(h.browser || '') + ' · ' + escapeHtml(h.os || '') +
+        (h.is_current_session ? ' <span style="font-size:11px;font-weight:700;color:#38bdf8">THIS DEVICE</span>' : '') +
+        '<br><small style="opacity:.8">' + escapeHtml(h.time || '') + ' · IP: ' + escapeHtml(h.ip || '—') + (isCurrentIp ? ' (current IP)' : '') + ' · ' + escapeHtml(h.username || '') + '</small></div>' +
+        '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;color:#fff;background:' + (ok ? '#059669' : '#dc2626') + '">' +
+        (ok ? 'SUCCESS' : 'FAILED') + '</span>' +
+        '<small style="opacity:.75;min-width:96px;text-align:right">' + escapeHtml(reasonTxt[h.reason] || h.reason || '') + '</small>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
+    }).join('');
+    el.querySelectorAll('[data-signout-session]').forEach(btn => btn.onclick = () => dxSignOutSession(btn.dataset.signoutSession, !!btn.dataset.current));
+    el.querySelectorAll('[data-block-ip]').forEach(btn => btn.onclick = () => dxBlockIp(btn.dataset.blockIp, currentIp));
+    el.querySelectorAll('[data-unblock-ip]').forEach(btn => btn.onclick = () => dxUnblockIp(btn.dataset.unblockIp));
+  }).catch(() => { el.textContent = 'Login history load fail.'; });
+}
+function dxSignOutSession(sessionId, isCurrent) {
+  const msg = isCurrent
+    ? 'Eta tomar current device — sign out korle ekhoni login page-e chole jabe. Confirm?'
+    : 'Ei device/session sign out korba? Oi device-e abar login korte hobe.';
+  if (!confirm(msg)) return;
+  fetch('/api/login-history/sign-out', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({session_id: sessionId})})
+    .then(r => r.json()).then(d => {
+      if (d && d.is_current) { location.href = '/login'; return; }
+      dxLoadLoginHistory();
+    }).catch(() => alert('Sign out fail.'));
+}
+function dxSignOutOtherSessions() {
+  if (!confirm('Baki sob device sign out korba? Sudhu ei device login thakbe.')) return;
+  fetch('/api/login-history/sign-out', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({all_others: true})})
+    .then(r => r.json()).then(d => { alert((d.signed_out || 0) + ' device sign out hoyeche.'); dxLoadLoginHistory(); })
+    .catch(() => alert('Sign out fail.'));
+}
+function dxBlockIp(ip, currentIp) {
+  if (ip && currentIp && ip === currentIp) {
+    alert('⚠️ Eta tomar current IP (' + ip + ') — block korle tumi nijei lock hoye jabe, tai block kora hobe na.');
+    return;
+  }
+  if (!confirm('IP ' + ip + ' block korba? Ei IP theke login hobe na, active session-o sign out hobe.')) return;
+  fetch('/api/blocked-ips', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ip: ip})})
+    .then(r => r.json().then(d => ({ok: r.ok, d}))).then(({ok, d}) => {
+      if (!ok) { alert(d.msg || 'Block fail.'); return; }
+      dxLoadLoginHistory();
+    }).catch(() => alert('Block fail.'));
+}
+function dxUnblockIp(ip) {
+  if (!confirm('IP ' + ip + ' unblock korba?')) return;
+  fetch('/api/blocked-ips/unblock', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ip: ip})})
+    .then(() => dxLoadLoginHistory()).catch(() => alert('Unblock fail.'));
+}
+function dxClearLoginHistory() {
+  if (!confirm('Login history clear korba?')) return;
+  fetch('/api/login-history', {method:'DELETE'}).then(() => dxLoadLoginHistory()).catch(() => {});
 }
 function dxExportSettings() {
   const blob = new Blob([JSON.stringify(DXS, null, 2)], {type:'application/json'});
@@ -4507,15 +4655,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r34"></script>
-<script src="/static/mobile.js?v=20261228r34"></script>
+<script src="/static/macos.js?v=20261228r40"></script>
+<script src="/static/mobile.js?v=20261228r40"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r34';
+  s.src = '/static/tunnel.js?v=20261228r40';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

@@ -9,6 +9,7 @@ from flask import Flask, render_template, jsonify, request, redirect, url_for, s
 from datetime import datetime, timedelta
 import pytz
 import re
+import hashlib, ipaddress, secrets as _dx_secrets, uuid as _dx_uuid
 
 # Windows-এ emoji/ইউনিকোড print-এর UnicodeEncodeError এড়াতে stdout/stderr UTF-8
 if os.name == 'nt':
@@ -3241,29 +3242,71 @@ def get_logs(filename):
     return jsonify({"logs": "Yᴏᴜʀ Mᴀ𝙸ɴ.ᴩʏ 𝙸ꜱ Nᴏᴛ Rᴜɴɴ𝙸ɴɢ।"})
 
 
-@app.route('/live')
-def live_view():
-    """সবচেয়ে নতুন live browser screenshot (mobile/যেকোনো device থেকে দেখার জন্য)"""
-    if 'username' not in session:
-        return jsonify({"status": "error"}), 401
-    user = session['username']
-    shots_dir = os.path.join(get_user_path(), 'live_shots')
+def _dx_live_placeholder(msg='Browser ekhono start hoyni'):
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">'
+           '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+           '<stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#164e63"/></linearGradient></defs>'
+           '<rect width="1024" height="640" fill="url(#g)"/>'
+           '<circle cx="512" cy="250" r="58" fill="none" stroke="#22d3ee" stroke-width="10"/>'
+           '<path d="M512 192v116M454 250h116" stroke="#22d3ee" stroke-width="10" stroke-linecap="round"/>'
+           '<text x="512" y="370" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#e2e8f0">Live Browser</text>'
+           f'<text x="512" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#94a3b8">{msg}</text>'
+           '<text x="512" y="462" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#67e8f9">Browser / automation start korle screenshot ekhane asbe</text></svg>')
+    resp = app.response_class(svg, mimetype='image/svg+xml')
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    resp.headers['X-DX-Live-State'] = 'empty'
+    return resp
+
+def _dx_valid_image(path):
     try:
-        pngs = sorted([f for f in os.listdir(shots_dir) if f.endswith('.png')])
+        if not path or os.path.getsize(path) < 128:
+            return None
+        with open(path, 'rb') as f:
+            head = f.read(12)
+        if head.startswith(b'\x89PNG\r\n\x1a\n'):
+            return 'image/png'
+        if head.startswith(b'\xff\xd8\xff'):
+            return 'image/jpeg'
+        if head.startswith((b'GIF87a', b'GIF89a')):
+            return 'image/gif'
+        if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
+            return 'image/webp'
     except Exception:
-        pngs = []
-    if not pngs:
-        shot = VPC_STATE.get('shot_path', '')
-        if shot and os.path.exists(shot):
-            resp = send_file(shot, mimetype='image/jpeg')
-            resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-            return resp
-        return jsonify({"status": "error", "msg": "no live screenshots yet"}), 404
-    latest = os.path.join(shots_dir, pngs[-1])
-    resp = send_file(latest, mimetype='image/png')
+        pass
+    return None
+
+def _dx_send_live_image(path):
+    mime = _dx_valid_image(path)
+    if not mime:
+        return None
+    resp = send_file(path, mimetype=mime)
     resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     resp.headers['Pragma'] = 'no-cache'
+    resp.headers['X-DX-Live-State'] = 'ready'
     return resp
+
+@app.route('/live')
+def live_view():
+    """Newest valid live screenshot; na thakle broken image-er bodle placeholder."""
+    if 'username' not in session:
+        return _dx_live_placeholder('Login lagbe'), 401
+    user_dir = get_user_path()
+    candidates = []
+    shots_dir = os.path.join(user_dir, 'live_shots')
+    try:
+        candidates += [os.path.join(shots_dir, f) for f in os.listdir(shots_dir)
+                       if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+    except Exception:
+        pass
+    candidates.sort(key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0, reverse=True)
+    candidates.append(VPC_STATE.get('shot_path', ''))
+    candidates += [os.path.join(user_dir, 'automation_preview', n)
+                   for n in ('latest.png', 'latest.jpg', 'latest.jpeg')]
+    for path in candidates:
+        resp = _dx_send_live_image(path)
+        if resp:
+            return resp
+    return _dx_live_placeholder()
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -4362,6 +4405,313 @@ app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('RENDER') or os.environ.get('DX_COOKIE_SECURE'))
 
 
+
+# --- Login history: kon device/browser/OS/IP theke login holo / holo na ---
+# Per-user cap 100, newest first. Password kokhono save hoy na.
+DX_LOGIN_HISTORY_FILE = os.path.join(BASE_DIR, '.dx_login_history.json')
+DX_SECURITY_FILE = os.path.join(BASE_DIR, '.dx_security.json')
+DX_LOGIN_HISTORY_CAP = 100
+_dx_login_hist_lock = threading.Lock()
+_dx_security_lock = threading.Lock()
+
+def _dx_load_security():
+    try:
+        with open(DX_SECURITY_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+def _dx_save_security(data):
+    tmp = DX_SECURITY_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, DX_SECURITY_FILE)
+
+def _dx_session_public_id(sid):
+    return hashlib.sha256(str(sid or '').encode()).hexdigest()[:20] if sid else ''
+
+def _dx_now_dhaka():
+    try:
+        return datetime.now(pytz.timezone('Asia/Dhaka'))
+    except Exception:
+        return datetime.now()
+
+def _dx_register_session(username):
+    sid = _dx_secrets.token_urlsafe(32)
+    session['dx_sid'] = sid
+    device, browser, os_name = _dx_parse_ua(request.headers.get('User-Agent', ''))
+    now = _dx_now_dhaka()
+    pub = _dx_session_public_id(sid)
+    with _dx_security_lock:
+        data = _dx_load_security()
+        sessions = data.get('sessions') if isinstance(data.get('sessions'), dict) else {}
+        sessions[pub] = {
+            'username': str(username), 'ip': _dx_client_ip(), 'device': device,
+            'browser': browser, 'os': os_name, 'created_ts': int(now.timestamp()),
+            'created': now.strftime('%Y-%m-%d %I:%M:%S %p'), 'last_seen_ts': int(now.timestamp()),
+            'revoked': False,
+        }
+        # Purono revoked/expired session prune (cap 200, newest first)
+        items = sorted(sessions.items(), key=lambda kv: kv[1].get('last_seen_ts', 0), reverse=True)
+        data['sessions'] = dict(items[:200])
+        try: _dx_save_security(data)
+        except Exception: pass
+    return pub
+
+def _dx_blocked_ips(data=None):
+    data = _dx_load_security() if data is None else data
+    rows = data.get('blocked_ips') if isinstance(data.get('blocked_ips'), list) else []
+    return [r for r in rows if isinstance(r, dict) and r.get('ip')]
+
+def _dx_ip_is_blocked(ip):
+    return bool(ip) and any(r.get('ip') == ip for r in _dx_blocked_ips())
+
+@app.before_request
+def _dx_security_gate():
+    # Health/static sobsomoy cholbe; baki khetre blocked IP + revoked session atkabe.
+    if request.path.startswith('/static/') or request.path in ('/healthz', '/health'):
+        return None
+    ip = _dx_client_ip()
+    if _dx_ip_is_blocked(ip):
+        if 'username' in session:
+            session.clear()
+        if request.path == '/login' and request.method == 'GET':
+            return None  # lock screen dekhabe, POST atkabe
+        return jsonify({"status": "error", "msg": "Ei IP block kora ache. Admin onno device theke unblock korle abar try koro."}), 403
+    if 'username' in session:
+        sid = session.get('dx_sid')
+        if not sid:
+            # Legacy session (feature asar ager login) — ekhon register kore nao
+            try: _dx_register_session(session['username'])
+            except Exception: pass
+            return None
+        pub = _dx_session_public_id(sid)
+        with _dx_security_lock:
+            data = _dx_load_security()
+            rec = (data.get('sessions') or {}).get(pub)
+            if rec and rec.get('revoked'):
+                session.clear()
+                if request.path.startswith('/api/'):
+                    return jsonify({"status": "error", "msg": "Session sign out kora hoyeche. Abar login koro."}), 401
+                return redirect(url_for('login'))
+            if rec:
+                now_ts = int(time.time())
+                if now_ts - int(rec.get('last_seen_ts') or 0) > 300:
+                    rec['last_seen_ts'] = now_ts
+                    rec['ip'] = ip or rec.get('ip', '')
+                    try: _dx_save_security(data)
+                    except Exception: pass
+    return None
+
+def _dx_parse_ua(ua):
+    ua = str(ua or '')[:512]
+    low = ua.lower()
+    if 'edg/' in low or 'edge' in low: browser = 'Edge'
+    elif 'opr/' in low or 'opera' in low: browser = 'Opera'
+    elif 'samsungbrowser' in low: browser = 'Samsung Internet'
+    elif 'firefox' in low or 'fxios' in low: browser = 'Firefox'
+    elif 'crios' in low or 'chrome' in low or 'chromium' in low: browser = 'Chrome'
+    elif 'safari' in low: browser = 'Safari'
+    else: browser = 'Unknown browser'
+    if 'windows' in low: os_name = 'Windows'
+    elif 'android' in low: os_name = 'Android'
+    elif 'iphone' in low or 'ipad' in low or 'ipod' in low: os_name = 'iOS'
+    elif 'mac os' in low or 'macintosh' in low: os_name = 'macOS'
+    elif 'cros' in low: os_name = 'ChromeOS'
+    elif 'linux' in low: os_name = 'Linux'
+    else: os_name = 'Unknown OS'
+    if 'ipad' in low or 'tablet' in low: device = 'Tablet'
+    elif 'iphone' in low: device = 'iPhone'
+    elif 'android' in low and 'mobile' in low: device = 'Android phone'
+    elif 'android' in low: device = 'Android tablet'
+    elif 'mobile' in low: device = 'Mobile'
+    else: device = 'Desktop / Laptop'
+    return device, browser, os_name
+
+def _dx_client_ip():
+    try:
+        # XFF sudhu trusted proxy (Render / DX_TRUST_PROXY=1) holei trust — na hole spoof hobe
+        if os.environ.get('RENDER') or os.environ.get('DX_TRUST_PROXY'):
+            xff = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+            if xff:
+                return xff[:64]
+        return (request.remote_addr or '')[:64]
+    except Exception:
+        return ''
+
+def _dx_load_login_history():
+    try:
+        with open(DX_LOGIN_HISTORY_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+def _dx_record_login(username, success, reason, session_public_id=''):
+    """Login attempt record kore; fail holeo login flow atkabe na."""
+    try:
+        uname = str(username or '').strip()[:64]
+        if not uname:
+            return
+        device, browser, os_name = _dx_parse_ua(request.headers.get('User-Agent', ''))
+        try:
+            now = datetime.now(pytz.timezone('Asia/Dhaka'))
+        except Exception:
+            now = datetime.now()
+        entry = {
+            'id': _dx_uuid.uuid4().hex[:16],
+            'session_id': str(session_public_id or ''),
+            'time': now.strftime('%Y-%m-%d %I:%M:%S %p'),
+            'ts': int(now.timestamp()),
+            'username': uname,
+            'success': bool(success),
+            'reason': str(reason or ('success' if success else 'failed'))[:32],
+            'device': device,
+            'browser': browser,
+            'os': os_name,
+            'ip': _dx_client_ip(),
+        }
+        with _dx_login_hist_lock:
+            data = _dx_load_login_history()
+            key = uname.lower()
+            rows = data.get(key) if isinstance(data.get(key), list) else []
+            rows.insert(0, entry)
+            data[key] = rows[:DX_LOGIN_HISTORY_CAP]
+            tmp = DX_LOGIN_HISTORY_FILE + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False)
+            os.replace(tmp, DX_LOGIN_HISTORY_FILE)
+    except Exception:
+        pass
+
+@app.route('/api/login-history', methods=['GET', 'DELETE'])
+def api_login_history():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    key = str(session['username']).lower()
+    if request.method == 'DELETE':
+        with _dx_login_hist_lock:
+            data = _dx_load_login_history()
+            data.pop(key, None)
+            try:
+                tmp = DX_LOGIN_HISTORY_FILE + '.tmp'
+                with open(tmp, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, ensure_ascii=False)
+                os.replace(tmp, DX_LOGIN_HISTORY_FILE)
+            except Exception:
+                pass
+        return jsonify({"status": "success", "history": []})
+    with _dx_login_hist_lock:
+        rows = _dx_load_login_history().get(key) or []
+    sec = _dx_load_security()
+    sessions = sec.get('sessions') if isinstance(sec.get('sessions'), dict) else {}
+    blocked = _dx_blocked_ips(sec)
+    blocked_set = {r.get('ip') for r in blocked}
+    current_pub = _dx_session_public_id(session.get('dx_sid'))
+    out = []
+    for h in rows[:DX_LOGIN_HISTORY_CAP]:
+        row = dict(h)
+        rec = sessions.get(row.get('session_id') or '')
+        row['session_active'] = bool(rec and not rec.get('revoked'))
+        row['session_revoked'] = bool(rec and rec.get('revoked'))
+        row['is_current_session'] = bool(row.get('session_id') and row.get('session_id') == current_pub)
+        row['ip_blocked'] = row.get('ip') in blocked_set
+        out.append(row)
+    active = []
+    for pub, rec in sessions.items():
+        if str(rec.get('username','')).lower() == key and not rec.get('revoked'):
+            active.append(dict(rec, session_id=pub, is_current=(pub == current_pub),
+                               ip_blocked=rec.get('ip') in blocked_set))
+    active.sort(key=lambda r: r.get('last_seen_ts', 0), reverse=True)
+    return jsonify({"status": "success", "history": out, "blocked_ips": blocked,
+                    "active_sessions": active, "current_ip": _dx_client_ip(),
+                    "current_session_id": current_pub})
+
+@app.route('/api/login-history/sign-out', methods=['POST'])
+def api_login_history_sign_out():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    data = request.get_json(silent=True) or {}
+    pub = str(data.get('session_id') or '').strip()
+    key = str(session['username']).lower()
+    with _dx_security_lock:
+        sec = _dx_load_security()
+        sessions = sec.get('sessions') if isinstance(sec.get('sessions'), dict) else {}
+        if data.get('all_others'):
+            current_pub = _dx_session_public_id(session.get('dx_sid'))
+            count = 0
+            for sid_pub, rec in sessions.items():
+                if str(rec.get('username','')).lower() == key and sid_pub != current_pub and not rec.get('revoked'):
+                    rec['revoked'] = True; rec['revoked_ts'] = int(time.time()); count += 1
+            sec['sessions'] = sessions
+            try: _dx_save_security(sec)
+            except Exception: pass
+            return jsonify({"status": "success", "signed_out": count})
+        rec = sessions.get(pub)
+        if not rec or str(rec.get('username','')).lower() != key:
+            return jsonify({"status": "error", "msg": "Session pai ni"}), 404
+        rec['revoked'] = True
+        rec['revoked_ts'] = int(time.time())
+        sec['sessions'] = sessions
+        try: _dx_save_security(sec)
+        except Exception: pass
+    is_current = pub == _dx_session_public_id(session.get('dx_sid'))
+    if is_current:
+        session.clear()
+    return jsonify({"status": "success", "signed_out": 1, "is_current": is_current})
+
+@app.route('/api/blocked-ips', methods=['POST'])
+def api_block_ip():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    data = request.get_json(silent=True) or {}
+    raw = str(data.get('ip') or '').strip()
+    try:
+        ip = str(ipaddress.ip_address(raw))
+    except Exception:
+        return jsonify({"status": "error", "msg": "Valid IP na"}), 400
+    current_ip = _dx_client_ip()
+    if ip == current_ip:
+        # Nijer current IP block korle nijei lock hoye jabe — protect kori.
+        return jsonify({"status": "error", "code": "current_ip",
+                        "msg": "Eta tomar current IP — block korle tumi nijei lock hoye jabe, tai block kora holo na."}), 409
+    now = _dx_now_dhaka()
+    with _dx_security_lock:
+        sec = _dx_load_security()
+        blocked = _dx_blocked_ips(sec)
+        if not any(r.get('ip') == ip for r in blocked):
+            blocked.insert(0, {'ip': ip, 'by': str(session['username']),
+                               'time': now.strftime('%Y-%m-%d %I:%M:%S %p'),
+                               'ts': int(now.timestamp())})
+        sec['blocked_ips'] = blocked[:200]
+        # Oi IP-r active session gulao sign out
+        sessions = sec.get('sessions') if isinstance(sec.get('sessions'), dict) else {}
+        for rec in sessions.values():
+            if rec.get('ip') == ip and not rec.get('revoked'):
+                rec['revoked'] = True; rec['revoked_ts'] = int(time.time())
+        sec['sessions'] = sessions
+        try: _dx_save_security(sec)
+        except Exception: pass
+    return jsonify({"status": "success", "blocked_ips": sec['blocked_ips']})
+
+@app.route('/api/blocked-ips/unblock', methods=['POST'])
+def api_unblock_ip():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Login first"}), 401
+    data = request.get_json(silent=True) or {}
+    raw = str(data.get('ip') or '').strip()
+    try:
+        ip = str(ipaddress.ip_address(raw))
+    except Exception:
+        return jsonify({"status": "error", "msg": "Valid IP na"}), 400
+    with _dx_security_lock:
+        sec = _dx_load_security()
+        sec['blocked_ips'] = [r for r in _dx_blocked_ips(sec) if r.get('ip') != ip]
+        try: _dx_save_security(sec)
+        except Exception: pass
+    return jsonify({"status": "success", "blocked_ips": sec['blocked_ips']})
+
 # --- গ্লোবাল গিটহাব সেটিংস (Updated) ---
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
@@ -4445,6 +4795,7 @@ def login():
             p_input = data.get('password', '').strip()
 
             if not u_input or not p_input:
+                _dx_record_login(u_input, False, 'empty')
                 return jsonify({"status": "error", "msg": "Empty! Error"}), 400
 
             # সরাসরি গিটহাব থেকে চেক করা হচ্ছে
@@ -4454,25 +4805,31 @@ def login():
                 user_data = result["data"]
                 
                 if user_data.get('status') == 'suspended':
+                    _dx_record_login(result["username"], False, 'suspended')
                     return jsonify({"status": "error", "msg": "Account Banned! "}), 403
 
                 # সেশন সেটআপ
                 session.clear()
                 session.permanent = True
                 session['username'] = result["username"]
+                _dx_pub = _dx_register_session(result["username"])
                 
                 # লোকাল ডাটাবেস আপডেট (ব্যাকআপ হিসেবে)
-                load_users() 
-                
+                load_users()
+                _dx_record_login(result["username"], True, 'success', _dx_pub)
+
                 return jsonify({"status": "success", "msg": "Login Successful! 🚀"})
             
             elif result["status"] == "wrong_password":
+                _dx_record_login(u_input, False, 'wrong_password')
                 return jsonify({"status": "error", "msg": "Wrong Password! ❌"}), 401
-            
+
             elif result["status"] == "not_found":
+                _dx_record_login(u_input, False, 'not_found')
                 return jsonify({"status": "error", "msg": "Usar Not Found! 🔍"}), 404
-            
+
             else:
+                _dx_record_login(u_input, False, 'error')
                 return jsonify({"status": "error", "msg": "Unknown ERROR! ⚠️"}), 500
                 
         except Exception as e:
@@ -4486,7 +4843,16 @@ def logout():
     # [ACTIVITY LOG] Logout track korbe
     if 'username' in session:
         log_activity("server:logout", "User session terminated by logout.")
-        
+        try:
+            pub = _dx_session_public_id(session.get('dx_sid'))
+            with _dx_security_lock:
+                sec = _dx_load_security()
+                rec = (sec.get('sessions') or {}).get(pub)
+                if rec:
+                    rec['revoked'] = True; rec['revoked_ts'] = int(time.time())
+                    _dx_save_security(sec)
+        except Exception:
+            pass
     session.clear()
     return redirect(url_for('login'))
 
@@ -5197,15 +5563,14 @@ from flask import send_from_directory, abort
 def automation_preview():
     """Live screenshot preview: user folder-er automation_preview/latest.png"""
     if 'username' not in session:
-        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+        return _dx_live_placeholder('Login lagbe'), 401
     user_directory = os.path.abspath(get_user_path())
     for _name in ('latest.png', 'latest.jpg', 'latest.jpeg'):
         _p = _safe_join(user_directory, os.path.join('automation_preview', _name))
-        if _p and os.path.isfile(_p):
-            resp = send_from_directory(os.path.join(user_directory, 'automation_preview'), _name)
-            resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate'
+        resp = _dx_send_live_image(_p) if _p else None
+        if resp:
             return resp
-    return jsonify({"status": "error", "msg": "No automation preview yet"}), 404
+    return _dx_live_placeholder('Automation screenshot ekhono aseni')
 
 
 
