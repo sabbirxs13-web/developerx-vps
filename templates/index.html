@@ -2294,6 +2294,7 @@ function maxWin(id) {
 }
 function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; pcFocus(w); w.tabIndex = -1; try { w.focus({preventScroll: true}); } catch(e) {} dxWinPersist(); } }
 function closeWin(id) {
+    if (id === 'vpc') { try { stopVpcRefresh(); } catch(e) {} fetch('/vpc/close').catch(()=>{}); }
     const w = document.getElementById('win-' + id); if (w) w.remove();
     const b = document.getElementById('task-' + id); if (b) b.remove();
     dxFocusNextVisible(null, id); dxWinPersist();
@@ -2462,13 +2463,15 @@ function vpcClick(e) {
     if (!img || !img.src) return;
     const r = img.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const x = Math.max(0, Math.min(VPC_W - 1, Math.round((e.clientX - r.left) * (VPC_W / r.width))));
-    const y = Math.max(0, Math.min(VPC_H - 1, Math.round((e.clientY - r.top) * (VPC_H / r.height))));
+    const nw = img.naturalWidth || VPC_W, nh = img.naturalHeight || VPC_H;
+    const x = Math.max(0, Math.min(nw - 1, Math.round((e.clientX - r.left) * (nw / r.width))));
+    const y = Math.max(0, Math.min(nh - 1, Math.round((e.clientY - r.top) * (nh / r.height))));
     vpcBusy = true;
     fetch('/vpc/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
         .then(r => r.json()).then(d => {
             if (d.status === 'success') {
-                refreshVpcScreen();
+                if (d.url) document.getElementById('vpcUrl').value = d.url;
+                refreshVpcScreen(); vpcTabsRender();
                 // input-এ click করলে mobile/tablet-এ type bar-এ focus → keyboard auto খোলে
                 if (window.matchMedia('(pointer: coarse)').matches) {
                     const openKb = () => { const tb = document.getElementById('vpcType'); if (tb) tb.focus(); };
@@ -2582,8 +2585,9 @@ function vpcHover(e) {
     if (!img || !img.src) return;
     const r = img.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const x = Math.max(0, Math.min(VPC_W - 1, Math.round((e.clientX - r.left) * (VPC_W / r.width))));
-    const y = Math.max(0, Math.min(VPC_H - 1, Math.round((e.clientY - r.top) * (VPC_H / r.height))));
+    const nw = img.naturalWidth || VPC_W, nh = img.naturalHeight || VPC_H;
+    const x = Math.max(0, Math.min(nw - 1, Math.round((e.clientX - r.left) * (nw / r.width))));
+    const y = Math.max(0, Math.min(nh - 1, Math.round((e.clientY - r.top) * (nh / r.height))));
     const nowTs = Date.now();
     if (nowTs - vpcHovLast < 90) { vpcHovPend = [x, y]; return; }
     vpcHovLast = nowTs;
@@ -2646,12 +2650,14 @@ function vpcNewTab() {
         .then(r => r.json()).then(d => { if (d.status === 'success') { vpcTabsRender(); refreshVpcScreen(); if (d.url) document.getElementById('vpcUrl').value = d.url; } else Toast.fire({ icon: 'error', title: d.msg || 'New tab failed' }); }).catch(() => {}).finally(() => { vpcBusy = false; });
 }
 function vpcSwitchTab(idx) {
+    if (vpcBusy) return; vpcBusy = true;
     fetch('/vpc/switchtab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx }) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') vpcTabsRender(); refreshVpcScreen(); }).catch(() => {});
+        .then(r => r.json()).then(d => { if (d.url) document.getElementById('vpcUrl').value = d.url; vpcTabsRender(); refreshVpcScreen(); }).catch(() => {}).finally(() => { vpcBusy = false; });
 }
 function vpcCloseTab(idx) {
+    if (vpcBusy) return; vpcBusy = true;
     fetch('/vpc/closetab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx }) })
-        .then(r => r.json()).then(d => { if (d.status === 'success') vpcTabsRender(); refreshVpcScreen(); }).catch(() => {});
+        .then(r => r.json()).then(d => { vpcTabsRender(); refreshVpcScreen(); }).catch(() => {}).finally(() => { vpcBusy = false; });
 }
 function vpcTabsRender() {
     const bar = document.getElementById('vpcTabs');
@@ -2666,11 +2672,13 @@ function vpcTabsRender() {
             t.className = 'vpc-tab' + (i === act ? ' active' : '');
             let host = 'New Tab';
             try { host = new URL(info[i] ? info[i].url : 'about:blank').hostname || 'New Tab'; } catch (e) {}
+            t.type = 'button'; t.title = (info[i] && (info[i].title || info[i].url)) || host;
             t.innerHTML = '<span>' + host + '</span><i class="fas fa-times vpc-tab-x" onclick="event.stopPropagation();vpcCloseTab(' + i + ')"></i>';
             t.onclick = () => vpcSwitchTab(i);
             bar.appendChild(t);
         }
         const add = document.createElement('button');
+        add.type = 'button'; add.title = 'New tab'; add.setAttribute('aria-label', 'New tab');
         add.className = 'vpc-tab add';
         add.innerHTML = '<i class="fas fa-plus"></i>';
         add.onclick = vpcNewTab;
@@ -3061,7 +3069,7 @@ function updateStats() {
         const r = (R.ram_percent===null||R.ram_percent===undefined)?null:Number(R.ram_percent);
         const cpuSub = R.cpu_limit_cores?('limit '+R.cpu_limit_cores+' CPU'):(R.cpu_cores_used!==null&&R.cpu_cores_used!==undefined?R.cpu_cores_used+' core used':'—');
         const ramMB = R.ram_used_bytes==null?'—':(R.ram_used_bytes/1048576).toFixed(1);
-        const ramLimMB = R.ram_limit_bytes==null?'512':(R.ram_limit_bytes/1048576).toFixed(0);
+        const ramLimMB = R.ram_limit_bytes==null?'—':(R.ram_limit_bytes/1048576).toFixed(0);
         const ramTxt = 'Panel RAM ' + ramMB + ' / ' + ramLimMB + ' MB';
         const ramSub = r===null?'—':(r+'% used');
         const ramColor = r===null?'#94a3b8':(r>=85?'#f87171':(r>=60?'#fbbf24':'#34d399'));
@@ -3079,7 +3087,7 @@ function updateStats() {
         set('ps-ram', d.ram); bar('ps-ram-bar', r);
         const _mb = v => v==null?'—':(v/1048576).toFixed(1)+'MB';
         const _bd = (R.ram_real_bytes!=null)
-          ? ('Real RAM (anon+kernel) ' + _mb(R.ram_real_bytes) + ' · File cache (reclaimable) ' + _mb(R.ram_reclaimable_bytes) + ' · Total ' + _mb(R.ram_used_bytes) + '/' + ramLimMB + 'MB')
+          ? ('Real RAM (anon+kernel+shmem) ' + _mb(R.ram_real_bytes) + ' · Shmem ' + _mb(R.ram_shmem_bytes) + ' · File cache (reclaimable) ' + _mb(R.ram_reclaimable_bytes) + ' · Total ' + _mb(R.ram_used_bytes) + '/' + ramLimMB + 'MB')
           : (ramSub + (R.ram_source?' · '+R.ram_source:''));
         set('ps-ram-sub', _bd); set('ram-sub', _bd);
         const wsUsed=(R.user_folder_mb===undefined?null:Number(R.user_folder_mb)), wsQuota=Number(R.user_quota_mb||1024);
@@ -4369,14 +4377,14 @@ function dxLoadSystemInfo() {
   const render = d => {
     const R = d.real || {}, V = d.versions || {};
     const used = R.ram_used_bytes==null?null:R.ram_used_bytes/1048576;
-    const lim = R.ram_limit_bytes==null?512:R.ram_limit_bytes/1048576;
+    const lim = R.ram_limit_bytes==null?null:R.ram_limit_bytes/1048576;
     const pct = R.ram_percent==null?(used==null?null:used/lim*100):R.ram_percent;
     const color = pct==null?'#94a3b8':(pct>=85?'#f87171':(pct>=60?'#fbbf24':'#34d399'));
     el.innerHTML = '<b>Panel RAM</b> <span style="color:'+color+';font-weight:700">' +
-      (used==null?'—':used.toFixed(1)) + ' / ' + lim.toFixed(0) + ' MB' +
+      (used==null?'—':used.toFixed(1)) + ' / ' + (lim==null?'—':lim.toFixed(0)) + ' MB' +
       (pct==null?'':' ('+pct+'%)') + '</span>' +
       '<div style="height:8px;background:rgba(148,163,184,.25);border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:'+(pct==null?0:Math.min(100,pct))+'%;background:'+color+'"></div></div>' +
-      (R.ram_real_bytes==null?'':'Real RAM (anon+kernel): ' + (R.ram_real_bytes/1048576).toFixed(1) + ' MB · File cache (reclaimable): ' + (R.ram_reclaimable_bytes==null?'—':(R.ram_reclaimable_bytes/1048576).toFixed(1)+' MB') + ' · Total: ' + (used==null?'—':used.toFixed(1)+' MB') + '<br>') +
+      (R.ram_real_bytes==null?'':'Real RAM (anon+kernel+shmem): ' + (R.ram_real_bytes/1048576).toFixed(1) + ' MB · Shmem: ' + (R.ram_shmem_bytes==null?'—':(R.ram_shmem_bytes/1048576).toFixed(1)+' MB') + ' · File cache (reclaimable): ' + (R.ram_reclaimable_bytes==null?'—':(R.ram_reclaimable_bytes/1048576).toFixed(1)+' MB') + ' · Total: ' + (used==null?'—':used.toFixed(1)+' MB') + '<br>') +
       'Peak RAM (since start): ' + (R.ram_peak_bytes==null?'—':(R.ram_peak_bytes/1048576).toFixed(1)+' MB') +
       '<br>CPU: ' + (R.cpu_percent ?? '—') + '% · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) +
       '<br>Python ' + escapeHtml(V.python || '—') + ' · Node ' + escapeHtml(V.node || '—') +

@@ -812,7 +812,7 @@ def _cg_memory():
 
 
 def _cg_memory_breakdown():
-    """memory.stat theke honest breakdown: anon = real RAM (process), file =
+    """memory.stat theke honest breakdown: anon+kernel+shmem = real RAM (shmem/tmpfs reclaimable na), file =
     page cache (reclaimable, dorkar hole kernel chere dey), kernel = slab etc.
     memory.current = mot (anon+file+kernel pray). Na paoa gele sob None."""
     out = {'ram_anon_bytes': None, 'ram_file_bytes': None, 'ram_kernel_bytes': None,
@@ -835,7 +835,7 @@ def _cg_memory_breakdown():
         # inactive_file = cache-er jeta age reclaim hoy; na thakle puro file-i reclaimable
         out['ram_reclaimable_bytes'] = vals.get('inactive_file', vals.get('file'))
         if vals.get('anon') is not None:
-            out['ram_real_bytes'] = vals['anon'] + (vals.get('kernel') or 0)
+            out['ram_real_bytes'] = vals['anon'] + (vals.get('kernel') or 0) + (vals.get('shmem') or 0)
         return out
     return out
 
@@ -875,21 +875,45 @@ def _cg_cpu_limit_cores():
     return None
 
 
+def _meminfo_vals():
+    txt = _read_text('/proc/meminfo')
+    vals = {}
+    if txt:
+        for line in txt.splitlines():
+            p = line.split()
+            if len(p) >= 2 and p[1].isdigit():
+                vals[p[0].rstrip(':')] = int(p[1]) * 1024
+    return vals
+
+
 def _host_mem():
     """(used_bytes, total_bytes) /proc/meminfo theke, MemAvailable diye."""
-    txt = _read_text('/proc/meminfo')
-    if not txt:
-        return None, None
-    vals = {}
-    for line in txt.splitlines():
-        p = line.split()
-        if len(p) >= 2 and p[1].isdigit():
-            vals[p[0].rstrip(':')] = int(p[1]) * 1024
+    vals = _meminfo_vals()
     total = vals.get('MemTotal')
     avail = vals.get('MemAvailable', vals.get('MemFree'))
     if total and avail is not None:
         return total - avail, total
     return None, None
+
+
+def _host_memory_breakdown():
+    """Onno host-e (cgroup limit nai) /proc/meminfo thekei real RAM breakdown:
+    anon = Active(anon)+Inactive(anon), kernel = Slab, shmem = Shmem (tmpfs,
+    real RAM), file/cache = Cached+Buffers (reclaimable)."""
+    vals = _meminfo_vals()
+    out = {'ram_anon_bytes': None, 'ram_file_bytes': None, 'ram_kernel_bytes': None,
+           'ram_shmem_bytes': None, 'ram_reclaimable_bytes': None, 'ram_real_bytes': None}
+    if not vals.get('MemTotal'):
+        return out
+    anon = (vals.get('Active(anon)') or 0) + (vals.get('Inactive(anon)') or 0)
+    kernel = vals.get('Slab') or 0
+    shmem = vals.get('Shmem') or 0
+    cache = (vals.get('Cached') or 0) + (vals.get('Buffers') or 0)
+    out.update({'ram_anon_bytes': anon or None, 'ram_kernel_bytes': kernel or None,
+                'ram_shmem_bytes': shmem, 'ram_file_bytes': cache or None,
+                'ram_reclaimable_bytes': cache or None,
+                'ram_real_bytes': (anon + kernel + shmem) or None})
+    return out
 
 
 def _host_cpu_times():
@@ -975,10 +999,15 @@ def _real_stats():
         out.update(_cg_memory_breakdown())
         h_used, h_total = _host_mem()
         out['host_ram_used_bytes'], out['host_ram_total_bytes'] = h_used, h_total
-        if used is not None and limit and limit <= 1024 * 1024 * 1024:
+        if used is not None and limit:
             out['ram_used_bytes'], out['ram_limit_bytes'], out['ram_source'] = used, limit, src
+        elif h_used is not None and h_total:
+            # Onno host / cgroup limit nai: /proc/meminfo real host RAM + breakdown.
+            out['ram_used_bytes'], out['ram_limit_bytes'] = h_used, h_total
+            out['ram_source'] = 'host /proc/meminfo MemTotal-MemAvailable (cgroup limit nai)'
+            if out.get('ram_real_bytes') is None:
+                out.update(_host_memory_breakdown())
         else:
-            # No small container limit (local): honest Panel RAM = panel process RSS / 512MB budget.
             rss = None
             _st = _read_text('/proc/self/status') or ''
             for _line in _st.splitlines():
@@ -986,8 +1015,8 @@ def _real_stats():
                     try: rss = int(_line.split()[1]) * 1024
                     except Exception: pass
             out['ram_used_bytes'] = rss
-            out['ram_limit_bytes'] = 512 * 1024 * 1024
-            out['ram_source'] = 'panel process RSS / 512MB budget (cgroup limit nai)'
+            out['ram_limit_bytes'] = None
+            out['ram_source'] = 'panel process RSS (host RAM paoa jayni)'
         # Peak RAM: cgroup memory.peak (container) else process VmHWM; track max observed.
         _peak = None
         for _d in _cgroup_dirs():
@@ -3465,8 +3494,8 @@ def vpc_worker():
         '--disable-default-apps', '--disable-extensions', '--disable-plugins',
         '--metrics-recording-only', '--mute-audio', '--disable-translate',
         '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
-        '--window-size=1024,640', '--renderer-process-limit=1', '--disk-cache-size=52428800', '--media-cache-size=8388608',
-        '--js-flags=--max-old-space-size=128', '--autoplay-policy=document-user-activation-required',
+        '--window-size=1024,640', '--renderer-process-limit=1', '--process-per-site', '--in-process-gpu', '--disable-software-rasterizer', '--disable-gpu-sandbox', '--disk-cache-size=33554432', '--media-cache-size=4194304',
+        '--js-flags=--max-old-space-size=96', '--autoplay-policy=document-user-activation-required',
         '--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions',
         '--disable-background-timer-throttling', '--force-prefers-reduced-motion',
     ]}
@@ -3497,6 +3526,72 @@ def vpc_worker():
         VPC_STATE['tabs'] = len(pages)
         VPC_STATE['active'] = active[0]
         VPC_STATE['tab_info'] = info
+
+    def _cap():
+        return max(1, min(2, int(VPC_STATE.get('tab_cap', 2))))
+
+    def _page_url(pg):
+        try: return pg.url or ''
+        except Exception: return ''
+
+    def sync_pages(make_active=None):
+        # Closed page baad, duplicate URL dedupe (active/newest rakho), cap reuse.
+        alive = []
+        for pg in pages:
+            try:
+                if not pg.is_closed() and pg not in alive:
+                    alive.append(pg)
+            except Exception:
+                pass
+        pages[:] = alive
+        if make_active is not None and make_active in pages:
+            active[0] = pages.index(make_active)
+        # dedupe same non-blank URL: active ta rakho, baki close
+        seen = {}
+        for i, pg in enumerate(list(pages)):
+            u = _page_url(pg)
+            if not u or u == 'about:blank':
+                continue
+            if u in seen:
+                keep = seen[u]
+                drop = i if active[0] != i else keep
+                keep_i = keep if drop == i else i
+                try: pages[drop].close()
+                except Exception: pass
+                pages.pop(drop)
+                if active[0] > drop: active[0] -= 1
+                seen[u] = keep_i if keep_i < drop else keep_i - 1
+            else:
+                seen[u] = i
+        while len(pages) > _cap():
+            old = next((i for i in range(len(pages)) if i != active[0]), 0)
+            try: pages[old].close()
+            except Exception: pass
+            pages.pop(old)
+            if active[0] > old: active[0] -= 1
+        if pages:
+            active[0] = max(0, min(active[0], len(pages) - 1))
+        tab_state()
+
+    def register_page(pg, make_active=False):
+        if pg not in pages:
+            pages.append(pg)
+        if make_active:
+            active[0] = pages.index(pg)
+        try:
+            pg.on('framenavigated', lambda fr, _pg=pg: tab_state() if fr == _pg.main_frame else None)
+        except Exception:
+            pass
+        try:
+            pg.on('close', lambda _pg=pg: sync_pages() if _pg in pages else None)
+        except Exception:
+            pass
+        sync_pages(pg if make_active else None)
+
+    def on_popup(pg):
+        # target=_blank / window.open: notun page tab hisebe adopt + active.
+        register_page(pg, make_active=True)
+        VPC_WORK['last_act'] = _tm.time()
 
     def do_shot():
         d = VPC_WORK.get('last_shot_dir') or ''
@@ -3580,6 +3675,10 @@ def vpc_worker():
         except Exception:
             pass
         nctx.add_init_script(fp_script(ident))
+        try:
+            nctx.on('page', on_popup)
+        except Exception:
+            pass
         npg = nctx.new_page()
         old = holder['ctx']
         holder['ctx'] = nctx
@@ -3672,31 +3771,54 @@ def vpc_worker():
             if action == 'open':
                 target = cmd.get('url', 'https://www.google.com')
                 tmo = int(cmd.get('timeout') or 20000)
-                try:
-                    page.goto(target, timeout=min(tmo,12000), wait_until='commit')
-                    resp = {'status': 'success', 'url': page.url, 'title': page.title()}
-                except Exception as nav_err:
-                    # Slow/heavy site: hand back whatever already loaded instead of
-                    # stalling the whole worker (and the UI) until a 45s timeout.
-                    resp = {'status': 'success', 'url': page.url or target, 'title': '',
-                            'note': 'partial load (%s)' % str(nav_err)[:60]}
-                page.wait_for_timeout(350)
-            elif action == 'newtab':
-                np = holder['ctx'].new_page()
-                try:
-                    np.goto(cmd.get('url') or 'about:blank', timeout=12000, wait_until='commit')
-                except Exception:
-                    pass  # partial load still gets a tab + screenshot
-                np.wait_for_timeout(80)
-                pages.append(np)
-                while len(pages) > max(1,min(2,int(VPC_STATE.get('tab_cap',2)))):  # free RAM: cap tabs
-                    _old = 0 if active[0] != 0 else 1
+                sync_pages()
+                dup = next((i for i, pg in enumerate(pages) if _page_url(pg) == target), None)
+                if dup is not None and dup != active[0]:
+                    active[0] = dup; page = pages[dup]
+                    resp = {'status': 'success', 'url': page.url, 'title': page.title(),
+                            'tabs': len(pages), 'active': active[0], 'deduped': True}
+                else:
                     try:
-                        pages[_old].close()
-                    except Exception:
-                        pass
-                    pages.pop(_old)
-                active[0] = len(pages) - 1
+                        page.goto(target, timeout=min(tmo,12000), wait_until='commit')
+                        resp = {'status': 'success', 'url': page.url, 'title': page.title()}
+                    except Exception as nav_err:
+                        resp = {'status': 'success', 'url': page.url or target, 'title': '',
+                                'note': 'partial load (%s)' % str(nav_err)[:60]}
+                    page.wait_for_timeout(350)
+                    sync_pages()
+                    page = pages[active[0]]
+                    resp.update({'url': page.url, 'tabs': len(pages), 'active': active[0]})
+                    try: resp['title'] = page.title()
+                    except Exception: pass
+            elif action == 'newtab':
+                sync_pages()
+                target = cmd.get('url') or 'about:blank'
+                dup = next((i for i, pg in enumerate(pages) if target != 'about:blank' and _page_url(pg) == target), None)
+                blank = next((i for i, pg in enumerate(pages) if _page_url(pg) in ('', 'about:blank')), None)
+                if dup is not None:
+                    active[0] = dup; np = pages[dup]
+                elif blank is not None and target != 'about:blank':
+                    active[0] = blank; np = pages[blank]
+                    try: np.goto(target, timeout=12000, wait_until='commit')
+                    except Exception: pass
+                elif len(pages) >= _cap() and target != 'about:blank':
+                    # Cap full: notun Chromium tab na khule purono non-active slot reuse.
+                    reuse = next((i for i in range(len(pages)) if i != active[0]), active[0])
+                    active[0] = reuse; np = pages[reuse]
+                    try: np.goto(target, timeout=12000, wait_until='commit')
+                    except Exception: pass
+                elif len(pages) >= _cap():
+                    # Blank new tab cap-e: existing blank/active-i ferot, extra tab na.
+                    np = pages[blank] if blank is not None else pages[active[0]]
+                    active[0] = pages.index(np)
+                else:
+                    np = holder['ctx'].new_page()
+                    register_page(np, make_active=True)
+                    if target != 'about:blank':
+                        try: np.goto(target, timeout=12000, wait_until='commit')
+                        except Exception: pass
+                np.wait_for_timeout(80)
+                sync_pages(np)
                 resp = {'status': 'success', 'tabs': len(pages), 'active': active[0], 'url': np.url, 'title': np.title()}
             elif action == 'switchtab':
                 idx = int(cmd.get('idx', 0))
@@ -3729,8 +3851,11 @@ def vpc_worker():
                 page.wait_for_timeout(60)
                 resp = {'status': 'success'}
             elif action == 'click':
+                _before_url = _page_url(page); _before_n = len(pages)
                 page.mouse.click(int(cmd.get('x', 0)), int(cmd.get('y', 0)))
-                page.wait_for_timeout(180)
+                page.wait_for_timeout(650)
+                sync_pages(pages[active[0]] if pages else None)
+                page = pages[active[0]]
                 foc = False
                 try:
                     foc = bool(page.evaluate('''() => {
@@ -3744,7 +3869,7 @@ def vpc_worker():
                     }'''))
                 except Exception:
                     pass
-                resp = {'status': 'success', 'url': page.url, 'focus': foc}
+                resp = {'status': 'success', 'url': page.url, 'focus': foc, 'tabs': len(pages), 'active': active[0], 'navigated': (_page_url(page) != _before_url or len(pages) != _before_n)}
             elif action == 'type':
                 page.keyboard.type(cmd.get('text', ''))
                 page.wait_for_timeout(60)
@@ -3780,21 +3905,24 @@ def vpc_worker():
                 except Exception:
                     pass
                 page.wait_for_timeout(120)
-                resp = {'status': 'success', 'url': page.url}
+                sync_pages(); page = pages[active[0]]
+                resp = {'status': 'success', 'url': page.url, 'title': page.title(), 'tabs': len(pages), 'active': active[0]}
             elif action == 'forward':
                 try:
                     page.go_forward(timeout=8000, wait_until='commit')
                 except Exception:
                     pass
                 page.wait_for_timeout(120)
-                resp = {'status': 'success', 'url': page.url}
+                sync_pages(); page = pages[active[0]]
+                resp = {'status': 'success', 'url': page.url, 'title': page.title(), 'tabs': len(pages), 'active': active[0]}
             elif action == 'reload':
                 try:
                     page.reload(timeout=12000, wait_until='commit')
                 except Exception:
                     pass
                 page.wait_for_timeout(120)
-                resp = {'status': 'success', 'url': page.url}
+                sync_pages(); page = pages[active[0]]
+                resp = {'status': 'success', 'url': page.url, 'title': page.title(), 'tabs': len(pages), 'active': active[0]}
             elif action == 'rotate':
                 cur = page.url
                 npg = spawn(cur, 25000)
@@ -4201,8 +4329,7 @@ def terminal_close():
 
 @app.route('/')
 def index():
-    if 'username' not in session: return redirect(url_for('login'))
-    
+    if 'username' not in session: return render_template('login.html')
     user_dir = get_user_path()
     rel_path = request.args.get('path', '')
     target_path = os.path.abspath(os.path.join(user_dir, rel_path))
