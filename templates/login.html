@@ -420,6 +420,19 @@
             }
         }
 
+        async function dxColdRetry(url,opts,statusEl){
+            let last;
+            for(let i=0;i<7;i++){
+                try{
+                    const r=await fetch(url,opts);
+                    if(![502,503,504].includes(r.status))return r;
+                    last=new Error('waking');
+                }catch(err){last=err;}
+                if(statusEl){statusEl.style.display='block';statusEl.textContent='⏳ Server ghum theke uthche (cold start)… retry '+(i+1)+'/7, ektu wait koro';}
+                await new Promise(r=>setTimeout(r,Math.min(8000,1200*(i+1))));
+            }
+            throw last||new Error('Connection Error');
+        }
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
             const formData = new FormData(this);
@@ -434,11 +447,12 @@
             successBox.style.display = 'none';
             errorBox.style.display = 'none';
 
-            fetch('/login', {
+            const btn=this.querySelector('button[type=submit],button'); if(btn){btn.disabled=true;btn.dataset.old=btn.textContent;btn.textContent='⏳ Connecting…';}
+            dxColdRetry('/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(Object.fromEntries(formData.entries()))
-            })
+            }, errorText)
             .then(async response => {
                 const data = await response.json();
                 
@@ -463,9 +477,9 @@
                 }
             })
             .catch(err => {
-                errorText.innerText = "Connection Error";
+                errorText.innerText = "Server wake hoyni — abar try koro (cold start)";
                 errorBox.style.display = 'block';
-            });
+            }).finally(()=>{const b=document.querySelector('#loginForm button');if(b){b.disabled=false;if(b.dataset.old)b.textContent=b.dataset.old;}});
         });
 
         document.getElementById('recoverForm').addEventListener('submit', function(e) {

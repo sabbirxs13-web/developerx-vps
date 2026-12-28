@@ -556,7 +556,18 @@
         .editor-container.dx-editor-light #highlight-layer{color:#0f172a}
         .editor-container.dx-editor-light #editor{caret-color:#0f172a!important}
         .editor-container.dx-editor-midnight{background:#000!important}
-    </style>
+    
+        #dxSnapGhost{position:fixed;z-index:9300;border:2px solid #38bdf8;background:rgba(56,189,248,.18);border-radius:12px;pointer-events:none}
+        #dxSwitcher{position:fixed;inset:0;z-index:9700;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center}
+        #dxSwitcher .box{background:rgba(15,23,42,.96);border:1px solid #334155;border-radius:16px;padding:14px;max-width:min(760px,94vw);color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+        #dxSwitcher .items{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+        #dxSwitcher button{min-width:118px;padding:14px 10px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}
+        #dxSwitcher button.sel{border-color:#38bdf8;background:#075985;color:#fff}
+        #dxSnapLayouts{position:fixed;z-index:9650;background:rgba(15,23,42,.97);border:1px solid #334155;border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(3,44px);gap:6px;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+        #dxSnapLayouts button{height:34px;border-radius:7px;border:1px solid #475569;background:linear-gradient(90deg,#38bdf8 50%,#1e293b 50%);cursor:pointer;color:#fff;font-size:10px}
+        .dx-win-error{position:absolute;inset:42px 10px 10px;z-index:60;background:rgba(69,10,10,.94);color:#fecaca;border:1px solid #ef4444;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+        .dx-win-error button{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
+</style>
     <link rel="stylesheet" href="/static/macos.css?v=20261228b">
 </head>
 <body class="min-h-screen">
@@ -1345,7 +1356,9 @@ function actionPrompt(type) {
             .then(r => r.json()).then(d => { Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' }); loadFiles(curPath); });
     });
 }
+const DX_MAX_UPLOAD_MB=100;
 function uploadOne(file) {
+    if(file.size>DX_MAX_UPLOAD_MB*1024*1024)return Promise.resolve({status:'error',msg:'File too large — max '+DX_MAX_UPLOAD_MB+'MB per upload'});
     return new Promise(resolve => {
         const fd = new FormData(); fd.append('file', file); fd.append('path', curPath);
         const xhr = new XMLHttpRequest();
@@ -1797,7 +1810,7 @@ function dxSnapRect(side,a){const hw=Math.floor(a.width/2),hh=Math.floor(a.heigh
  if(side==='right')return[a.width-hw,0,hw,a.height]; if(side==='tl')return[0,0,hw,hh];
  if(side==='tr')return[a.width-hw,0,hw,hh]; if(side==='bl')return[0,a.height-hh,hw,hh];
  if(side==='br')return[a.width-hw,a.height-hh,hw,hh]; return null;}
-function dxSnapGhost(side,el){dxSnapGhostHide();if(!side||innerWidth<768||dxLowRamOn())return;const a=dxSnapArea(el);const r=dxSnapRect(side,a);if(!r)return;const g=document.createElement('div');g.id='dxSnapGhost';
+function dxSnapGhost(side,el){dxSnapGhostHide();if(!side||innerWidth<768)return;const a=dxSnapArea(el);const r=dxSnapRect(side,a);if(!r)return;const g=document.createElement('div');g.id='dxSnapGhost';
  g.style.left=(a.left+r[0]+4)+'px';g.style.top=(a.top+r[1]+4)+'px';
  g.style.width=(r[2]-8)+'px';g.style.height=(r[3]-8)+'px';document.body.appendChild(g);}
 function dxSnapGhostHide(){const g=document.getElementById('dxSnapGhost');if(g)g.remove();}
@@ -1888,7 +1901,8 @@ function openApp(id) {
     document.getElementById('pcWindows').appendChild(w);
     w.addEventListener('pointerdown', () => pcFocus(w), true);
     const frame = w.querySelector('.pc-win-frame');
-    frame.addEventListener('load', () => {
+    frame.addEventListener('error', () => dxWindowError(w,'Window content load failed'));
+    frame.addEventListener('load', () => { const er=w.querySelector('.dx-win-error'); if(er)er.remove();
         try { frame.contentDocument.addEventListener('pointerdown', () => pcFocus(w), true); } catch(e) {}
     });
     if (!isM) {
@@ -3429,8 +3443,62 @@ function dxApplyWallpaper() {
     d.style.setProperty('background-size','cover','important');
     d.style.setProperty('background-position','center','important');
 }
+
+/* Round5: per-window crash isolation + switcher + snap layouts + cascade */
+function dxWindowError(el,msg){
+  if(!el||el.querySelector('.dx-win-error'))return;
+  const d=document.createElement('div');d.className='dx-win-error';d.setAttribute('role','alert');
+  d.innerHTML='<b>⚠ Ei window-ta crash koreche</b><span></span><div><button data-r>Reload window</button> <button data-c>Dismiss</button></div><small>Baki window/desktop thik ache.</small>';
+  d.querySelector('span').textContent=String(msg||'Unknown error').slice(0,180);
+  d.querySelector('[data-c]').onclick=()=>d.remove();
+  d.querySelector('[data-r]').onclick=()=>{const f=el.querySelector('iframe');if(f){const src=f.src;f.src='about:blank';setTimeout(()=>f.src=src,30);}d.remove();};
+  el.appendChild(d);
+}
+window.addEventListener('error',e=>{const el=document.querySelector('.run-window.focused,.pc-window.focused');if(el&&!/ResizeObserver/.test(e.message||''))dxWindowError(el,e.message);});
+window.addEventListener('unhandledrejection',e=>{const el=document.querySelector('.run-window.focused');if(el)dxWindowError(el,(e.reason&&e.reason.message)||e.reason);});
+function dxAllWindows(){return [...document.querySelectorAll('.pc-window,.run-window')];}
+function dxWinTitle(w){const t=w.querySelector('.pc-win-title span,.run-win-title span');return t?t.textContent.trim():'Window';}
+function dxRaiseWindow(w){if(!w)return;w.style.display='flex';if(w.classList.contains('run-window'))dxFocusRun(w);else pcFocus(w);}
+let dxSwitcherIdx=0;
+function dxSwitcherShow(step){
+  const wins=dxAllWindows();if(!wins.length){Toast.fire({icon:'info',title:'Window nai'});return;}
+  let box=document.getElementById('dxSwitcher');
+  if(!box){const cur=wins.findIndex(w=>w.classList.contains('focused'));dxSwitcherIdx=cur<0?0:cur;
+    box=document.createElement('div');box.id='dxSwitcher';box.innerHTML='<div class="box"><div style="font-weight:800;margin-bottom:10px">Switch window <small style="color:#94a3b8">Ctrl+` / Ctrl+Tab · Enter select · Esc cancel</small></div><div class="items"></div><div style="text-align:center;margin-top:10px"><button id="dxCascadeBtn" style="min-width:0;padding:7px 12px">Cascade windows</button></div></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click',e=>{if(e.target===box)dxSwitcherHide(false);});
+    box.querySelector('#dxCascadeBtn').onclick=()=>{dxSwitcherHide(false);dxCascadeWindows();};
+  }
+  dxSwitcherIdx=(dxSwitcherIdx+(step||1)+wins.length)%wins.length;
+  const items=box.querySelector('.items');items.innerHTML='';
+  wins.forEach((w,i)=>{const b=document.createElement('button');b.className=i===dxSwitcherIdx?'sel':'';b.textContent=(w.style.display==='none'?'◌ ':'▣ ')+dxWinTitle(w);b.onclick=()=>{dxSwitcherIdx=i;dxSwitcherHide(true);};items.appendChild(b);});
+}
+function dxSwitcherHide(commit){
+  const box=document.getElementById('dxSwitcher');if(!box)return;box.remove();
+  if(commit)dxRaiseWindow(dxAllWindows()[dxSwitcherIdx]);
+}
+function dxCascadeWindows(){
+  const wins=dxAllWindows().filter(w=>w.style.display!=='none');if(!wins.length)return;
+  wins.forEach((w,i)=>{delete w.dataset.snap;w.dataset.max='0';const off=(i%6)*30;
+    w.style.left=Math.min(Math.max(8,40+off),Math.max(8,innerWidth-w.offsetWidth-8))+'px';
+    w.style.top=Math.min(Math.max(8,36+off),Math.max(8,innerHeight-w.offsetHeight-70))+'px';dxRaiseWindow(w);});
+  dxWinPersist();
+}
+function dxSnapLayoutsShow(btn,el){
+  dxSnapLayoutsHide();const r=btn.getBoundingClientRect();const m=document.createElement('div');m.id='dxSnapLayouts';
+  [['tl','↖'],['max','▣'],['tr','↗'],['left','◧'],['right','◨'],['bl','↙'],['br','↘']].forEach(([side,label])=>{
+    const b=document.createElement('button');b.textContent=label;b.title='Snap '+side;b.onclick=e=>{e.stopPropagation();dxSnapLayoutsHide();dxSnapApply(el,side);};m.appendChild(b);});
+  m.style.left=Math.max(6,Math.min(innerWidth-160,r.left-90))+'px';m.style.top=(r.bottom+6)+'px';document.body.appendChild(m);
+  m.addEventListener('mouseleave',dxSnapLayoutsHide);
+}
+function dxSnapLayoutsHide(){const m=document.getElementById('dxSnapLayouts');if(m)m.remove();}
+document.addEventListener('mouseover',e=>{
+  const btn=e.target.closest&&e.target.closest('.pc-win-max,[data-a="max"]');if(!btn)return;
+  const el=btn.closest('.pc-window,.run-window');if(!el||innerWidth<768)return;
+  clearTimeout(btn._dxLayoutT);btn._dxLayoutT=setTimeout(()=>{if(btn.matches(':hover'))dxSnapLayoutsShow(btn,el);},450);
+});
 /* Alt+Tab / Win+Tab task switcher */
-function dxTaskSwitcher() {
+function dxTaskSwitcher() { dxSwitcherShow(1); return; /* legacy cycle below */
     const wins=[...document.querySelectorAll('.pc-window,.run-window')].filter(w=>w.style.display!=='none');
     if(wins.length<2){Toast.fire({icon:'info',title:'Switch korar moto window nai'});return;}
     const cur=wins.findIndex(w=>w.classList.contains('focused'));
@@ -3454,6 +3522,9 @@ document.addEventListener('keydown', ev => {
     const typing=['INPUT','TEXTAREA','SELECT'].includes(tag);
     const filesVisible=(()=>{const v=document.getElementById('viewFiles');return v&&!v.classList.contains('hidden');})();
     if (ev.altKey && ev.key==='Tab') { ev.preventDefault(); dxTaskSwitcher(); return; }
+    if (ev.ctrlKey && (ev.code==='Backquote' || ev.key==='Tab')) { ev.preventDefault(); dxSwitcherShow(ev.shiftKey?-1:1); return; }
+    if (document.getElementById('dxSwitcher') && (ev.key==='Enter'||ev.key==='Escape')) { ev.preventDefault(); dxSwitcherHide(ev.key==='Enter'); return; }
+    if (ev.ctrlKey && !typing && ev.key.toLowerCase()==='d') { ev.preventDefault(); dxShowDesktop(); return; }
     if (ev.metaKey) {
         const k=ev.key.toLowerCase();
         if(k==='e'){ev.preventDefault(); if(!document.getElementById('viewPc').classList.contains('hidden'))openApp('files'); else showTab('files');}
@@ -3486,6 +3557,7 @@ document.addEventListener('keydown', ev => {
     else if (ev.key==='Home' && wrap) { ev.preventDefault(); wrap.scrollTop=0; }
     else if (ev.key==='End' && wrap) { ev.preventDefault(); wrap.scrollTop=wrap.scrollHeight; }
 });
+document.addEventListener('keyup',e=>{if((e.key==='Control'||e.key==='Alt')&&document.getElementById('dxSwitcher'))dxSwitcherHide(true);});
 /* Desktop right-click + taskbar right-click + icon drag (grid snap, session) */
 document.addEventListener('DOMContentLoaded', () => {
     dxApplyWallpaper(); /* wallpaper picker lazy: Settings khulle render */

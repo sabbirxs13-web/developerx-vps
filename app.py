@@ -28,6 +28,15 @@ def _static_cache(resp):
             if request.args.get('v') else 'public, max-age=3600')
     return resp
 app.config['TEMPLATES_AUTO_RELOAD'] = True
+# Round5: one request cap (default 100MB). Werkzeug spools multipart files to
+# disk; upload_file additionally copies in 256KB chunks, so RAM stays flat.
+DX_MAX_UPLOAD_MB = max(1, min(500, int(os.environ.get('DX_MAX_UPLOAD_MB', '100') or 100)))
+app.config['MAX_CONTENT_LENGTH'] = DX_MAX_UPLOAD_MB * 1024 * 1024
+app.config['MAX_FORM_MEMORY_SIZE'] = 1024 * 1024
+
+@app.errorhandler(413)
+def _too_large(_e):
+    return jsonify({"status": "error", "msg": f"File too large — max {DX_MAX_UPLOAD_MB}MB per upload. Boro file zip/chunk kore dao."}), 413
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 USERS_ROOT = os.path.join(BASE_DIR, 'users')
@@ -4111,9 +4120,11 @@ def recover_password():
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
-    if 'username' not in session: 
+    if 'username' not in session:
         return jsonify({"status": "error", "msg": "Login first"}), 401
-    
+    if request.content_length and request.content_length > app.config['MAX_CONTENT_LENGTH']:
+        return jsonify({"status": "error", "msg": f"File too large — max {DX_MAX_UPLOAD_MB}MB per upload."}), 413
+
     user = session['username']
     users = load_users()
     u = users.get(user, {})
@@ -4174,8 +4185,29 @@ def upload_file():
             os.makedirs(target_dir)
         file_path = _safe_join(target_dir, safe_name)
         
-        # ফাইলটি লোকাল স্টোরেজে সেভ করা
-        file.save(file_path)
+        # Streamed save: 256KB chunks, quota enforced while writing, partial
+        # file removed on overflow/error (never loads whole upload into RAM).
+        tmp_path = file_path + '.part'
+        written = 0
+        try:
+            file.stream.seek(0)
+            with open(tmp_path, 'wb') as out:
+                while True:
+                    chunk = file.stream.read(256 * 1024)
+                    if not chunk:
+                        break
+                    written += len(chunk)
+                    if written > app.config['MAX_CONTENT_LENGTH'] or (current_usage_mb + written / (1024 * 1024)) > limit_in_mb:
+                        out.close(); os.remove(tmp_path)
+                        return jsonify({"status": "error", "msg": "Upload limit/quota exceeded — partial file deleted."}), 413
+                    out.write(chunk)
+            os.replace(tmp_path, file_path)
+        except Exception:
+            try:
+                if os.path.exists(tmp_path): os.remove(tmp_path)
+            except Exception:
+                pass
+            raise
         
         # --- [NEW] অটোমেটিক গিটহাব ব্যাকআপ অ্যাড করা হলো ---
         # এটি ব্যাকগ্রাউন্ডে কাজ করবে, তাই আপলোড স্পিড স্লো হবে না
