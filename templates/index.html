@@ -612,6 +612,8 @@
         #viewProfile .dx-about-links{gap:8px}
         #viewProfile .dx-about-link{border-radius:12px;padding:16px 8px;background:var(--dx-surface2);border:1px solid var(--dx-border)}
         #viewProfile #dxLoginHistory>div,#viewProfile #dxBlockedIps>div{border-radius:12px!important;padding:12px 16px!important;margin:8px 0!important}
+        #viewProfile #dxSettingsBody>.dx-settings-card{margin-top:16px}
+        #viewProfile #dxSettingsCardHolder{display:none!important}
         @media(max-width:760px){ #viewProfile .dx-settings-shell{grid-template-columns:1fr}#viewProfile .dx-settings-card{padding:16px!important}}
         #dxPreviewPane{border-top:1px solid #1b2030;padding:12px 16px;font-size:12px;color:#cbd5e1;background:rgba(2,6,23,.45)}
         .editor-container.dx-editor-light{background:#f8fafc!important}
@@ -645,8 +647,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r40">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r40">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r41">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r41">
 </head>
 <body class="min-h-screen">
 
@@ -1042,8 +1044,8 @@
                             <div id="dxSettingsBody" class="min-w-0"></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div class="panel dx-settings-card">
+                    <div id="dxSettingsCardHolder" hidden aria-hidden="true">
+                        <div id="dxAccountCard" class="panel dx-settings-card">
                             <div class="dx-card-head"><div class="ico"><i class="fas fa-user-shield"></i></div><div><h3>Account Settings</h3><p>Hosting credentials update koro</p></div></div>
                             <div class="dx-account-grid">
                                 <div><label class="text-[10px] text-gray-500 uppercase font-bold block mb-1">New Username</label>
@@ -1054,21 +1056,20 @@
                             </div>
                             <button onclick="updateProfile()" class="w-full btn btn-primary justify-center py-3 uppercase mt-4"><i class="fas fa-save"></i> Update Credentials</button>
                         </div>
-                        <div class="panel dx-settings-card">
+                        <div id="dxWallpaperCard" class="panel dx-settings-card">
                             <div class="dx-card-head"><div class="ico"><i class="fas fa-image"></i></div><div><h3>Desktop Wallpaper</h3><p>Wallpaper choose koro — choice save thakbe</p></div></div>
                             <div id="dxWallpaperPicker" class="dx-wall-grid"></div>
                         </div>
-                    </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div class="panel dx-settings-card">
+                        <div id="dxSystemCard" class="panel dx-settings-card">
                             <div class="dx-card-head"><div class="ico"><i class="fas fa-circle-info"></i></div><div><h3>System Info</h3><p>Runtime status</p></div></div>
                             <div class="space-y-2 text-[11px]">
                                 <div class="flex justify-between"><span class="text-gray-500">Python:</span><span class="text-green-500">Available</span></div>
                                 <div class="flex justify-between"><span class="text-gray-500">Node.js:</span><span class="text-green-500">Available</span></div>
                                 <div class="flex justify-between gap-3"><span class="text-gray-500">Storage:</span><span class="text-white text-right" id="profile-storage">Ephemeral (resets on deploy)</span></div>
                             </div>
+                            <div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>
                         </div>
-                        <div class="panel dx-settings-card">
+                        <div id="dxAboutCard" class="panel dx-settings-card">
                             <div class="dx-card-head"><div class="ico"><i class="fas fa-heart"></i></div><div><h3>About / Support</h3><p>Icon-e click korlei khulbe</p></div></div>
                             <div class="dx-about-links" style="margin-top:0"><a class="dx-about-link" href="https://www.facebook.com/developerxx1" target="_blank" rel="noopener" title="Facebook Page"><i class="fab fa-facebook" style="color:#1877F2"></i><span>Facebook Page</span></a><a class="dx-about-link" href="https://t.me/automation_service_developer_x" target="_blank" rel="noopener" title="Telegram"><i class="fab fa-telegram" style="color:#24A1DE"></i><span>Telegram</span></a><a class="dx-about-link" href="https://www.facebook.com/profile.php?id=61570948843981" target="_blank" rel="noopener" title="Developer"><i class="fas fa-user-gear" style="color:#60a5fa"></i><span>Developer</span></a><a class="dx-about-link" href="https://wa.me/8801410014442" target="_blank" rel="noopener noreferrer" title="WhatsApp"><i class="fab fa-whatsapp" style="color:#25D366"></i><span>WhatsApp</span></a><a class="dx-about-link" href="https://automationservice.online" target="_blank" rel="noopener" title="Website"><i class="fas fa-globe" style="color:#a78bfa"></i><span>Website</span></a></div>
                         </div>
@@ -4398,7 +4399,7 @@ function dxSettingRow(cat, row) {
 }
 function dxSettingsExtra(cat) {
   if (cat === 'security') return '<div class="dx-set-note">Session: <b id="dxSessionInfo">loading…</b><br>' +
-    'Password change: uporer Account Settings theke nije type kore save koro — password chat-e kokhono dio na. ' +
+    'Password change: niche Account Settings theke nije type kore save koro — password chat-e kokhono dio na. ' +
     'Lock overlay asol logout na; Sign out Start menu-te.</div>' +
     '<div class="dx-set-note"><b><i class="fas fa-clock-rotate-left"></i> Login History</b> ' +
     '<span style="opacity:.75">(kon device theke login holo / holo na · sesh 100)</span>' +
@@ -4413,11 +4414,11 @@ function dxSettingsExtra(cat) {
     '<a class="btn btn-gray" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Download workspace zip</a>' +
     '<button class="btn" style="background:#7f1d1d;color:#fff" onclick="dxResetSettings()"><i class="fas fa-rotate-left"></i> Reset settings</button></div>' +
     '<p class="dx-set-note">Workspace zip-e tomar file thakbe (log/cache/node_modules bad, boro file cap ache). Server redeploy-e file muche jay bole backup rekho.</p>';
-  if (cat === 'system') return '<div class="dx-set-note"><b>About DeveloperX</b><br>Amader page, channel ar website — icon-e click korlei khulbe.<div class="dx-about-links"><a class="dx-about-link" href="https://www.facebook.com/developerxx1" target="_blank" rel="noopener" title="Facebook Page"><i class="fab fa-facebook" style="color:#1877F2"></i><span>Facebook Page</span></a><a class="dx-about-link" href="https://t.me/automation_service_developer_x" target="_blank" rel="noopener" title="Telegram"><i class="fab fa-telegram" style="color:#24A1DE"></i><span>Telegram</span></a><a class="dx-about-link" href="https://www.facebook.com/profile.php?id=61570948843981" target="_blank" rel="noopener" title="Developer"><i class="fas fa-user-gear" style="color:#60a5fa"></i><span>Developer</span></a><a class="dx-about-link" href="https://wa.me/8801410014442" target="_blank" rel="noopener noreferrer" title="WhatsApp"><i class="fab fa-whatsapp" style="color:#25D366"></i><span>WhatsApp</span></a><a class="dx-about-link" href="https://automationservice.online" target="_blank" rel="noopener" title="Website"><i class="fas fa-globe" style="color:#a78bfa"></i><span>Website</span></a></div></div>' + '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
+  if (cat === 'system') return '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div>' +
      '<div class="dx-set-note"><b>Shortcuts:</b> Ctrl+Esc Start · Esc Close menu · Ctrl+Shift+Esc Task Manager · Ctrl/Cmd+K Search · ' +
     'Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste · Ctrl+` Switch window<br>' +
     'Win/Alt shortcut browser/OS intercept korte pare, tai guaranteed bola hoy na.</div>';
-  if (cat === 'appearance') return '<p class="dx-set-note">Wallpaper: uporer Desktop Wallpaper picker (photo + gradient). Light theme panel-e apply hoy; desktop photo wallpaper jemon ache temon thake.</p>';
+  if (cat === 'appearance') return '<p class="dx-set-note">Wallpaper: niche Desktop Wallpaper picker (photo + gradient). Light theme panel-e apply hoy; desktop photo wallpaper jemon ache temon thake.</p>';
   if (cat === 'performance') return '<p class="dx-set-note">RAM bachano: hidden tab/window-e polling bondho, settings lazy-render, file list render cap, log/history cap, ' +
     'wallpaper photo compress + static cache, VPC idle Chromium close, debounce save/search/autosave. Panel RAM System section-e real dekha jabe.</p>';
   return '';
@@ -4443,7 +4444,20 @@ function dxRenderSettings() {
     html = '<h4 class="dx-set-head"><i class="fas ' + cat[2] + '"></i> ' + cat[1] + '</h4>' +
       (DXS_ROWS[cat[0]] || []).map(r => dxSettingRow(cat[0], r)).join('') + dxSettingsExtra(cat[0]);
   }
+  // innerHTML bodlanor age card gula holder-e rescue (na hole node hariye jabe)
+  const holder = document.getElementById('dxSettingsCardHolder');
+  if (holder) ['dxAccountCard','dxWallpaperCard','dxSystemCard','dxAboutCard'].forEach(id => {
+    const card = document.getElementById(id); if (card) holder.appendChild(card);
+  });
   body.innerHTML = html; // lazy: shudhu active/search result DOM-e
+  // Category card gula alada stacked na: selected category-r vitorei boshe, baki hidden holder-e
+  const cardMap = {appearance:['dxWallpaperCard'], security:['dxAccountCard'], system:['dxSystemCard','dxAboutCard']};
+  ['dxAccountCard','dxWallpaperCard','dxSystemCard','dxAboutCard'].forEach(id => {
+    const card = document.getElementById(id); if (!card || !holder) return;
+    if (!q.trim() && (cardMap[dxSettingsCat] || []).includes(id)) body.appendChild(card);
+    else holder.appendChild(card);
+  });
+  if (!q.trim() && dxSettingsCat === 'appearance' && typeof dxRenderWallpaperPicker === 'function') dxRenderWallpaperPicker();
   body.querySelectorAll('[data-set]').forEach(el => {
     const key = el.dataset.set;
     if (el.classList.contains('dx-switch')) {
@@ -4655,15 +4669,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r40"></script>
-<script src="/static/mobile.js?v=20261228r40"></script>
+<script src="/static/macos.js?v=20261228r41"></script>
+<script src="/static/mobile.js?v=20261228r41"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r40';
+  s.src = '/static/tunnel.js?v=20261228r41';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
