@@ -89,6 +89,23 @@ def _safe_join(base, *parts):
     return target
 
 
+def _unique_path(path):
+    """Never-clobber target: existing file/dir/broken symlink -> 'name (1).ext'."""
+    if not os.path.lexists(path):
+        return path
+    folder, name = os.path.dirname(path), os.path.basename(path)
+    stem, ext = os.path.splitext(name)
+    # dotfiles / folder names with dots keep full stem behaviour simple
+    if name.startswith('.') and name.count('.') == 1:
+        stem, ext = name, ''
+    n = 1
+    while True:
+        cand = os.path.join(folder, f"{stem} ({n}){ext}")
+        if not os.path.lexists(cand):
+            return cand
+        n += 1
+
+
 _SECRET_ENV_KEYS = {
     'ADMIN_SECRET_KEY', 'ADMIN_PASSWORD', 'FLASK_SECRET_KEY',
     'GITHUB_TOKEN', 'OPENROUTER_API_KEY', 'FIREBASE_SERVICE_ACCOUNT_JSON',
@@ -2783,9 +2800,10 @@ def create_file():
     if not path:
         return jsonify({"status": "error", "msg": "Invalid path"}), 400
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    
+    if os.path.lexists(path):
+        return jsonify({"status": "error", "msg": f"'{filename}' already exists — overwrite kori ni"}), 409
     try:
-        with open(path, 'w', encoding='utf-8') as f: 
+        with open(path, 'x', encoding='utf-8') as f:
             f.write("")
         
         # --- [NEW] অটোমেটিক গিটহাব ব্যাকআপ অ্যাড করা হলো ---
@@ -2812,7 +2830,9 @@ def create_folder():
     path = _safe_join(get_user_path(), data.get('path', ''), foldername)
     if not path:
         return jsonify({"status": "error", "msg": "Invalid path"}), 400
-    if not os.path.exists(path): os.makedirs(path)
+    if os.path.lexists(path) and not os.path.isdir(path):
+        return jsonify({"status": "error", "msg": "Oi name-e file ache — overwrite kori ni"}), 409
+    os.makedirs(path, exist_ok=True)
     return jsonify({"status":"success"})
 
 @app.route('/edit/<path:name>', methods=['GET', 'POST'])
@@ -2919,7 +2939,7 @@ def rename_item():
         return jsonify({"status": "error", "msg": "Invalid path"}), 400
     new_name = os.path.relpath(new, user_dir).replace('\\', '/')
 
-    if os.path.exists(new):
+    if os.path.lexists(new):
         return jsonify({"status": "error", "msg": f"'{new_name}' already exists!"})
 
     try:
@@ -4209,14 +4229,19 @@ def upload_file():
         if not os.path.exists(target_dir):
             os.makedirs(target_dir)
         file_path = _safe_join(target_dir, safe_name)
-        
+        if not file_path:
+            return jsonify({"status": "error", "msg": "Invalid path"}), 400
+        file_path = _unique_path(file_path)  # drag-drop upload kokhono overwrite na
+        safe_name = os.path.basename(file_path)
+
         # Streamed save: 256KB chunks, quota enforced while writing, partial
         # file removed on overflow/error (never loads whole upload into RAM).
-        tmp_path = file_path + '.part'
+        import uuid as _uuid
+        tmp_path = file_path + '.' + _uuid.uuid4().hex[:8] + '.part'
         written = 0
         try:
             file.stream.seek(0)
-            with open(tmp_path, 'wb') as out:
+            with open(tmp_path, 'xb') as out:
                 while True:
                     chunk = file.stream.read(256 * 1024)
                     if not chunk:
@@ -4226,6 +4251,9 @@ def upload_file():
                         out.close(); os.remove(tmp_path)
                         return jsonify({"status": "error", "msg": "Upload limit/quota exceeded — partial file deleted."}), 413
                     out.write(chunk)
+            # re-check at commit time: race-e onno file eleo clobber na
+            file_path = _unique_path(file_path)
+            safe_name = os.path.basename(file_path)
             os.replace(tmp_path, file_path)
         except Exception:
             try:
@@ -4242,7 +4270,7 @@ def upload_file():
             print(f"Queue Error: {e}")
         # -----------------------------------------------
 
-        return jsonify({"status": "success", "msg": f"'{file.filename}' !Sᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ 🚀"})
+        return jsonify({"status": "success", "msg": f"'{safe_name}' uploaded 🚀", "name": safe_name})
 
 
 
@@ -5104,22 +5132,27 @@ def api_copy_move():
         return jsonify({"status": "error", "msg": "Invalid destination"}), 400
     os.makedirs(dest_abs, exist_ok=True)
     done, errors = [], []
-    for rel in paths:
+    # bulk: exact duplicate + ancestor-covered child bad (cut-e child missing error na)
+    _seen = []
+    for _r in paths:
+        _r = str(_r).strip('/')
+        if _r and _r not in _seen and not any(_r.startswith(s + '/') for s in _seen):
+            _seen.append(_r)
+    for rel in _seen:
         src = _safe_join(base, str(rel).strip('/'))
-        if not src or not os.path.exists(src):
+        if not src or not os.path.lexists(src):
             errors.append(str(rel)); continue
-        if os.path.isdir(src) and os.path.abspath(dest_abs).startswith(os.path.abspath(src) + os.sep):
-            errors.append(str(rel) + ' (folder nijer vitore paste hobe na)'); continue
+        if os.path.isdir(src):
+            _src_r, _dst_r = os.path.realpath(src), os.path.realpath(dest_abs)
+            if _dst_r == _src_r or _dst_r.startswith(_src_r + os.sep):
+                errors.append(str(rel) + ' (folder nijer vitore paste hobe na)'); continue
         name = os.path.basename(src.rstrip('/'))
         target = os.path.join(dest_abs, name)
         if os.path.abspath(target) == os.path.abspath(src):
             if mode == 'cut':
                 done.append(name); continue
-            stem, ext = os.path.splitext(name); name = stem + ' - Copy' + ext; target = os.path.join(dest_abs, name)
-        n = 1
-        while os.path.exists(target):
-            stem, ext = os.path.splitext(os.path.basename(src.rstrip('/')))
-            target = os.path.join(dest_abs, f"{stem} ({n}){ext}"); n += 1
+            stem, ext = os.path.splitext(name); target = os.path.join(dest_abs, stem + ' - Copy' + ext)
+        target = _unique_path(target)  # broken symlink-o clobber/write-through na
         try:
             if mode == 'cut':
                 shutil.move(src, target)
@@ -6186,7 +6219,11 @@ def api_zip():
     zip_name = os.path.basename(zip_name or base + '.zip')
     if not zip_name.lower().endswith('.zip'):
         zip_name += '.zip'
-    zip_path = _safe_join(user_dir, zip_name)
+    zip_dir = os.path.dirname(fulls[0]) or user_dir
+    zip_path = _safe_join(zip_dir, zip_name)
+    if zip_path:
+        zip_path = _unique_path(zip_path)  # existing archive overwrite na
+        zip_name = os.path.relpath(zip_path, user_dir).replace('\\', '/')
     if not zip_path:
         return jsonify({"status": "error", "msg": "Invalid zip name"}), 400
     target = ', '.join(targets)
@@ -6235,10 +6272,13 @@ def api_unzip():
                 if not member_path:
                     return jsonify({"status": "error", "msg": "Unsafe zip entry"}), 400
                 if member.is_dir():
+                    if os.path.lexists(member_path) and not os.path.isdir(member_path):
+                        member_path = _unique_path(member_path)
                     os.makedirs(member_path, exist_ok=True)
                 else:
                     os.makedirs(os.path.dirname(member_path), exist_ok=True)
-                    with zf.open(member) as src, open(member_path, 'wb') as out:
+                    member_path = _unique_path(member_path)  # extract kokhono overwrite na
+                    with zf.open(member) as src, open(member_path, 'xb') as out:
                         shutil.copyfileobj(src, out)
         log_activity("file:unzip", f"Extracted: {target}")
         return jsonify({"status": "success", "msg": f"'{target}' আনজিপ হয়েছে!"})

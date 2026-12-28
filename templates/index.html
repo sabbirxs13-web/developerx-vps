@@ -1509,8 +1509,9 @@ function rowClick(ev, tr, rel, isDir) {
         selectRow(tr, rel, isDir);
         return;
     }
-    multiSelected.clear();
+    multiSelected.clear(); multiSelected.add(rel);
     document.querySelectorAll('#fileTbody tr.multi-selected').forEach(r => r.classList.remove('multi-selected'));
+    tr.classList.add('multi-selected');
     document.getElementById('multiCount').textContent = '';
     selectRow(tr, rel, isDir);
 }
@@ -1635,6 +1636,12 @@ function showFileMenu(x, y, rel, isDir) {
         const tr = ev.target.closest('tr[data-rel]');
         if (!tr) return;
         ev.preventDefault();
+        if (!multiSelected.has(tr.dataset.rel)) {
+            multiSelected.clear(); multiSelected.add(tr.dataset.rel);
+            document.querySelectorAll('#fileTbody tr.multi-selected').forEach(r => r.classList.remove('multi-selected'));
+            tr.classList.add('multi-selected');
+            const mc=document.getElementById('multiCount'); if(mc)mc.textContent='';
+        }
         selectRow(tr, tr.dataset.rel, tr.dataset.dir === '1');
         showFileMenu(ev.clientX, ev.clientY, tr.dataset.rel, tr.dataset.dir === '1');
     });
@@ -2040,7 +2047,7 @@ function openApp(id) {
             const side=e&&dxSnapSide(e); dxSnapGhostHide();
             if(side) dxSnapApply(w,side); else pcSaveGeom(id, w); } };
         title.addEventListener('pointerup', endDrag);
-        title.addEventListener('pointercancel', endDrag);
+        title.addEventListener('pointercancel', () => { drag=false; document.body.classList.remove('dx-dragging-window'); dxSnapGhostHide(); pcSaveGeom(id, w); });
         title.addEventListener('dblclick', e => { if (!e.target.closest('button')) maxWin(id); });
         w.querySelectorAll('.pc-rz').forEach(rz => {
             let rd=false, rx=0, ry=0, sl=0, st=0, sw=0, sh=0;
@@ -3192,7 +3199,7 @@ function navHistoryGo(d) {
     if (i < 0 || i >= navHist.length) return;
     navIdx = i; navSuppress = true; loadFiles(navHist[i]);
 }
-function selectedPaths(rel) { return multiSelected.size ? [...multiSelected] : (rel ? [rel] : (selectedFile ? [selectedFile.rel] : [])); }
+function selectedPaths(rel) { if (rel && !multiSelected.has(rel)) return [rel]; return multiSelected.size ? [...multiSelected] : (rel ? [rel] : (selectedFile ? [selectedFile.rel] : [])); }
 function copyCutFiles(mode, rel) {
     const paths = selectedPaths(rel);
     if (!paths.length) { Toast.fire({icon:'warning',title:'Age file select koro'}); return; }
@@ -3274,15 +3281,20 @@ function dxRecent(file) {
 }
 /* Recycle Bin: Delete = .recycle_bin-e move, bin theke delete = permanent */
 function deleteFile(name) {
-    const inBin = name.startsWith('.recycle_bin/');
-    Swal.fire({title: inBin ? 'Permanently delete?' : 'Recycle Bin-e pathabe?', text: name, icon:'warning',
+    const paths = selectedPaths(name);
+    const inBin = paths.every(p => p.startsWith('.recycle_bin/'));
+    const label = paths.length > 1 ? paths.length + ' item(s): ' + paths.slice(0,4).join(', ') + (paths.length>4?' …':'') : name;
+    Swal.fire({title: inBin ? 'Permanently delete?' : 'Recycle Bin-e pathabe?', text: label, icon:'warning',
         background:'#12141c', color:'#fff', showCancelButton:true, confirmButtonColor:'#e53e3e',
         confirmButtonText: inBin ? 'Delete forever' : 'Move to Recycle Bin'})
-    .then(res => { if (!res.isConfirmed) return;
-        if (inBin) fetch('/delete/' + encodeURI(name)).then(()=>{Toast.fire({icon:'success',title:'Deleted forever'});loadFiles(curPath);});
-        else fetch('/api/copy-move',{method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({paths:selectedPaths(name),dest:'.recycle_bin',mode:'cut'})})
-            .then(r=>r.json()).then(d=>{Toast.fire({icon:d.status==='success'?'success':'error',title:d.status==='success'?'Recycle Bin-e geche 🗑':d.msg});loadFiles(curPath);});
+    .then(async res => { if (!res.isConfirmed) return;
+        if (inBin) { for (const p of paths) { try { await fetch('/delete/' + encodeURI(p)); } catch(e){} }
+            Toast.fire({icon:'success',title:'Deleted forever ('+paths.length+')'}); }
+        else await fetch('/api/copy-move',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({paths:paths,dest:'.recycle_bin',mode:'cut'})})
+            .then(r=>r.json()).then(d=>Toast.fire({icon:d.status==='success'?'success':'error',title:d.status==='success'?'Recycle Bin-e geche 🗑 ('+paths.length+')':d.msg}));
+        multiSelected.clear(); const mc=document.getElementById('multiCount'); if(mc)mc.textContent='';
+        loadFiles(curPath);
     });
 }
 function restoreFromBin(rel) {
@@ -3597,9 +3609,14 @@ function dxSwitcherHide(commit){
 }
 function dxCascadeWindows(){
   const wins=dxAllWindows().filter(w=>w.style.display!=='none');if(!wins.length)return;
+  const desk=document.getElementById('pcDesktop');
   wins.forEach((w,i)=>{delete w.dataset.snap;w.dataset.max='0';const off=(i%6)*30;
-    w.style.left=Math.min(Math.max(8,40+off),Math.max(8,innerWidth-w.offsetWidth-8))+'px';
-    w.style.top=Math.min(Math.max(8,36+off),Math.max(8,innerHeight-w.offsetHeight-70))+'px';dxRaiseWindow(w);});
+    const isPc=w.classList.contains('pc-window')&&desk;
+    const aw=isPc?desk.clientWidth:innerWidth, ah=isPc?desk.clientHeight:innerHeight-64;
+    if(w.offsetWidth>aw-16)w.style.width=Math.max(320,aw-16)+'px';
+    if(w.offsetHeight>ah-16)w.style.height=Math.max(220,ah-16)+'px';
+    w.style.left=Math.max(8,Math.min(40+off,Math.max(8,aw-w.offsetWidth-8)))+'px';
+    w.style.top=Math.max(8,Math.min(36+off,Math.max(8,ah-w.offsetHeight-8)))+'px';dxRaiseWindow(w);});
   dxWinPersist();
 }
 function dxSnapLayoutsShow(btn,el){
@@ -3607,9 +3624,17 @@ function dxSnapLayoutsShow(btn,el){
   [['tl','↖'],['max','▣'],['tr','↗'],['left','◧'],['right','◨'],['bl','↙'],['br','↘']].forEach(([side,label])=>{
     const b=document.createElement('button');b.textContent=label;b.title='Snap '+side;b.onclick=e=>{e.stopPropagation();dxSnapLayoutsHide();dxSnapApply(el,side);};m.appendChild(b);});
   m.style.left=Math.max(6,Math.min(innerWidth-160,r.left-90))+'px';m.style.top=(r.bottom+6)+'px';document.body.appendChild(m);
-  m.addEventListener('mouseleave',dxSnapLayoutsHide);
+  let hideT=null; const arm=()=>{clearTimeout(hideT);hideT=setTimeout(dxSnapLayoutsHide,350);};
+  const disarm=()=>clearTimeout(hideT);
+  m.addEventListener('mouseenter',disarm); m.addEventListener('mouseleave',arm);
+  btn.addEventListener('mouseleave',arm,{once:true}); btn.addEventListener('mouseenter',disarm,{once:true});
+  const outside=e=>{if(!m.contains(e.target)&&e.target!==btn){cleanup();dxSnapLayoutsHide();}};
+  const keys=e=>{if(e.key==='Escape'){cleanup();dxSnapLayoutsHide();}};
+  const cleanup=()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',keys,true);};
+  m._dxCleanup=cleanup;
+  document.addEventListener('pointerdown',outside,true); document.addEventListener('keydown',keys,true);
 }
-function dxSnapLayoutsHide(){const m=document.getElementById('dxSnapLayouts');if(m)m.remove();}
+function dxSnapLayoutsHide(){const m=document.getElementById('dxSnapLayouts');if(m){if(m._dxCleanup)m._dxCleanup();m.remove();}}
 document.addEventListener('mouseover',e=>{
   const btn=e.target.closest&&e.target.closest('.pc-win-max,[data-a="max"]');if(!btn)return;
   const el=btn.closest('.pc-window,.run-window');if(!el||innerWidth<768)return;
@@ -3694,7 +3719,12 @@ document.addEventListener('keydown', ev => {
             const start=window._dxTypeBuf.length>1?Math.max(0,cur):cur+1;
             for (let i=0;i<rows.length;i++){ const r=rows[(start+i)%rows.length];
                 if (r.dataset.rel.split('/').pop().toLowerCase().startsWith(window._dxTypeBuf)) { next=r; break; } } }
-        if (next) { ev.preventDefault(); selectRow(next,next.dataset.rel,next.dataset.dir==='1'); lastClickedRel=next.dataset.rel; next.scrollIntoView({block:'nearest'}); }
+        if (next) { ev.preventDefault(); selectRow(next,next.dataset.rel,next.dataset.dir==='1');
+            if (!ev.shiftKey) { multiSelected.clear(); multiSelected.add(next.dataset.rel);
+              document.querySelectorAll('#fileTbody tr.multi-selected').forEach(r=>r.classList.remove('multi-selected'));
+              next.classList.add('multi-selected');
+              const mc=document.getElementById('multiCount'); if(mc)mc.textContent=''; }
+            lastClickedRel=next.dataset.rel; next.scrollIntoView({block:'nearest'}); }
     }
 });
 document.addEventListener('keyup',e=>{if((e.key==='Control'||e.key==='Alt')&&document.getElementById('dxSwitcher'))dxSwitcherHide(true);});

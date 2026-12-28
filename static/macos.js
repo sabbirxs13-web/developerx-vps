@@ -305,8 +305,9 @@ function desktopIcons(){
    group.forEach(x=>x.classList.add('dx-dragging'));
    orig.forEach(([x,ox,oy])=>{x.style.left=Math.max(4,Math.min(ox+dx,desk.clientWidth-84))+'px';
     x.style.top=Math.max(TOP,Math.min(oy+dy,desk.clientHeight-120))+'px';});};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+  const up=(cancelled)=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',cancel);
    group.forEach(x=>x.classList.remove('dx-dragging'));
+   if(cancelled===true){orig.forEach(([x,ox,oy])=>{x.style.left=ox+'px';x.style.top=oy+'px';});return;}
    if(moved){ if(snapOn())group.forEach(x=>{x.style.left=Math.round(x.offsetLeft/GW)*GW+8+'px';
       x.style.top=TOP+Math.round((x.offsetTop-TOP)/GH)*GH+'px';});
     if(group.length===1){const x=group[0],o=orig[0];
@@ -314,9 +315,10 @@ function desktopIcons(){
        Math.abs(y.offsetTop-x.offsetTop)<GH/2);
      if(hit){hit.style.left=o[1]+'px';hit.style.top=o[2]+'px';}}
     persist(); desk.dataset.dxSuppressClick='1'; setTimeout(()=>delete desk.dataset.dxSuppressClick,250);} };
-  addEventListener('pointermove',mv); addEventListener('pointerup',up);
+  const cancel=()=>up(true);
+  addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',cancel);
  });
- wrap.addEventListener('click',e=>{if(desk.dataset.dxSuppressClick){e.stopPropagation();e.preventDefault();}},true);
+ // Rubber-band select on empty desktop,e=>{if(desk.dataset.dxSuppressClick){e.stopPropagation();e.preventDefault();}},true);
  // Rubber-band select on empty desktop
  desk.addEventListener('pointerdown',e=>{
   if(e.button!==0||e.target.closest('.pc-icon,.pc-window,.run-window,#pcTaskbar'))return;
@@ -329,9 +331,9 @@ function desktopIcons(){
    band.style.cssText='left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px';
    icons().forEach(ic=>{const ix=ic.offsetLeft,iy=ic.offsetTop;
     ic.classList.toggle('selected',ix+ic.offsetWidth>l&&ix<l+w&&iy+ic.offsetHeight>t&&iy<t+h);});};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
-   if(band)band.remove(); else icons().forEach(i=>i.classList.remove('selected'));};
-  addEventListener('pointermove',mv); addEventListener('pointerup',up);
+  const up=(ev)=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+   if(band)band.remove(); else if(ev&&ev.type!=='pointercancel')icons().forEach(i=>i.classList.remove('selected'));};
+  addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);
  });
  // Rail icon right-click: Open / Pin-Unpin Dock / Close
  wrap.addEventListener('contextmenu',e=>{
