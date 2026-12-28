@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r23">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r24">
 </head>
 <body class="min-h-screen">
 
@@ -683,6 +683,7 @@
                         <div class="pc-icon" data-app="paint" onclick="pcIconClick(event,'paint')" ondblclick="dxPaint()" title="Double-click to open Paint"><div class="pc-ico"><i class="fas fa-palette"></i></div><span>Paint</span></div>
                         <div class="pc-icon" data-app="notepad" onclick="pcIconClick(event,'notepad')" ondblclick="dxNotepad()" title="Double-click to open Notepad"><div class="pc-ico"><i class="fas fa-note-sticky"></i></div><span>Notepad</span></div>
                         <div class="pc-icon" data-app="charmap" onclick="pcIconClick(event,'charmap')" ondblclick="dxCharMap()" title="Double-click to open Character Map"><div class="pc-ico"><i class="fas fa-font"></i></div><span>Char Map</span></div>
+                        <div class="pc-icon" data-app="sticky" onclick="pcIconClick(event,'sticky')" ondblclick="dxStickyNotes()" title="Double-click to open Sticky Notes"><div class="pc-ico"><i class="fas fa-sticky-note"></i></div><span>Sticky Notes</span></div>
                         <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -3704,7 +3705,7 @@ function dxLock() {
     l.addEventListener('click',unlock);l.focus();
 }
 function dxRunDialog() {
-    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / calculator / https://…',
+    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / sticky / calculator / https://…',
       background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonText:'Run',confirmButtonColor:'#1a4fcc'})
     .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
       const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
@@ -3713,6 +3714,7 @@ function dxRunDialog() {
       if (v==='paint'||v==='mspaint') return dxPaint();
       if (v==='notepad'||v==='note') return dxNotepad();
       if (v==='charmap'||v==='charmap.exe'||v==='emoji'||v==='symbols'||v==='character map') return dxCharMap();
+      if (v==='sticky'||v==='sticky notes'||v==='stickynotes'||v==='notes') return dxStickyNotes();
       if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
       if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
       if (RUN_EXT.includes(extOf(v))) { runFile(res.value.trim()); return; }
@@ -4049,6 +4051,94 @@ function dxCharMap() {
     render(); setTimeout(()=>$('dxCharSearch').focus(),60);
 }
 
+function dxStickyNotes() {
+    const file='Sticky Notes'; const e=dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
+      const t=e.log.el.querySelector('.dxStickyText'); if(t)t.focus(); return; }
+    const el=dxMakeWindow(file,'log'); const NW=Math.min(740,innerWidth-24),NH=Math.min(580,innerHeight-110);
+    el.style.width=NW+'px'; el.style.height=NH+'px';
+    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
+    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-sticky-note mr-1"></i>Sticky Notes';
+    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-sticky-note"></i> Sticky Notes';
+    /* Sob client-side localStorage-e — server RAM 0. Cap: 50 note, proti note 5000 char. */
+    const COLORS={yellow:['#fef08a','#713f12','Yellow'],pink:['#fbcfe8','#831843','Pink'],
+      green:['#bbf7d0','#14532d','Green'],blue:['#bfdbfe','#1e3a8a','Blue'],
+      purple:['#ddd6fe','#4c1d95','Purple'],orange:['#fed7aa','#7c2d12','Orange']};
+    const KEYS=Object.keys(COLORS), MAXN=50, MAXC=5000;
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
+    const btn='padding:7px 12px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
+    wrap.innerHTML=
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
+      '<button id="dxStickyAdd" style="'+btn+';background:#ca8a04;border-color:#ca8a04;color:#fff"><i class="fas fa-plus"></i> New Note</button>'+
+      '<input id="dxStickySearch" placeholder="Note khujo…" aria-label="Search sticky notes" spellcheck="false" autocomplete="off" style="flex:1;min-width:130px;padding:8px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none"></div>'+
+      '<div id="dxStickyGrid" style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;padding:14px;align-content:start"></div>'+
+      '<div id="dxStickyStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Note auto-save hoy browser-e (localStorage)</div>';
+    el.appendChild(wrap);
+    const $=id=>wrap.querySelector('#'+id);
+    const grid=$('dxStickyGrid');
+    const status=m=>{$('dxStickyStatus').textContent=m;};
+    const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    let notes=null;
+    try{ const raw=localStorage.getItem('dxStickyNotes');
+      if(raw!==null){ const arr=JSON.parse(raw);
+        if(Array.isArray(arr)) notes=arr.slice(0,MAXN).map(n=>({
+          id:String((n&&n.id)||newId()),
+          text:String((n&&n.text)||'').slice(0,MAXC),
+          color:COLORS[n&&n.color]?n.color:'yellow',
+          updated:+((n&&n.updated)||0)||0 })); }
+    }catch(err){}
+    if(notes===null) notes=[{id:newId(),color:'yellow',updated:Date.now(),
+      text:'Welcome to Sticky Notes 📌\n\nEkhane chhoto note likhe rakho — auto-save hobe.\nUporer + New Note diye notun note, niche color bodlano jay.'}];
+    let saveT=null;
+    const save=()=>{ clearTimeout(saveT);
+      saveT=setTimeout(()=>{ try{ localStorage.setItem('dxStickyNotes',JSON.stringify(notes));
+          status(notes.length+' note · saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+        }catch(err){ status('Save fail: browser storage full hote pare'); } },300); };
+    const fmtTime=t=>t?new Date(t).toLocaleDateString([],{day:'numeric',month:'short'})+' '+
+      new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+    const render=focusId=>{
+      const q=$('dxStickySearch').value.trim().toLowerCase();
+      const shown=notes.filter(n=>!q||n.text.toLowerCase().includes(q));
+      if(!shown.length){ grid.innerHTML='<div style="grid-column:1/-1;color:#94a3b8;font-size:13px;padding:26px;text-align:center">'+
+        (notes.length?'Search-e kichu pai ni: '+escapeHtml(q):'Kono note nai — + New Note chap dao')+'</div>'; return; }
+      grid.innerHTML=shown.map(n=>{ const c=COLORS[n.color];
+        return '<div class="dxStickyCard" data-id="'+escapeHtml(n.id)+'" style="background:'+c[0]+';color:'+c[1]+
+        ';border-radius:6px 6px 14px 6px;padding:10px 10px 8px;box-shadow:0 8px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;min-height:178px">'+
+        '<textarea class="dxStickyText" maxlength="'+MAXC+'" aria-label="Sticky note text" placeholder="Note lekho…" spellcheck="false" '+
+        'style="flex:1;min-height:104px;resize:none;border:none;outline:none;background:transparent;color:'+c[1]+
+        ';font:inherit;font-size:14px;line-height:1.55;padding:2px"></textarea>'+
+        '<div style="display:flex;align-items:center;gap:5px;margin-top:8px">'+
+        KEYS.map(k=>'<button class="dxStickyColor" data-color="'+k+'" aria-label="Note color '+COLORS[k][2]+'" aria-pressed="'+(k===n.color)+'" title="'+COLORS[k][2]+'" '+
+          'style="width:19px;height:19px;border-radius:50%;background:'+COLORS[k][0]+';border:2px solid '+(k===n.color?c[1]:'rgba(0,0,0,.22)')+';cursor:pointer;padding:0"></button>').join('')+
+        '<span style="flex:1"></span><small style="opacity:.65;font-size:10px">'+escapeHtml(fmtTime(n.updated))+'</small>'+
+        '<button class="dxStickyDel" aria-label="Delete this note" title="Delete note" style="background:transparent;border:none;color:'+c[1]+';cursor:pointer;font-size:14px;padding:3px 5px"><i class="fas fa-trash"></i></button>'+
+        '</div></div>'; }).join('');
+      grid.querySelectorAll('.dxStickyCard').forEach(card=>{
+        const note=notes.find(n=>n.id===card.dataset.id); if(!note)return;
+        const ta=card.querySelector('.dxStickyText'); ta.value=note.text;
+        ta.addEventListener('input',()=>{ note.text=ta.value.slice(0,MAXC); note.updated=Date.now(); save(); });
+        card.querySelectorAll('.dxStickyColor').forEach(b=>b.onclick=()=>{
+          note.color=b.dataset.color; note.updated=Date.now(); save(); render(note.id); });
+        card.querySelector('.dxStickyDel').onclick=()=>{
+          if(note.text.trim()&&!confirm('Ei note delete korba?'))return;
+          notes=notes.filter(n=>n.id!==note.id); save(); render();
+          status(notes.length+' note · ekta delete holo'); };
+      });
+      if(focusId){ const card=grid.querySelector('.dxStickyCard[data-id="'+focusId+'"] .dxStickyText');
+        if(card){ card.focus(); card.setSelectionRange(card.value.length,card.value.length); } }
+    };
+    $('dxStickyAdd').onclick=()=>{
+      if(notes.length>=MAXN){ status('Max '+MAXN+' note — age kichu delete koro'); return; }
+      const note={id:newId(),text:'',color:KEYS[notes.length%KEYS.length],updated:Date.now()};
+      notes.unshift(note); $('dxStickySearch').value=''; save(); render(note.id); };
+    let searchT=null;
+    $('dxStickySearch').addEventListener('input',()=>{clearTimeout(searchT);searchT=setTimeout(()=>render(),120);});
+    e.log={el,timer:null,ports:new Set(),baseline:true};
+    render(); save();
+    setTimeout(()=>{ const t=grid.querySelector('.dxStickyText'); if(t)t.focus(); },60);
+}
+
 /* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
 function pcStartMenu() {
     let m=document.getElementById('pcStartMenu'); if(m){m.remove();return;}
@@ -4064,6 +4154,7 @@ function pcStartMenu() {
       '<button data-act="paint"><i class="fas fa-palette"></i>Paint</button>'+
       '<button data-act="notepad"><i class="fas fa-note-sticky"></i>Notepad</button>'+
       '<button data-act="charmap"><i class="fas fa-font"></i>Character Map</button>'+
+      '<button data-act="sticky"><i class="fas fa-sticky-note"></i>Sticky Notes</button>'+
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
@@ -4084,6 +4175,7 @@ function pcStartMenu() {
         else if(a==='paint')dxPaint();
         else if(a==='notepad')dxNotepad();
         else if(a==='charmap')dxCharMap();
+        else if(a==='sticky')dxStickyNotes();
         else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
@@ -4796,14 +4888,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r23"></script>
+<script src="/static/macos.js?v=20261228r24"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r23';
+  s.src = '/static/tunnel.js?v=20261228r24';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
