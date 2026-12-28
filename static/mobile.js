@@ -27,8 +27,17 @@ if(inFrame||params.get('view'))return; /* shell shudhu top window-te */
 
 const APPS=[['pc','Desktop','fa-desktop'],['files','Files','fa-folder-open'],['console','Terminal','fa-terminal'],['vpc','Browser','fa-globe'],['processes','Process','fa-microchip'],['profile','Settings','fa-gear'],['github','GitHub','fa-code-branch'],['agent','Agent','fa-robot']];
 let pref='auto'; try{pref=localStorage.getItem('dxMobileModePref')||'auto';}catch(e){}
-let mode='pc', scale=1, cursor={x:innerWidth/2,y:innerHeight/2}, ctrlSticky=false, dragLock=false;
+let mode='pc', scale=1, logicalW=1152, logicalH=648, cursor={x:innerWidth/2,y:innerHeight/2}, ctrlSticky=false, dragLock=false;
 
+let RS={mouseMode:'direct',scaleFit:true,highDpi:false,resizeWindow:false,quality:50,fps:30,smooth:true,clipboard:true,onScreen:true,longPress:'drag',codec:'JPEG'};
+try{Object.assign(RS,JSON.parse(localStorage.getItem('dxRemoteSettings')||'{}'));}catch(e){}
+function saveRS(){try{localStorage.setItem('dxRemoteSettings',JSON.stringify(RS));}catch(e){}
+ if(typeof dxSet==='function'){dxSet('vpcQuality',+RS.quality,true);dxSet('vpcRefresh',RS.fps>=60?450:RS.fps>=30?650:1200,true);}
+ document.body.classList.toggle('dx-remote-direct',RS.mouseMode==='direct');
+ document.body.classList.toggle('dx-remote-relative',RS.mouseMode!=='direct');
+ document.body.classList.toggle('dx-smooth-scale',!!RS.smooth);
+ const a=$('#dxPadArea'); if(a)a.innerHTML=RS.mouseMode==='direct'?'👆 Direct finger mode — angul jekhane, cursor sekhane<br>tap = click · double-tap = double · long-press = drag/right · 2-finger = scroll':'Remote touchpad (relative) — drag = mouse move · tap = click<br>double-tap = double · 2-finger tap = right · 2-finger drag = scroll';
+}
 const modeBar=document.createElement('div'); modeBar.id='dxModeBar';
 modeBar.innerHTML=['auto','pc','mobile'].map(m=>'<button type="button" data-m="'+m+'">'+(m==='pc'?'PC':m==='mobile'?'Mobile':'Auto')+'</button>').join('');
 const remoteBtn=document.createElement('button'); remoteBtn.id='dxRemoteBtn'; remoteBtn.type='button'; remoteBtn.textContent='🖱'; remoteBtn.title='Remote Desktop touchpad'; remoteBtn.setAttribute('aria-label','Remote Desktop touchpad');
@@ -36,11 +45,37 @@ const cursorEl=document.createElement('div'); cursorEl.id='dxCursor';
 cursorEl.innerHTML='<svg viewBox="0 0 22 30" width="22" height="30"><path d="M2 1 L20 16 L12 17 L16 27 L12 29 L8 19 L2 24 Z" fill="#fff" stroke="#0f172a" stroke-width="1.6"/></svg>';
 const pad=document.createElement('div'); pad.id='dxTouchpad';
 pad.innerHTML='<div id="dxPadArea">Remote touchpad — drag = mouse move · tap = click<br>double-tap = double click · 2-finger tap = right click · 2-finger drag = scroll · long-press = drag</div>'+
- '<div id="dxPadBtns"><button type="button" data-b="left">Left click</button><button type="button" data-b="right">Right click</button><button type="button" data-b="drag">Drag lock</button><button type="button" data-b="hide">Hide</button></div>'+
+ '<div id="dxPadBtns"><button type="button" data-b="left">Left click</button><button type="button" data-b="right">Right click</button><button type="button" data-b="drag">Drag lock</button><button type="button" data-b="hide">Hide</button><button type="button" data-b="settings">⚙ Settings</button></div>'+
  '<div id="dxKeyBar">'+['Ctrl','Tab','Esc','←','↑','↓','→','|','/','-','_','~'].map(k=>'<button type="button" data-k="'+k+'">'+k+'</button>').join('')+'</div>';
 const switcher=document.createElement('nav'); switcher.id='dxMobileSwitch'; switcher.setAttribute('aria-label','Mobile app switcher');
 switcher.innerHTML=APPS.map(a=>'<button type="button" data-app="'+a[0]+'"><i class="fas '+a[2]+'"></i>'+a[1]+'</button>').join('');
 
+const directLayer=document.createElement('div'); directLayer.id='dxDirectLayer'; directLayer.setAttribute('aria-label','Direct finger cursor control');
+const rpanel=document.createElement('section'); rpanel.id='dxRemotePanel'; rpanel.setAttribute('aria-label','Remote Desktop settings');
+rpanel.innerHTML=`
+<div class="dxr-head"><b>Remote Desktop</b><button type="button" data-r="close">✕</button></div>
+<div class="dxr-sec"><h3>সেশনের বিকল্প · Display</h3>
+<label><input type="checkbox" data-s="scaleFit"> ফিট করতে স্কেল করুন <small>পুরো রিমোট ডেস্কটপ দৃশ্যমান রাখুন</small></label>
+<label><input type="checkbox" data-s="highDpi"> হাই-DPI মোড <small>1440×810 logical, sharp text</small></label>
+<label><input type="checkbox" data-s="resizeWindow"> মাপসই করতে ছোট বড় করুন <small>window width অনুযায়ী resize</small></label></div>
+<div class="dxr-sec"><h3>ভিডিও · Quality</h3>
+<label class="dxr-row">ভিডিও কোডেক <select data-s="codec"><option>JPEG</option><option>AV1 (label)</option></select></label>
+<label class="dxr-row">Quality <select data-s="quality"><option value="30">Low · fast</option><option value="40">Balanced</option><option value="50">High</option></select></label>
+<label class="dxr-row">সর্বাধিক ফ্রেমরেট <select data-s="fps"><option value="15">15 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label>
+<label><input type="checkbox" data-s="smooth"> স্মুথ স্কেলিং <small>scale animation smooth</small></label></div>
+<div class="dxr-sec"><h3>ইনপুট সংক্রান্ত নিয়ন্ত্রণ · Input</h3>
+<div class="dxr-grid"><button type="button" data-r="cad">Ctrl + Alt + Del টিপুন</button><button type="button" data-r="prtscr">PrtScr টিপুন</button><button type="button" data-r="f11">F11 টিপুন</button></div>
+<label class="dxr-row">মাউস মোড <select data-s="mouseMode"><option value="direct">👆 Direct finger (angul = cursor)</option><option value="relative">Relative touchpad</option></select></label>
+<label><input type="checkbox" data-s="relativeMouse"> রিলেটিভ মাউস মোড <small>full-screen game/VM-এর মতো</small></label>
+<label class="dxr-row">কী ম্যাপিং · Long-press <select data-s="longPress"><option value="drag">Drag</option><option value="right">Right click</option></select></label>
+<div class="dxr-grid"><button type="button" data-r="copy">Ctrl+C</button><button type="button" data-r="paste">Ctrl+V</button><button type="button" data-r="selectall">Ctrl+A</button><button type="button" data-r="undo">Ctrl+Z</button></div>
+<label><input type="checkbox" data-s="onScreen"> অন-স্ক্রিন ইনপুট <small>এখানে টাইপ করা টেক্সট রিমোটে পাঠান</small></label>
+<div class="dxr-send"><input id="dxOnScreenText" placeholder="Remote-e pathanor text…"><button type="button" data-r="sendtext">Send</button></div></div>
+<div class="dxr-sec"><h3>ডেটা ট্রান্সফার · Files</h3>
+<div class="dxr-grid"><button type="button" data-r="upload">ফাইল আপলোড করুন</button><button type="button" data-r="download">ফাইল ডাউনলোড করুন</button></div>
+<label><input type="checkbox" data-s="clipboard"> ক্লিপবোর্ড সিঙ্ক্রোনাইজ করুন <small>local ও remote clipboard text share</small></label>
+<div class="dxr-grid"><button type="button" data-r="clipin">Clipboard → Remote</button><button type="button" data-r="clipout">Remote selection → Clipboard</button></div>
+<p class="dxr-note" id="dxRemoteNote">Direct mode: angul diye cursor control. Settings auto-save.</p></div>`;
 function isSmall(){return innerWidth<=1024||matchMedia('(pointer:coarse)').matches;}
 function resolveMode(){
   if(pref==='pc'||pref==='mobile')return pref;
@@ -48,8 +83,12 @@ function resolveMode(){
 }
 function layoutPc(){
   const view=$('#viewPc'); if(!view)return;
-  scale=Math.min(innerWidth/1152,innerHeight/648);
-  const left=Math.max(0,(innerWidth-1152*scale)/2), top=Math.max(0,(innerHeight-648*scale)/2);
+  logicalW=RS.highDpi?1440:1152; logicalH=RS.highDpi?810:648;
+  view.style.width=logicalW+'px'; view.style.height=logicalH+'px';
+  const desk=$('#pcDesktop'); if(desk){desk.style.width=logicalW+'px';desk.style.height=logicalH+'px';desk.style.minHeight=logicalH+'px';}
+  const bar0=$('#macMenuBar'); if(bar0)bar0.style.width=logicalW+'px';
+  scale=RS.resizeWindow?innerWidth/logicalW:(RS.scaleFit?Math.min(innerWidth/logicalW,innerHeight/logicalH):1);
+  const left=Math.max(0,(innerWidth-logicalW*scale)/2), top=RS.resizeWindow?0:Math.max(0,(innerHeight-logicalH*scale)/2);
   view.style.transform='scale('+scale+')'; view.style.left=left+'px'; view.style.top=top+'px';
   const bar=$('#macMenuBar'); if(bar){bar.style.transform='scale('+scale+')';bar.style.left=left+'px';bar.style.top=top+'px';}
   document.body.dataset.dxScale=scale;
@@ -103,9 +142,10 @@ function adoptRun(){
 function placeCursor(){cursorEl.style.left=cursor.x+'px';cursorEl.style.top=cursor.y+'px';}
 function targetAt(){
   cursorEl.style.display='none';
-  const padWas=pad.style.pointerEvents; pad.style.pointerEvents='none';
+  const hide=[pad,directLayer,rpanel,modeBar,remoteBtn,switcher].map(n=>[n,n.style.pointerEvents]);
+  hide.forEach(([n])=>n.style.pointerEvents='none');
   const el=document.elementFromPoint(cursor.x,cursor.y);
-  pad.style.pointerEvents=padWas; cursorEl.style.display='';
+  hide.forEach(([n,v])=>n.style.pointerEvents=v); cursorEl.style.display='';
   if(!el)return null;
   if(el.tagName==='IFRAME'){
     try{
@@ -157,11 +197,18 @@ function sendKey(k){
   try{el.dispatchEvent(new W.KeyboardEvent('keyup',opts));}catch(e){}
   if(ctrlSticky){ctrlSticky=false; const b=$('#dxKeyBar [data-k="Ctrl"]'); if(b)b.classList.remove('on');}
 }
+function sendCombo(key,mods){mods=mods||{};let doc=document,el=document.activeElement;
+ const fr=$$('iframe').find(f=>{try{return f.contentDocument&&f.contentDocument.activeElement&&f.contentDocument.activeElement!==f.contentDocument.body;}catch(e){return false;}});
+ if(fr){doc=fr.contentDocument;el=doc.activeElement;} if(!el||el===doc.body){const t=targetAt();if(t){doc=t.doc;el=t.el;}}
+ const W=doc.defaultView||window,opts=Object.assign({bubbles:true,cancelable:true,key:key,code:key},mods);
+ try{el.dispatchEvent(new W.KeyboardEvent('keydown',opts));el.dispatchEvent(new W.KeyboardEvent('keyup',opts));}catch(e){}}
+function insertText(txt){[...txt].forEach(ch=>{if(ch==='\n')sendKey('Enter');else sendKey(ch);});}
+function toastR(t){if(window.Toast)Toast.fire({icon:'info',title:t});const n=$('#dxRemoteNote');if(n)n.textContent=t;}
 /* touchpad gestures */
 function gestures(){
   const area=$('#dxPadArea'); let pts=new Map(),lastTap=0,moved=0,startT=0,longT=0,dragging=false,twoTap=false;
   area.addEventListener('pointerdown',e=>{
-    area.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{area.setPointerCapture(e.pointerId)}catch(err){}; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size===1){moved=0;startT=Date.now();twoTap=false;
       longT=setTimeout(()=>{if(moved<8&&pts.size===1){dragging=true;fire('mousedown',0,1);area.textContent='Dragging… chharle drop hobe';}},450);}
     if(pts.size===2){twoTap=true;clearTimeout(longT);}
@@ -191,10 +238,53 @@ function gestures(){
     const b=e.target.closest('button'); if(!b)return;
     if(b.dataset.b==='left')clickAt(0,1);
     else if(b.dataset.b==='right')clickAt(2,1);
-    else if(b.dataset.b==='hide')document.body.classList.remove('dx-remote-on');
+    else if(b.dataset.b==='hide'){document.body.classList.remove('dx-remote-on');document.body.classList.remove('dx-remote-panel-on');}
+    else if(b.dataset.b==='settings')document.body.classList.toggle('dx-remote-panel-on');
     else if(b.dataset.b==='drag'){dragLock=!dragLock;b.classList.toggle('on',dragLock);fire(dragLock?'mousedown':'mouseup',0,1);}
   });
   $('#dxKeyBar').addEventListener('click',e=>{const b=e.target.closest('button'); if(b)sendKey(b.dataset.k);});
+}
+function directGestures(){
+ let pts=new Map(),moved=0,startT=0,lastTap=0,longT=0,dragging=false,two=false;
+ directLayer.addEventListener('pointerdown',e=>{try{directLayer.setPointerCapture(e.pointerId)}catch(err){};pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  cursor.x=e.clientX;cursor.y=e.clientY;placeCursor();
+  if(pts.size===1){moved=0;startT=Date.now();two=false;longT=setTimeout(()=>{if(moved<10&&pts.size===1){if(RS.longPress==='right')clickAt(2,1);else{dragging=true;fire('mousedown',0,1);}}},450);}
+  if(pts.size===2){two=true;clearTimeout(longT);} e.preventDefault();});
+ directLayer.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  if(pts.size===1){cursor.x=e.clientX;cursor.y=e.clientY;placeCursor();fire('mousemove',0,0);}else if(pts.size===2)scrollAt(-dx*2,-dy*2);e.preventDefault();});
+ const up=e=>{const was=pts.size;pts.delete(e.pointerId);clearTimeout(longT);
+  if(dragging&&pts.size===0){dragging=false;fire('mouseup',0,1);return;}
+  if(Date.now()-startT<300&&moved<12){if(two&&pts.size===0){clickAt(2,1);two=false;}
+   else if(was===1){const now=Date.now();if(now-lastTap<350){clickAt(0,2);lastTap=0;}else{clickAt(0,1);lastTap=now;}}}};
+ directLayer.addEventListener('pointerup',up);directLayer.addEventListener('pointercancel',up);
+}
+function panelWire(){
+ const sync=()=>{$$('#dxRemotePanel [data-s]').forEach(el=>{const k=el.dataset.s;
+   if(k==='relativeMouse')el.checked=RS.mouseMode==='relative';
+   else if(el.type==='checkbox')el.checked=!!RS[k]; else el.value=String(RS[k]);});
+  const send=rpanel.querySelector('.dxr-send'); if(send)send.style.display=RS.onScreen?'flex':'none';};
+ rpanel.addEventListener('change',e=>{const el=e.target.closest('[data-s]');if(!el)return;const k=el.dataset.s;
+  if(k==='relativeMouse')RS.mouseMode=el.checked?'relative':'direct';
+  else if(el.type==='checkbox')RS[k]=el.checked;
+  else RS[k]=/quality|fps/.test(k)?+el.value:el.value;
+  saveRS();sync();apply();toastR('Remote setting saved');});
+ rpanel.addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r;
+  if(a==='close')document.body.classList.remove('dx-remote-panel-on');
+  else if(a==='cad'){sendCombo('Delete',{ctrlKey:true,altKey:true});if(typeof openStartMenu==='function')openStartMenu();toastR('Ctrl+Alt+Del sent');}
+  else if(a==='prtscr'){sendCombo('PrintScreen',{});toastR('PrtScr sent');}
+  else if(a==='f11'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(err){}sendCombo('F11',{});}
+  else if(a==='copy')sendCombo('c',{ctrlKey:true});
+  else if(a==='paste')sendCombo('v',{ctrlKey:true});
+  else if(a==='selectall')sendCombo('a',{ctrlKey:true});
+  else if(a==='undo')sendCombo('z',{ctrlKey:true});
+  else if(a==='sendtext'){const i=$('#dxOnScreenText');if(i&&i.value){insertText(i.value);i.value='';toastR('Text remote-e pathano hoyeche');}}
+  else if(a==='upload'){const i=$('#fileInput');if(i)i.click();}
+  else if(a==='download'){let rel=null;try{if(typeof multiSelected!=='undefined'&&multiSelected.size===1)rel=[...multiSelected][0];}catch(err){}try{if(!rel&&typeof selectedFile!=='undefined')rel=selectedFile;}catch(err){}
+    if(rel)location.href='/download/'+encodeURI(rel);else toastR('Age Files-e ekta file select koro');}
+  else if(a==='clipin'){if(!RS.clipboard)return toastR('Clipboard sync off');try{insertText(await navigator.clipboard.readText());toastR('Clipboard remote-e gelo');}catch(err){toastR('Clipboard permission lagbe');}}
+  else if(a==='clipout'){if(!RS.clipboard)return toastR('Clipboard sync off');const t=String(getSelection()||'');try{await navigator.clipboard.writeText(t);toastR(t?'Selection clipboard-e copy':'Age text select koro');}catch(err){toastR('Clipboard permission lagbe');}}
+ });
+ sync(); window.dxRemoteSync=sync;
 }
 remoteBtn.onclick=()=>{document.body.classList.toggle('dx-remote-on'); placeCursor();};
 /* scaled mode-e window title drag (openApp mobile-e drag handler dey na) */
@@ -209,7 +299,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 
 document.addEventListener('DOMContentLoaded',()=>{
-  document.body.append(modeBar,remoteBtn,cursorEl,pad,switcher);
+  document.body.append(modeBar,remoteBtn,cursorEl,directLayer,pad,rpanel,switcher); saveRS(); directGestures(); panelWire();
   wrap(); gestures(); apply();
   new MutationObserver(()=>{adoptRun(); if(document.body.classList.contains('dx-mobile-mode'))mobileActive();})
     .observe(document.body,{childList:true,subtree:false});

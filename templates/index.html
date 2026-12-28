@@ -588,8 +588,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r30">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r30">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r31">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r31">
 </head>
 <body class="min-h-screen">
 
@@ -4473,15 +4473,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r30"></script>
-<script src="/static/mobile.js?v=20261228r30"></script>
+<script src="/static/macos.js?v=20261228r31"></script>
+<script src="/static/mobile.js?v=20261228r31"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r30';
+  s.src = '/static/tunnel.js?v=20261228r31';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

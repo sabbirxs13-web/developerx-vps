@@ -62,3 +62,36 @@
 
 @media(max-width:640px){body.dx-file-mobile #fileTable th:nth-child(3),body.dx-file-mobile #fileTable td:nth-child(3){display:none}body.dx-file-mobile #fileTable th:nth-child(4){width:52px}body.dx-file-mobile #fileTable td{padding-left:8px;padding-right:4px}}
 @media(max-height:500px){#dxPadBtns button,#dxKeyBar button{min-height:38px}#dxTouchpad{padding:7px}#dxPadArea{font-size:11px}}
+/* Remote Desktop settings panel (screenshot-style) + direct finger layer */
+#dxRemotePanel,#dxDirectLayer{display:none}
+@media(max-width:1024px),(pointer:coarse){
+ #dxPadBtns{grid-template-columns:repeat(5,1fr)}
+ #dxDirectLayer{position:fixed;inset:0;z-index:9910;touch-action:none;background:transparent}
+ body.dx-remote-on.dx-remote-direct #dxDirectLayer{display:block}
+ body.dx-remote-on.dx-remote-direct #dxTouchpad{opacity:.96}
+ body.dx-smooth-scale #viewPc,body.dx-smooth-scale #macMenuBar{transition:transform .18s ease,left .18s ease,top .18s ease}
+ #dxRemotePanel{position:fixed;top:0;right:0;bottom:0;z-index:9960;width:min(430px,94vw);overflow-y:auto;background:#151515;color:#f3f4f6;border-left:1px solid #333;box-shadow:-18px 0 50px rgba(0,0,0,.6);font:14px/1.45 system-ui;padding:0 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
+ body.dx-remote-panel-on #dxRemotePanel{display:block}
+ .dxr-head{position:sticky;top:0;background:#151515;display:flex;justify-content:space-between;align-items:center;padding:16px 0 10px;font-size:17px;z-index:2}
+ .dxr-head button{width:44px;height:44px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:18px}
+ .dxr-sec{border-top:1px solid #2b2b2b;padding:14px 0}
+ .dxr-sec h3{font-size:15px;margin:0 0 12px;color:#e5e7eb}
+ .dxr-sec label{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:7px 0;cursor:pointer}
+ .dxr-sec label small{display:block;color:#a3a3a3;font-size:12px}
+ .dxr-sec input[type=checkbox]{width:22px;height:22px;accent-color:#2563eb;flex:0 0 auto;margin-top:2px}
+ .dxr-row{justify-content:space-between;align-items:center}
+ .dxr-row select{min-height:44px;max-width:58%;border-radius:10px;border:1px solid #444;background:#050505;color:#fff;padding:8px;font:600 13px system-ui}
+ .dxr-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0}
+ .dxr-grid button{min-height:48px;border-radius:9px;border:1px solid #3f3f46;background:#050505;color:#fff;font:700 13px system-ui;padding:8px}
+ .dxr-grid button:active{background:#1d4ed8}
+ .dxr-send{display:flex;gap:8px;margin:8px 0}
+ .dxr-send input{flex:1;min-height:48px;border-radius:10px;border:1px solid #444;background:#050505;color:#fff;padding:10px;font-size:16px}
+ .dxr-send button{min-height:48px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:800;padding:0 18px}
+ .dxr-note{color:#93c5fd;font-size:12px}
+}
+@media(max-width:1024px),(pointer:coarse){
+ #dxRemotePanel{box-sizing:border-box}
+ .dxr-sec label{flex-wrap:wrap}
+ .dxr-sec label small{flex-basis:100%;margin-left:32px}
+ .dxr-row{flex-wrap:nowrap}
+}
