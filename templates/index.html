@@ -647,8 +647,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r42">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r42">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r43">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r43">
 </head>
 <body class="min-h-screen">
 
@@ -4378,7 +4378,7 @@ const DXS_ROWS = {
     ['logLines','Log limit','Log window line cap', 'select', [[200,'200'],[500,'500'],[1000,'1000']]]
   ],
   backup: [
-    ['autoBackup','Auto backup (GitHub)','GITHUB_TOKEN+GITHUB_REPO env thakle 5 min por por file GitHub-e backup', 'toggle'],
+    ['autoBackup','Auto backup (GitHub)','Private repo: GITHUB_TOKEN+GITHUB_BACKUP_REPO env thakle 5 min por por auto backup, restart-e auto restore', 'toggle'],
     ['backupInterval','Auto backup interval','GitHub auto-backup cycle (min)', 'select', [[5,'5 min'],[15,'15 min'],[30,'30 min'],[60,'60 min']]]
   ],
   security: [
@@ -4414,15 +4414,17 @@ function dxSettingsExtra(cat) {
     '<div id="dxBlockedIps" style="margin-top:10px"></div>' +
     '<div id="dxLoginHistory" style="clear:both;margin-top:10px">Loading…</div></div>';
   if (cat === 'backup') { setTimeout(dxLoadBackupStatus, 50); return '<div class="dx-set-actions">' +
-    '<a class="btn btn-primary" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Backup zip download</a>' +
+    '<button class="btn btn-primary" onclick="dxBackupNow()"><i class="fas fa-cloud-arrow-up"></i> Backup now</button>' +
+    '<button class="btn btn-gray" onclick="dxRestoreNow()"><i class="fas fa-cloud-arrow-down"></i> Restore now</button>' +
+    '<a class="btn btn-gray" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Backup zip download</a>' +
     '<label class="btn btn-gray" style="cursor:pointer"><i class="fas fa-upload"></i> Restore zip upload<input type="file" accept=".zip,application/zip" class="hidden" onchange="dxRestoreWorkspace(this)"></label>' +
     '<button class="btn btn-gray" onclick="dxExportSettings()"><i class="fas fa-download"></i> Export settings</button>' +
     '<label class="btn btn-gray" style="cursor:pointer"><i class="fas fa-upload"></i> Import settings<input type="file" accept=".json,application/json" class="hidden" onchange="dxImportSettings(this)"></label>' +
     '<button class="btn" style="background:#7f1d1d;color:#fff" onclick="dxResetSettings()"><i class="fas fa-rotate-left"></i> Reset settings</button></div>' +
     '<div class="dx-set-note" id="dxBackupStatus">Backup status loading…</div>' +
-    '<p class="dx-set-note"><b>Render restart/redeploy-e file muche jay.</b> Tai niyomito Backup zip download kore nijer kache rakho, pore Restore zip upload dile file fire asbe. ' +
-    'Auto backup: Render Environment-e <b>GITHUB_TOKEN</b> + <b>GITHUB_REPO</b> bosale 5 min por por GitHub-e file backup hobe. ' +
-    'Firebase chaile <b>FIREBASE_SERVICE_ACCOUNT_JSON</b> + <b>FIREBASE_STORAGE_BUCKET</b> env bosao. <b>Secret chat-e dio na, nije dashboard-e bosao.</b></p>'; }
+    '<p class="dx-set-note"><b>Full auto system:</b> Render Environment-e <b>GITHUB_TOKEN</b> + <b>GITHUB_BACKUP_REPO</b> (owner/<b>private</b>-repo) bosale ' +
+    'proti 5 min-e sob file private repo-te backup hobe, ar server restart/redeploy hole live howar sathe sathe auto restore + bot auto-start hobe. ' +
+    'Public repo hole safety-r jonno backup hobe na. <b>Secret chat-e dio na, nije dashboard-e bosao.</b></p>'; }
   if (cat === 'system') return '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div>' +
      '<div class="dx-set-note"><b>Shortcuts:</b> Ctrl+Esc Start · Esc Close menu · Ctrl+Shift+Esc Task Manager · Ctrl/Cmd+K Search · ' +
     'Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste · Ctrl+` Switch window<br>' +
@@ -4620,11 +4622,20 @@ function dxLoadBackupStatus() {
   const el = document.getElementById('dxBackupStatus'); if (!el) return;
   fetch('/api/backup-status').then(r => r.json()).then(d => {
     const last = d.last_backup ? new Date(d.last_backup * 1000).toLocaleString() : 'ekhono nai';
-    el.innerHTML = '<b>Last backup:</b> ' + last + (d.files != null ? ' · ' + d.files + ' file' : '') +
-      '<br><b>GitHub auto-backup:</b> ' + (d.github_auto ? '✅ ON (5 min)' : '⚠️ env set nai') +
-      ' · <b>Firebase:</b> ' + (d.firebase ? '✅ env set' : '⚠️ env set nai');
+    const a = d.auto || {};
+    const fmt = t => t ? new Date(t * 1000).toLocaleString() : 'ekhono nai';
+    el.innerHTML = '<b>Auto backup:</b> ' + (d.github_auto ? '✅ env set' : '⚠️ GITHUB_TOKEN + GITHUB_BACKUP_REPO env set nai') +
+      (a.repo ? ' · repo: ' + a.repo : '') + (a.private === true ? ' · 🔒 private' : a.private === false ? ' · ⚠️ PUBLIC (blocked)' : '') +
+      '<br><b>Last auto backup:</b> ' + fmt(a.last_backup) + (a.backed_up_files ? ' · ' + a.backed_up_files + ' file' : '') +
+      '<br><b>Last auto restore:</b> ' + fmt(a.last_restore) + (a.restored_files ? ' · ' + a.restored_files + ' file' : '') +
+      (a.running ? '<br>⏳ ' + a.running + ' cholche…' : '') +
+      (a.error ? '<br><span style="color:#fca5a5">⚠️ ' + a.error + '</span>' : '') +
+      '<br><b>Zip backup:</b> ' + last + (d.files != null ? ' · ' + d.files + ' file' : '');
   }).catch(() => { el.textContent = 'Backup status load hoyni.'; });
 }
+function dxBackupNow() { fetch('/api/backup-now', {method:'POST'}).then(r=>r.json()).then(d=>{ Toast.fire({icon:'info', title:d.msg||'Backup start'}); setTimeout(dxLoadBackupStatus, 3000); }).catch(()=>Toast.fire({icon:'error',title:'Backup fail'})); }
+function dxRestoreNow() { if (!confirm('Private backup repo theke restore korba? Same name file overwrite hobe, bot auto-start hobe.')) return;
+  fetch('/api/restore-now', {method:'POST'}).then(r=>r.json()).then(d=>{ Toast.fire({icon:'info', title:d.msg||'Restore start'}); setTimeout(dxLoadBackupStatus, 3000); }).catch(()=>Toast.fire({icon:'error',title:'Restore fail'})); }
 function dxRestoreWorkspace(inp) {
   const f = inp.files && inp.files[0]; if (!f) return;
   if (!confirm('Restore korle zip-er file workspace-e bosbe (same name overwrite hobe). Continue?')) { inp.value=''; return; }
@@ -4698,15 +4709,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r42"></script>
-<script src="/static/mobile.js?v=20261228r42"></script>
+<script src="/static/macos.js?v=20261228r43"></script>
+<script src="/static/mobile.js?v=20261228r43"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r42';
+  s.src = '/static/tunnel.js?v=20261228r43';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

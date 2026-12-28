@@ -1672,13 +1672,16 @@ def start_file(filename):
 # --- গিটহাব ব্যাকআপ লজিক (এটি সবার উপরে থাকবে) ---
 def auto_github_backup(username, filename, file_path):
     GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip() # টোকেন ঠিক থাকলে কাজ করবে
-    GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
+    GITHUB_REPO = (os.environ.get("GITHUB_BACKUP_REPO", "").strip()
+                   or os.environ.get("GITHUB_REPO", "").strip())
+    if _DX_BACKUP_STATE.get('private') is not True:
+        return  # private verify na hole public-e file jabe na
 
     # কনফিগ ছাড়া কোনো কলই না — নাহলে প্রতি ফাইলে 404 spam + API অপচয় (লগ ভরে যায়)
     if not (GITHUB_TOKEN and GITHUB_REPO):
         return
 
-    github_path = f"users/{username}/{filename}"
+    github_path = f"backup/users/{username}/{filename}"
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{github_path}"
     
     try:
@@ -2075,10 +2078,11 @@ def api_backup_status():
     except Exception: pass
     return jsonify({'status': 'success', 'last_backup': meta.get('last_backup'),
         'files': meta.get('files'), 'bytes': meta.get('bytes'),
-        'github_auto': bool(os.environ.get('GITHUB_TOKEN','').strip() and os.environ.get('GITHUB_REPO','').strip()),
+        'github_auto': bool(os.environ.get('GITHUB_TOKEN','').strip() and (os.environ.get('GITHUB_BACKUP_REPO','').strip() or os.environ.get('GITHUB_REPO','').strip())),
+        'auto': dict(_DX_BACKUP_STATE),
         'firebase': bool(os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON','').strip() and os.environ.get('FIREBASE_STORAGE_BUCKET','').strip()),
         'auto_interval_min': 5,
-        'note': 'Secret Render Environment-e bosao, chat-e dio na. GitHub: GITHUB_TOKEN+GITHUB_REPO, Firebase: FIREBASE_SERVICE_ACCOUNT_JSON+FIREBASE_STORAGE_BUCKET'})
+        'note': 'Secret Render Environment-e bosao, chat-e dio na. Private backup repo: GITHUB_TOKEN+GITHUB_BACKUP_REPO'})
 
 @app.route('/api/workspace-restore', methods=['POST'])
 def api_workspace_restore():
@@ -2119,6 +2123,235 @@ def api_workspace_restore():
     finally:
         try: os.remove(tmp_path)
         except OSError: pass
+
+# --- Full auto backup/restore: private GitHub repo ---
+# Env (Render Environment-e Isabella nije bosabe, chat-e na):
+#   GITHUB_TOKEN + GITHUB_BACKUP_REPO=owner/private-repo
+#   optional GITHUB_BACKUP_BRANCH=main, DX_BACKUP_INTERVAL_MIN=5
+# Public repo hole backup/restore refuse — bot file/secret public hobe na.
+import hashlib as _hashlib
+from urllib.parse import quote as _urlquote
+_DX_BACKUP_STATE = {'configured': False, 'repo': '', 'private': None,
+    'last_backup': None, 'last_restore': None, 'restored_files': 0,
+    'backed_up_files': 0, 'error': '', 'running': ''}
+_DX_BACKUP_LOCK = threading.Lock()
+_DX_BACKUP_SKIP_DIRS = {'__pycache__', 'node_modules', '.venv', 'automation_preview', '.git'}
+_DX_BACKUP_SKIP_FILES = {'.dx_security.json', '.dx_login_history.json', '.dx_backup_meta.json',
+    '.winclean_signal', 'users.json'}
+
+def _dx_backup_cfg():
+    token = os.environ.get('GITHUB_TOKEN', '').strip()
+    repo = (os.environ.get('GITHUB_BACKUP_REPO', '').strip()
+            or os.environ.get('GITHUB_REPO', '').strip()).strip('/')
+    branch = os.environ.get('GITHUB_BACKUP_BRANCH', 'main').strip() or 'main'
+    return token, repo, branch
+
+def _dx_backup_headers(token, raw=False):
+    return {'Authorization': f'token {token}',
+            'Accept': 'application/vnd.github.raw+json' if raw else 'application/vnd.github.v3+json'}
+
+def _dx_backup_verify(token, repo):
+    """Repo private kina verify; public hole refuse."""
+    r = requests.get(f'https://api.github.com/repos/{repo}',
+                     headers=_dx_backup_headers(token), timeout=15)
+    if r.status_code != 200:
+        raise RuntimeError(f'GitHub repo access fail ({r.status_code}) — token/repo check koro')
+    info = r.json()
+    _DX_BACKUP_STATE['private'] = bool(info.get('private'))
+    if not info.get('private'):
+        raise RuntimeError('Backup repo PUBLIC — private repo lagbe, backup bondho rakha holo')
+    return info.get('default_branch') or 'main'
+
+def _dx_backup_tree(token, repo, branch):
+    r = requests.get(f'https://api.github.com/repos/{repo}/git/trees/{_urlquote(branch, safe="")}?recursive=1',
+                     headers=_dx_backup_headers(token), timeout=30)
+    if r.status_code == 404:
+        return {}  # empty repo / branch nai
+    if r.status_code != 200:
+        raise RuntimeError(f'GitHub tree fail ({r.status_code})')
+    return {i['path']: i for i in r.json().get('tree', []) if i.get('type') == 'blob'}
+
+def _dx_backup_local_files():
+    """(remote_path, local_path) list — sob user, nested shoho."""
+    out = []
+    if os.path.exists(DB_FILE):
+        out.append(('backup/users.json', DB_FILE))
+    if os.path.isdir(USERS_ROOT):
+        for root, dirs, files in os.walk(USERS_ROOT):
+            dirs[:] = [d for d in dirs if d not in _DX_BACKUP_SKIP_DIRS]
+            for name in files:
+                if name in _DX_BACKUP_SKIP_FILES or name.endswith(('.log', '.pyc', '.tmp')):
+                    continue
+                full = os.path.join(root, name)
+                try:
+                    if os.path.getsize(full) > 5 * 1024 * 1024:
+                        continue
+                except OSError:
+                    continue
+                rel = os.path.relpath(full, USERS_ROOT).replace(os.sep, '/')
+                out.append((f'backup/users/{rel}', full))
+    return out
+
+def _dx_git_blob_sha(path):
+    with open(path, 'rb') as f:
+        data = f.read()
+    return _hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest(), data
+
+def dx_github_backup_now(reason='manual'):
+    token, repo, branch = _dx_backup_cfg()
+    _DX_BACKUP_STATE.update(configured=bool(token and repo), repo=repo)
+    if not (token and repo):
+        _DX_BACKUP_STATE['error'] = 'GITHUB_TOKEN + GITHUB_BACKUP_REPO env set nai'
+        return False
+    if not _DX_BACKUP_LOCK.acquire(blocking=False):
+        return False
+    _DX_BACKUP_STATE['running'] = 'backup'
+    try:
+        default_branch = _dx_backup_verify(token, repo)
+        if branch == 'main':
+            branch = default_branch
+        tree = _dx_backup_tree(token, repo, branch)
+        local = _dx_backup_local_files()
+        changed = 0
+        for remote, full in local:
+            sha, data = _dx_git_blob_sha(full)
+            if tree.get(remote, {}).get('sha') == sha:
+                continue
+            payload = {'message': f'DeveloperX auto backup ({reason}): {remote}',
+                       'content': base64.b64encode(data).decode(), 'branch': branch}
+            if remote in tree:
+                payload['sha'] = tree[remote]['sha']
+            r = requests.put(f'https://api.github.com/repos/{repo}/contents/{_urlquote(remote, safe="/")}',
+                             headers=_dx_backup_headers(token), json=payload, timeout=30)
+            if r.status_code not in (200, 201):
+                raise RuntimeError(f'Backup upload fail {remote} ({r.status_code})')
+            changed += 1
+        # Local-e muche fela file backup thekeo sorano (local faka hole na — restore-er age wipe rokhe)
+        local_remotes = {r for r, _ in local}
+        if len(local) > 1:
+            for remote, info in tree.items():
+                if remote.startswith('backup/') and remote not in local_remotes:
+                    requests.delete(f'https://api.github.com/repos/{repo}/contents/{_urlquote(remote, safe="/")}',
+                        headers=_dx_backup_headers(token),
+                        json={'message': f'DeveloperX backup delete: {remote}',
+                              'sha': info['sha'], 'branch': branch}, timeout=30)
+        _DX_BACKUP_STATE.update(last_backup=int(time.time()), backed_up_files=len(local),
+                                error='', running='')
+        print(f'✅ [AUTO-BACKUP] {len(local)} file check, {changed} changed → private repo')
+        return True
+    except Exception as e:
+        _DX_BACKUP_STATE.update(error=str(e)[:300], running='')
+        print(f'⚠️ [AUTO-BACKUP] {e}')
+        return False
+    finally:
+        _DX_BACKUP_LOCK.release()
+
+def dx_github_restore_now(reason='startup'):
+    token, repo, branch = _dx_backup_cfg()
+    _DX_BACKUP_STATE.update(configured=bool(token and repo), repo=repo)
+    if not (token and repo):
+        _DX_BACKUP_STATE['error'] = 'GITHUB_TOKEN + GITHUB_BACKUP_REPO env set nai'
+        return False
+    if not _DX_BACKUP_LOCK.acquire(blocking=False):
+        return False
+    _DX_BACKUP_STATE['running'] = 'restore'
+    try:
+        default_branch = _dx_backup_verify(token, repo)
+        if branch == 'main':
+            branch = default_branch
+        tree = _dx_backup_tree(token, repo, branch)
+        count = 0
+        users_root = os.path.realpath(USERS_ROOT)
+        for remote in sorted(tree):
+            if remote == 'backup/users.json':
+                dest = DB_FILE
+            elif remote.startswith('backup/users/'):
+                rel = remote[len('backup/users/'):]
+                if os.path.basename(rel) in _DX_BACKUP_SKIP_FILES or '..' in rel.split('/'):
+                    continue
+                dest = os.path.realpath(os.path.join(users_root, rel))
+                if not dest.startswith(users_root + os.sep):
+                    continue
+            elif remote.startswith('users/') and '/' in remote[6:]:
+                rel = remote[6:]  # legacy backup path
+                if os.path.basename(rel) in _DX_BACKUP_SKIP_FILES or '..' in rel.split('/'):
+                    continue
+                dest = os.path.realpath(os.path.join(users_root, rel))
+                if not dest.startswith(users_root + os.sep):
+                    continue
+            else:
+                continue
+            if tree[remote].get('size', 0) > 5 * 1024 * 1024:
+                continue
+            r = requests.get(f'https://api.github.com/repos/{repo}/contents/{_urlquote(remote, safe="/")}?ref={_urlquote(branch, safe="")}',
+                             headers=_dx_backup_headers(token, raw=True), timeout=30)
+            if r.status_code != 200:
+                continue
+            if remote == 'backup/users.json':
+                try:
+                    if not isinstance(json.loads(r.content.decode('utf-8')), dict):
+                        continue
+                except Exception:
+                    continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, 'wb') as f:
+                f.write(r.content)
+            # Bot state: purono PID restart-er por valid na — pid/fails reset,
+            # stopped/auto flag thakbe, supervisor auto bot abar chalabe.
+            if os.path.basename(dest) == 'vps_bots.json':
+                try:
+                    st = json.load(open(dest, encoding='utf-8'))
+                    if isinstance(st, dict):
+                        for info in st.values():
+                            if isinstance(info, dict):
+                                info['pid'] = 0; info['fails'] = 0
+                        with open(dest, 'w', encoding='utf-8') as f:
+                            json.dump(st, f)
+                except Exception:
+                    pass
+            count += 1
+        _users_cache['ts'] = 0.0; _users_cache['data'] = None
+        _DX_BACKUP_STATE.update(last_restore=int(time.time()), restored_files=count,
+                                error='', running='')
+        print(f'✅ [AUTO-RESTORE] {count} file private repo theke restore ({reason})')
+        return True
+    except Exception as e:
+        _DX_BACKUP_STATE.update(error=str(e)[:300], running='')
+        print(f'⚠️ [AUTO-RESTORE] {e}')
+        return False
+    finally:
+        _DX_BACKUP_LOCK.release()
+
+def _dx_backup_loop():
+    token, repo, _ = _dx_backup_cfg()
+    if not (token and repo):
+        print('ℹ️ [AUTO-BACKUP] env set nai — loop bondho')
+        return
+    try:
+        interval = max(1, min(60, int(os.environ.get('DX_BACKUP_INTERVAL_MIN', '5')))) * 60
+    except Exception:
+        interval = 300
+    while True:
+        time.sleep(interval)
+        dx_github_backup_now(reason='periodic')
+
+@app.route('/api/backup-now', methods=['POST'])
+def api_backup_now():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    threading.Thread(target=dx_github_backup_now, kwargs={'reason': 'manual'}, daemon=True).start()
+    return jsonify({'status': 'success', 'msg': 'Backup start hoyeche'})
+
+@app.route('/api/restore-now', methods=['POST'])
+def api_restore_now():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    def _run():
+        if dx_github_restore_now(reason='manual'):
+            try: restart_all_active_bots()
+            except Exception: pass
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({'status': 'success', 'msg': 'Restore start hoyeche'})
 
 @app.route('/stats')
 def stats():
@@ -3228,7 +3461,10 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip() # আপনার ট�
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "").strip()
 
 def sync_from_github():
-    """সার্ভার স্টার্ট হওয়ার সময় গিটহাব থেকে সব ফাইল রিকভার করবে"""
+    """Legacy fallback — sudhu verified private backup repo theke"""
+    if _DX_BACKUP_STATE.get('private') is not True:
+        print("ℹ️ Legacy sync skip — private backup repo verify hoyni")
+        return
     print("🔄 Syncing files from GitHub...")
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/users"
     headers = {"Authorization": f"token {GITHUB_TOKEN}"}
@@ -6886,11 +7122,13 @@ def run_everything():
     """বুট হওয়ার সাথে সাথে রান হবে"""
     # Render অনেক সময় ফাইল মাউন্ট করতে সময় নেয়, তাই ৫ সেকেন্ড ওয়েট করা সেফ
     time.sleep(5) 
-    print("🔄 [STARTUP] Syncing with GitHub...")
+    print("🔄 [STARTUP] Private GitHub backup theke auto-restore...")
     try:
-        sync_from_github()
+        if not dx_github_restore_now(reason='startup'):
+            sync_from_github()  # legacy fallback
     except Exception as e:
         print(f"⚠️ [SYNC FAIL] {e}")
+    threading.Thread(target=_dx_backup_loop, daemon=True).start()
         
     print("🚀 [STARTUP] Initializing Bots...")
     try:
@@ -7126,8 +7364,7 @@ if __name__ == '__main__':
                 print(f"⚠️ Global Backup Error: {e}")
 
     # ব্যাকআপ লুপটি আলাদা থ্রেডে রান করা
-    all_backup_thread = threading.Thread(target=backup_all_users_files, daemon=True)
-    all_backup_thread.start()
+    # periodic backup ekhon _dx_backup_loop (run_everything theke) — purono loop off
 
     # ৪. হাগিংফেস কিপ-অ্যালাইভ (ফ্রি স্পেস ঘুমিয়ে না যাওয়ার জন্য)
     # HF-এ SPACE_HOST env থাকে (যেমন: user-space.hf.space)।
