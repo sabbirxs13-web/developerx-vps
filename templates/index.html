@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r16">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r17">
 </head>
 <body class="min-h-screen">
 
@@ -684,7 +684,7 @@
                     <div id="pcWindows"></div>
                 </div>
                 <div id="pcTaskbar">
-                    <button id="pcStartBtn" onclick="pcStartMenu()" title="Start Menu"><i class="fas fa-th-large"></i></button>
+                    <button id="pcStartBtn" onclick="pcStartMenu()" title="Start Menu" aria-label="Start"><i class="fas fa-th-large"></i></button>
                     <div id="pcTaskApps"></div>
                     <div id="pcClock" onclick="dxClockFlyout()" title="Clock / Calendar" style="cursor:pointer"></div>
                 </div>
@@ -1126,6 +1126,13 @@ const Toast = (() => {
 function dxA11yLabels(root) {
     (root || document).querySelectorAll('button[title]:not([aria-label]),a[title]:not([aria-label])').forEach(el => el.setAttribute('aria-label', el.title));
     (root || document).querySelectorAll('input[placeholder]:not([aria-label]),textarea[placeholder]:not([aria-label])').forEach(el => el.setAttribute('aria-label', el.placeholder));
+    /* Round17: desktop icon keyboard-eo khola jabe (div chilo, focus-i peto na) */
+    (root || document).querySelectorAll('.pc-icon[data-app]').forEach(el => {
+        const name = (el.querySelector('span') || {}).textContent || el.dataset.app;
+        el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', name.trim());
+        if (!el.dataset.dxKey) { el.dataset.dxKey = '1';
+            el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.dispatchEvent(new MouseEvent('dblclick', {bubbles: true})); } }); }
+    });
 }
 document.addEventListener('DOMContentLoaded', () => dxA11yLabels());
 /* Round12 CPU: per-endpoint single-flight. Busy thakle latest same-type call
@@ -2087,7 +2094,7 @@ function openApp(id) {
     const app = PC_APPS[id];
     if (!app) return;
     const existing = document.getElementById('win-' + id);
-    if (existing) { existing.style.display = 'flex'; pcFocus(existing); dxWinPersist(); return; }
+    if (existing) { existing.style.display = 'flex'; pcFocus(existing); existing.tabIndex = -1; try { existing.focus({preventScroll: true}); } catch(e) {} dxWinPersist(); return; }
     const isM = window.innerWidth < 768;
     const desk = document.getElementById('pcDesktop');
     const dw = desk ? desk.clientWidth : window.innerWidth;
@@ -2108,9 +2115,9 @@ function openApp(id) {
     }
     const handles = ['n','s','w','e','nw','ne','sw','se'].map(d => '<div class="pc-rz" data-dir="' + d + '"></div>').join('');
     w.innerHTML = '<div class="pc-win-title"><span><i class="fas ' + app[1] + ' mr-1"></i>' + app[0] + '</span>' +
-        '<div><button onclick="event.stopPropagation();minWin(\'' + id + '\')" title="Minimize">–</button>' +
-        '<button class="pc-win-max" onclick="event.stopPropagation();maxWin(\'' + id + '\')" title="Maximize"><i class="fas fa-square"></i></button>' +
-        '<button onclick="event.stopPropagation();closeWin(\'' + id + '\')" title="Close">✕</button></div></div>' +
+        '<div><button onclick="event.stopPropagation();minWin(\'' + id + '\')" title="Minimize" aria-label="Minimize ' + app[0] + '">–</button>' +
+        '<button class="pc-win-max" onclick="event.stopPropagation();maxWin(\'' + id + '\')" title="Maximize" aria-label="Maximize ' + app[0] + '"><i class="fas fa-square"></i></button>' +
+        '<button onclick="event.stopPropagation();closeWin(\'' + id + '\')" title="Close" aria-label="Close ' + app[0] + '">✕</button></div></div>' +
                         '<iframe class="pc-win-frame" src="/?view=' + id + '&clean=1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>' + handles;
     document.getElementById('pcWindows').appendChild(w);
     w.addEventListener('pointerdown', () => pcFocus(w), true);
@@ -2178,18 +2185,21 @@ function openApp(id) {
         });
     }
     addTaskBtn(id, app[0], app[1]);
-    pcFocus(w); dxWinPersist();
+    pcFocus(w); w.tabIndex = -1; try { w.focus({preventScroll: true}); } catch(e) {} dxWinPersist();
 }
 /* Round14: minimize/close-er por focus porer visible window-te jabe, stale focused thakbe na */
-function dxFocusNextVisible(exclude){
+function dxFocusNextVisible(exclude, appId){
+    if (!appId && exclude && exclude.id && exclude.id.indexOf('win-') === 0) appId = exclude.id.slice(4);
     const vis=[...document.querySelectorAll('.pc-window,.run-window')]
       .filter(x=>x!==exclude&&x.style.display!=='none'&&x.offsetParent!==null)
       .sort((a,b)=>(+b.style.zIndex||0)-(+a.style.zIndex||0));
     document.querySelectorAll('.pc-window.focused,.run-window.focused').forEach(x=>x.classList.remove('focused'));
     document.querySelectorAll('.pc-task-btn.active').forEach(x=>x.classList.remove('active'));
     const next=vis[0];
-    if(!next){ /* sesh window bondho — focus dock-e, body-te na (keyboard hariye jay) */
-        const d=document.querySelector('#pcTaskApps button:not([disabled]),.mac-dock button:not([disabled])');
+    if(!next){ /* Round17: sesh window bondho/minimize — focus exact dock tile-e
+        (Settings/Tunnel/Files opener), body-te na. Dock re-render focus preserve kore. */
+        const d=(appId && document.querySelector('#macDockPinned button[data-app="' + appId + '"]'))
+          || document.querySelector('#macDockPinned button:not([disabled]),#pcTaskApps button:not([disabled]),#pcStartBtn');
         if(d){try{d.focus({preventScroll:true});}catch(e){}} return; }
     if(next.classList.contains('run-window'))dxFocusRun(next); else pcFocus(next);
     /* Round16: DOM focus-o porer window-te — close/min button remove/hide hole
@@ -2198,7 +2208,7 @@ function dxFocusNextVisible(exclude){
     next.tabIndex=-1; try{next.focus({preventScroll:true});}catch(e){}
 }
 window.dxFocusNextVisible=dxFocusNextVisible;
-function minWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'none'; dxFocusNextVisible(w); dxWinPersist(); } }
+function minWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'none'; dxFocusNextVisible(w, id); dxWinPersist(); } }
 function maxWin(id) {
     const w=document.getElementById('win-'+id); if(!w)return;
     if(w.dataset.snap==='max'){dxSnapRestore(w);}
@@ -2206,11 +2216,11 @@ function maxWin(id) {
     const ic=w.querySelector('.pc-win-max i'); if(ic)ic.className=w.dataset.max==='1'?'fas fa-window-restore':'fas fa-square';
     pcFocus(w);
 }
-function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; pcFocus(w); dxWinPersist(); } }
+function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; pcFocus(w); w.tabIndex = -1; try { w.focus({preventScroll: true}); } catch(e) {} dxWinPersist(); } }
 function closeWin(id) {
     const w = document.getElementById('win-' + id); if (w) w.remove();
     const b = document.getElementById('task-' + id); if (b) b.remove();
-    dxFocusNextVisible(null); dxWinPersist();
+    dxFocusNextVisible(null, id); dxWinPersist();
 }
 function addTaskBtn(id, name, ico) {
     const bar = document.getElementById('pcTaskApps');
@@ -3143,9 +3153,9 @@ function dxMakeWindow(file, kind) {
     const icon = isBrowser ? 'fab fa-chrome' : 'fas fa-terminal';
     el.innerHTML =
       '<div class="run-win-title"><span><i class="' + icon + ' mr-1"></i>' + escapeHtml(title) + '</span><div>' +
-      '<button data-a="snapl" title="Snap left">◧</button><button data-a="snapr" title="Snap right">◨</button>' +
-      '<button data-a="min" title="Minimize">–</button><button data-a="max" title="Maximize / Restore"><i class="fas fa-square"></i></button>' +
-      '<button data-a="close" title="Close window only — bot cholte thakbe. Stop korte File Manager-er stop button chap dao">✕</button></div></div>' +
+      '<button data-a="snapl" title="Snap left" aria-label="Snap left">◧</button><button data-a="snapr" title="Snap right" aria-label="Snap right">◨</button>' +
+      '<button data-a="min" title="Minimize" aria-label="Minimize">–</button><button data-a="max" title="Maximize / Restore" aria-label="Maximize or restore"><i class="fas fa-square"></i></button>' +
+      '<button data-a="close" title="Close window only — bot cholte thakbe. Stop korte File Manager-er stop button chap dao" aria-label="Close window">✕</button></div></div>' +
       (isBrowser
         ? '<div class="run-browser-bar"><i class="fas fa-eye text-cyan-400"></i><span>automation://playwright — live preview (headless browser ekhane dekha jacche)</span></div>' +
           '<img class="run-browser-img" alt="Automation live preview">'
@@ -3174,7 +3184,7 @@ function dxMakeWindow(file, kind) {
         e.stopPropagation();
         const a = b.dataset.a;
         if (a === 'close') dxCloseOne(file, kind);
-        else if (a === 'min') el.style.display = 'none';
+        else if (a === 'min') { el.style.display = 'none'; dxFocusNextVisible(el); }
         else if (a === 'max') dxMaxRun(el);
         else if (a === 'snapl') dxSnapRun(el, 'left');
         else if (a === 'snapr') dxSnapRun(el, 'right');
@@ -4384,14 +4394,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r16"></script>
+<script src="/static/macos.js?v=20261228r17"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228c';
+  s.src = '/static/tunnel.js?v=20261228r17';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

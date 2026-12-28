@@ -31,14 +31,19 @@ function menuPop(btn,key){ const old=$('.mac-menu-pop'); const was=old&&old.data
  btn.classList.add('open'); const m=document.createElement('div');m.className='mac-menu-pop';m.dataset.key=key;
  m.innerHTML=MENUS[key].map((it,i)=>it[0]==='sep'?'<div class="sep"></div>':'<button data-i="'+i+'"><span>'+esc(it[0])+'</span>'+(it[1]?'<small>'+esc(it[1])+'</small>':'')+'</button>').join('');
  document.body.appendChild(m); const r=btn.getBoundingClientRect(); m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px';
- m.querySelectorAll('button').forEach(b=>b.onclick=()=>{closePops();MENUS[key][+b.dataset.i][2]();}); }
+ m.querySelectorAll('button').forEach(b=>b.onclick=()=>{closePops();MENUS[key][+b.dataset.i][2]();});
+ m.addEventListener('keydown',e=>{const bs=$$('button',m);const i=bs.indexOf(document.activeElement);
+  if(e.key==='Escape'){e.preventDefault();closePops();try{btn.focus();}catch(err){}}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus();}
+  else if(e.key==='Tab'){e.preventDefault();bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus();}});
+ const first=m.querySelector('button'); if(first)first.focus(); }
 function clockTxt(){const d=new Date();return d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})+'  '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}
 function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createElement('div');bar.id='macMenuBar';
  bar.innerHTML='<button id="macActiveApp">DeveloperX</button>'+
   ['File','Edit','View','Window','Help'].map(n=>'<button class="mac-menu-name" data-menu="'+n.toLowerCase()+'">'+n+'</button>').join('')+
-  '<span class="spacer"></span><button id="macWifi" title="Wi-Fi"><i class="fas fa-wifi"></i></button><button id="macBattery" title="Battery"><i class="fas fa-battery-three-quarters"></i></button>'+
-  '<button id="macControlBtn" title="Control Center"><i class="fas fa-sliders"></i></button><button id="macSpotBtn" title="Search (Ctrl/Cmd+K)"><i class="fas fa-magnifying-glass"></i></button>'+
-  '<button id="macMenuClock" title="Notification Center"></button>';
+  '<span class="spacer"></span><button id="macWifi" title="Wi-Fi" aria-label="Wi-Fi status"><i class="fas fa-wifi"></i></button><button id="macBattery" title="Battery" aria-label="Battery status"><i class="fas fa-battery-three-quarters"></i></button>'+
+  '<button id="macControlBtn" title="Control Center" aria-label="Control Center"><i class="fas fa-sliders"></i></button><button id="macSpotBtn" title="Search (Ctrl/Cmd+K)" aria-label="Search"><i class="fas fa-magnifying-glass"></i></button>'+
+  '<button id="macMenuClock" title="Notification Center" aria-label="Notification Center"></button>';
  document.body.appendChild(bar);
  bar.querySelectorAll('[data-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();menuPop(b,b.dataset.menu);});
  $('#macActiveApp').onclick=e=>{e.stopPropagation();menuPop(e.currentTarget,'window');};
@@ -56,10 +61,11 @@ function dockPins(){ try{const v=JSON.parse(localStorage.getItem('dxDockPinsV2')
 function savePins(v){localStorage.setItem('dxDockPinsV2',JSON.stringify(v));}
 function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
  try{PC_APPS.github=['GitHub','fa-github'];PC_APPS.activity=['Activity','fa-clock-rotate-left'];PC_APPS.requirements=['Requirements','fa-cubes'];}catch(e){}
- const start=$('#pcStartBtn'); if(start){start.innerHTML='<i class="fas fa-border-all"></i>';start.title='Start (Ctrl+Esc)';start.dataset.label='Start';start.onclick=()=>startMenu();}
+ const start=$('#pcStartBtn'); if(start){start.innerHTML='<i class="fas fa-border-all"></i>';start.title='Start (Ctrl+Esc)';start.dataset.label='Start';start.setAttribute('aria-label','Start');start.onclick=()=>startMenu();}
  let pin=$('#macDockPinned'); if(!pin){pin=document.createElement('div');pin.id='macDockPinned';bar.insertBefore(pin,$('#pcTaskApps'));}
  const clock=$('#pcClock'); if(clock)clock.remove(); $$('#pcTaskbar > .pc-task-btn').forEach(b=>b.remove());
  function render(){
+  const _fa=document.activeElement, _focusApp=_fa&&pin.contains(_fa)?_fa.dataset.app:null;
   const pins=dockPins(); const running=APPS.map(a=>a[0]).filter(id=>document.getElementById('win-'+id));
   if($('#dxTunnelWin.open'))running.push('tunnel');
   const ids=[...pins]; // default Start+8=9; shudhu user-pinned extra append hobe, undefined/running tile na
@@ -84,6 +90,8 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
      if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);};});
   const tr=pin.querySelector('[data-trash]'); if(tr)tr.onclick=()=>{openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);};
   updateProcBadge(); requestAnimationFrame(fitDock);
+  /* Round17: dock re-render-e focused tile destroy hoye focus body-te porto */
+  if(_focusApp){const nb=pin.querySelector('button[data-app="'+_focusApp+'"]'); if(nb&&document.activeElement!==nb){try{nb.focus({preventScroll:true});}catch(e){}}}
  }
  /* Dock overflow: jayga na thakle shesh item gula lukiye +N chip, click-e menu */
  function fitDock(){
@@ -158,9 +166,9 @@ function overlay(id,html){ closeOverlay(); const o=document.createElement('div')
   if(!f.length)return; const i=f.indexOf(document.activeElement);
   e.preventDefault(); f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus(); });
  return o; }
-function closeOverlay(){ const had=$$('.mac-overlay').length; $$('.mac-overlay').forEach(e=>e.remove()); document.body.classList.remove('dx-launcher-open'); if(had&&launcherReturnFocus&&document.contains(launcherReturnFocus)){try{launcherReturnFocus.focus();}catch(e){}} if(had)launcherReturnFocus=null; }
-function launchpad(){ const extra=[['calc','Calculator','fa-calculator','dock-processes'],['wall','Wallpaper','fa-image','dock-agent'],['trash','Trash','fa-trash','dock-trash']];
- const o=overlay('macLaunchpad','<input id="macLaunchSearch" placeholder="Search" autocomplete="off"><div class="mac-launch-grid" id="macLaunchGrid"></div>');
+function closeOverlay(){ const had=$$('.mac-overlay').length; $$('.mac-overlay').forEach(e=>e.remove()); document.body.classList.remove('dx-launcher-open'); if(had){let t=launcherReturnFocus; if(!t||t===document.body||!document.contains(t))t=$('#macSpotBtn')||$('#pcStartBtn'); if(t){try{t.focus({preventScroll:true});}catch(e){}}} if(had)launcherReturnFocus=null; }
+function launchpad(){ launcherReturnFocus=document.activeElement; const extra=[['calc','Calculator','fa-calculator','dock-processes'],['wall','Wallpaper','fa-image','dock-agent'],['trash','Trash','fa-trash','dock-trash']];
+ const o=overlay('macLaunchpad','<input id="macLaunchSearch" placeholder="Search" autocomplete="off" aria-label="Search apps"><div class="mac-launch-grid" id="macLaunchGrid"></div>');
  const all=[...APPS,...extra]; const grid=$('#macLaunchGrid',o);
  const render=q=>{grid.innerHTML=all.filter(a=>a[1].toLowerCase().includes(q)).map(a=>'<button class="mac-launch-app" data-id="'+a[0]+'"><span class="ico '+a[3]+'"><i class="fas '+a[2]+'"></i></span>'+a[1]+'</button>').join('');
   grid.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeOverlay();const id=b.dataset.id;

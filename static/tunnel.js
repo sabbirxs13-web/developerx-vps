@@ -49,7 +49,7 @@ win.id = 'dxTunnelWin';
 win.innerHTML = `<div class="dx-tun-card" role="dialog" aria-label="Tunnel Manager">
   <div class="dx-tun-head"><span style="font-size:20px">🌐</span><h2>Tunnel Manager</h2>
   <span id="dxTunStatus" style="font-size:12px;color:#9ca3af"></span>
-  <button class="dx-tun-x" id="dxTunClose" title="Close">✕</button></div>
+  <button class="dx-tun-x" id="dxTunClose" title="Close" aria-label="Close Tunnel Manager">✕</button></div>
   <div class="dx-tun-urlbar" id="dxTunUrlBar"><span class="dot"></span><input id="dxTunUrlInput" readonly value="Tunnel off — Run dile public URL ekhane asbe" aria-label="Tunnel public URL"><button id="dxTunBarCopy" disabled>Copy</button><button id="dxTunBarOpen" disabled>Open</button></div>
   <div class="dx-tun-body">
     <div class="dx-tun-warn">⚠️ <b>Public URL mane link jana jekeu dhukte parbe.</b> Website-er port (3000/8000) expose koro. Panel-er nijer port expose korle login page-o public hobe — tokhon alada confirm chaibe. Tunnel default <b>off</b>, Stop dile URL sathe sathe more jabe.</div>
@@ -194,13 +194,34 @@ async function stop() {
   } catch (e) {}
   await refresh();
 }
+let returnFocus = null;
 function open() {
+  if (!win.classList.contains('open')) returnFocus = document.activeElement;
   win.classList.add('open');
+  setTimeout(() => { const c = $('dxTunClose'); if (c) c.focus({preventScroll: true}); }, 30);
   refresh();
   clearInterval(pollT);
   pollT = setInterval(() => { if (!document.hidden && win.classList.contains('open')) refresh(); }, 2500);
 }
-function close() { win.classList.remove('open'); clearInterval(pollT); }
+function close() {
+  win.classList.remove('open'); clearInterval(pollT);
+  /* Round17: focus exact opener-e (dock Tunnel tile), body-te na */
+  let t = returnFocus;
+  if (!t || t === document.body || !document.contains(t))
+    t = document.querySelector('#macDockPinned button[data-app="tunnel"]');
+  returnFocus = null;
+  if (t) { try { t.focus({preventScroll: true}); } catch (e) {} }
+}
+win.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+  if (e.key !== 'Tab') return;
+  const f = [...win.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href]')]
+    .filter(el => el.offsetParent !== null);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  e.preventDefault();
+  f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+});
 $('dxTunClose').onclick = close;
 win.addEventListener('click', e => { if (e.target === win) close(); });
 $('dxTunStart').onclick = () => start(false);
