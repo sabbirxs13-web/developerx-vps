@@ -1427,8 +1427,40 @@ function deleteFile(name) {
         .then(res => { if (res.isConfirmed) doDel(); });
 }
 function renameFile(name) {
-    Swal.fire({ title: 'Rename', input: 'text', inputValue: name.split('/').pop(), background: '#12141c', color: '#fff', showCancelButton: true })
-        .then(res => { if (res.value && res.value !== name) fetch('/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ old: name, new: res.value }) }).then(() => loadFiles(curPath)); });
+    const base = name.split('/').pop();
+    const tr = document.querySelector('#fileTbody tr[data-rel="' + CSS.escape(name) + '"]');
+    const cell = tr && tr.querySelector('td');
+    const label = cell && [...cell.querySelectorAll('span')].find(sp => !sp.classList.contains('badge'));
+    if (!label) { // row screen-e nai (cap/search) — modal fallback
+        Swal.fire({ title: 'Rename', input: 'text', inputValue: base, background: '#12141c', color: '#fff', showCancelButton: true })
+            .then(res => { if (res.value && res.value !== base) dxDoRename(name, res.value); });
+        return;
+    }
+    if (cell.querySelector('.dx-inline-rename')) return;
+    const inp = document.createElement('input');
+    inp.className = 'dx-inline-rename'; inp.value = base; inp.setAttribute('aria-label', 'Rename');
+    inp.style.cssText = 'background:#0b1220;color:#fff;border:1px solid #2563eb;border-radius:6px;padding:2px 6px;font:inherit;min-width:140px;max-width:70%';
+    label.style.display = 'none'; label.after(inp);
+    tr.draggable = false;
+    const dot = base.lastIndexOf('.');
+    inp.focus(); inp.setSelectionRange(0, dot > 0 ? dot : base.length);
+    let done = false;
+    const finish = commit => { if (done) return; done = true;
+        const v = inp.value.trim(); inp.remove(); label.style.display = ''; tr.draggable = true;
+        if (commit && v && v !== base) dxDoRename(name, v); };
+    inp.addEventListener('keydown', ev => { ev.stopPropagation();
+        if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); });
+    inp.addEventListener('click', ev => ev.stopPropagation());
+    inp.addEventListener('dblclick', ev => ev.stopPropagation());
+    inp.addEventListener('blur', () => finish(true));
+}
+function dxDoRename(name, value) {
+    fetch('/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ old: name, new: value }) })
+        .then(r => r.json().catch(() => ({})))
+        .then(d => { if (d && d.status === 'error') Toast.fire({icon:'error', title:d.msg || 'Rename fail'});
+                     loadFiles(curPath); })
+        .catch(() => { Toast.fire({icon:'error', title:'Rename fail'}); loadFiles(curPath); });
 }
 function zipItem(path) {
     Toast.fire({ icon: 'info', title: 'Zipping...' });
@@ -1864,6 +1896,20 @@ function showNotifications() {
 let pcZ = 1000;
 function dxNextWinZ(){ if(++pcZ>7999){ const wins=[...document.querySelectorAll('.pc-window,.run-window')].sort((a,b)=>(+a.style.zIndex||0)-(+b.style.zIndex||0)); wins.forEach((w,i)=>w.style.zIndex=1000+i); pcZ=1000+wins.length; } return pcZ; }
 let pcClockT = null;
+/* Timer consolidation: background poll/clock/filewatch/sysinfo ekta 1s scheduler-e.
+   Fast interactive timer (terminal 300ms, VPC, log) alada thake, shudhu active hole. */
+const dxSchedTasks = new Map(); let dxSchedT = null;
+function dxEvery(name, ms, fn) {
+    dxSchedTasks.set(name, { ms: Math.max(1000, ms|0), fn, next: Date.now() + Math.max(1000, ms|0) });
+    if (!dxSchedT) dxSchedT = setInterval(() => {
+        if (document.hidden) return; // hidden-e wake-eo kaj na, due time egiye rakhi
+        const now = Date.now();
+        dxSchedTasks.forEach(t => { if (now >= t.next) { t.next = now + t.ms; try { t.fn(); } catch(e) {} } });
+    }, 1000);
+    return name;
+}
+function dxEveryOff(name) { dxSchedTasks.delete(name); }
+window.dxEvery = dxEvery; window.dxSchedTasks = dxSchedTasks;
 const PC_APPS = { vpc: ['Browser', 'fa-chrome'], console: ['Terminal', 'fa-terminal'], files: ['Files', 'fa-folder-open'], processes: ['Processes', 'fa-microchip'], agent: ['Agent', 'fa-robot'], profile: ['Settings', 'fa-gear'] };
 
 
@@ -2057,12 +2103,12 @@ function addTaskBtn(id, name, ico) {
     bar.appendChild(b);
 }
 function startPcClock() {
-    if (!pcClockT) pcClockT = setInterval(() => {
-        const c = document.getElementById('pcClock');
-        if (c) { c.innerText = (typeof dxClockText === 'function') ? dxClockText() : new Date().toLocaleString(); }
-    }, 1000);
+    const upd = () => { const c = document.getElementById('pcClock');
+        if (c) { const t = (typeof dxClockText === 'function') ? dxClockText() : new Date().toLocaleString();
+            if (c.innerText !== t) c.innerText = t; } };
+    upd(); dxEvery('pcClock', 1000, upd); pcClockT = 1;
 }
-function stopPcClock() { if (pcClockT) { clearInterval(pcClockT); pcClockT = null; } }
+function stopPcClock() { dxEveryOff('pcClock'); pcClockT = null; }
 function pcStartMenu() {
     let m = document.getElementById('pcStartMenu');
     if (m) { m.remove(); return; }
@@ -2902,6 +2948,11 @@ document.addEventListener('DOMContentLoaded', () => {
    Run UX (Isabella): File Manager untouched, play->stop only. Bot = alada log
    terminal window, automation = alada Browser window, website = notun real tab. */
 let dxClipboard = { mode: 'copy', paths: [] };
+try { const _c = JSON.parse(localStorage.getItem('dxClipboardV1') || 'null');
+      if (_c && Array.isArray(_c.paths)) dxClipboard = { mode: _c.mode === 'cut' ? 'cut' : 'copy', paths: _c.paths.slice(0, 100) }; } catch(e) {}
+function dxClipSave() { try { localStorage.setItem('dxClipboardV1', JSON.stringify(dxClipboard)); } catch(e) {} }
+window.addEventListener('storage', e => { if (e.key === 'dxClipboardV1') {
+    try { const c = JSON.parse(e.newValue || 'null'); if (c && Array.isArray(c.paths)) dxClipboard = c; } catch(err) {} } });
 let dxClipHistory = [];
 const runWins = new Map(); // file -> {log:{el,timer,ports,baseline}, browser:{el,timer}}
 let runZ = 1000;
@@ -3145,7 +3196,7 @@ function selectedPaths(rel) { return multiSelected.size ? [...multiSelected] : (
 function copyCutFiles(mode, rel) {
     const paths = selectedPaths(rel);
     if (!paths.length) { Toast.fire({icon:'warning',title:'Age file select koro'}); return; }
-    dxClipboard = { mode, paths };
+    dxClipboard = { mode, paths }; dxClipSave();
     dxClipHistory.unshift(mode + ': ' + paths.join(', ')); dxClipHistory = dxClipHistory.slice(0, 10);
     Toast.fire({icon:'success',title:(mode==='copy'?'Copied ':'Cut ') + paths.length + ' item(s) — folder-e giye Ctrl+V'});
     renderFiles(fileList);
@@ -3156,7 +3207,7 @@ function pasteFiles(dest) {
         body: JSON.stringify({paths: dxClipboard.paths, dest: dest != null ? dest : curPath, mode: dxClipboard.mode})})
       .then(r=>r.json()).then(d=>{
         Toast.fire({icon:d.status==='success'?'success':'error',title:d.msg||'Done'});
-        if (d.status==='success' && dxClipboard.mode==='cut') dxClipboard={mode:'copy',paths:[]};
+        if (d.status==='success' && dxClipboard.mode==='cut') { dxClipboard={mode:'copy',paths:[]}; dxClipSave(); }
         loadFiles(curPath);
       });
 }
@@ -3844,26 +3895,24 @@ function dxPollMs(base, kind) {
   return base;
 }
 function dxStartPolling() {
-  dxPollTimers.forEach(clearInterval); dxPollTimers = [];
-  const add = (fn, ms) => dxPollTimers.push(setInterval(() => { if (!document.hidden) fn(); }, ms));
-  add(updateStats, dxPollMs(+DXS.statsInterval || 15000, 'stats'));
-  add(syncRunningFiles, dxPollMs(+DXS.processPollInterval || 20000, 'process'));
-  add(() => {
+  dxEvery('stats', dxPollMs(+DXS.statsInterval || 15000, 'stats'), updateStats);
+  dxEvery('procSync', dxPollMs(+DXS.processPollInterval || 20000, 'process'), () => {
+    syncRunningFiles();
     const v = document.getElementById('viewProcesses');
     if (v && !v.classList.contains('hidden')) loadProcesses();
-  }, dxPollMs(+DXS.processPollInterval || 20000, 'process'));
-  add(checkNotifications, dxPollMs(+DXS.notifPollInterval || 60000, 'notif'));
+  });
+  dxEvery('notif', dxPollMs(+DXS.notifPollInterval || 60000, 'notif'), checkNotifications);
 }
 let dxFileWatchTimer = null;
 function dxRestartFileWatcher() {
-  if (dxFileWatchTimer) clearInterval(dxFileWatchTimer);
-  dxFileWatchTimer = setInterval(() => {
+  dxFileWatchTimer = 1;
+  dxEvery('fileWatch', dxPollMs(+DXS.filePollInterval || 15000, 'file'), () => {
     if (dxFilesBusy || !dxFilesVisible()) return;
     if (document.querySelector('.swal2-container.swal2-shown')) return;
     const pe = document.getElementById('pathEdit');
     if (pe && !pe.classList.contains('hidden')) return;
     loadFiles(curPath, {watch:true, quiet:true});
-  }, dxPollMs(+DXS.filePollInterval || 15000, 'file'));
+  });
 }
 function dxRestartVpcTimers() {
   const v = document.getElementById('viewVpc');
@@ -4035,7 +4084,7 @@ function dxRenderSettings() {
       };
     }
   });
-  if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo(); else if (typeof dxSysInfoTimer !== 'undefined') clearInterval(dxSysInfoTimer);
+  if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo(); else if (typeof dxEveryOff === 'function') dxEveryOff('sysInfo');
   if (dxSettingsCat === 'security' && !q) dxLoadSessionInfo();
 }
 window.dxOpenSettingsCategory = function(cat) {
@@ -4071,8 +4120,8 @@ function dxLoadSystemInfo() {
       .catch(() => { el.textContent = 'System info load fail.'; });
   };
   load();
-  clearInterval(dxSysInfoTimer);
-  dxSysInfoTimer = setInterval(load, 20000); // only while Settings/System open; load() guards visibility
+  dxSysInfoTimer = 1;
+  dxEvery('sysInfo', 20000, load); // scheduler-e; load() visibility guard kore
 }
 function dxLoadSessionInfo() {
   const el = document.getElementById('dxSessionInfo'); if (!el) return;

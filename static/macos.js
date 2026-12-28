@@ -46,7 +46,7 @@ function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createEl
  $('#macWifi').onclick=()=>toast(navigator.onLine?'Wi-Fi: Online':'Wi-Fi: Offline');
  $('#macBattery').onclick=()=>toast(batteryTxt||'Battery info paoa jayni');
  const tick=()=>{const c=$('#macMenuClock');if(c)c.textContent=clockTxt();const w=$('#macWifi i');if(w)w.style.opacity=navigator.onLine?1:.35;};
- tick(); setInterval(()=>{if(!document.hidden)tick();},15000);
+ tick(); let _tickN=0; setInterval(()=>{if(document.hidden)return;tick(); if(++_tickN%2===0&&window.__dxProcBadge)window.__dxProcBadge();},15000); // consolidated wake
  if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>batteryTxt='Battery '+Math.round(b.level*100)+'%'+(b.charging?' · Charging':'');u();b.onlevelchange=u;b.onchargingchange=u;}).catch(()=>{});
  document.addEventListener('click',e=>{if(!e.target.closest('.mac-menu-pop,.mac-side-panel,#macMenuBar'))closePops();});
 }
@@ -83,14 +83,36 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
        ['sep'],['close','fa-xmark','Close',()=>{if(w)closeWin(id);setTimeout(render,60);} ]];
      if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);};});
   const tr=pin.querySelector('[data-trash]'); if(tr)tr.onclick=()=>{openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);};
-  updateProcBadge();
+  updateProcBadge(); requestAnimationFrame(fitDock);
  }
+ /* Dock overflow: jayga na thakle shesh item gula lukiye +N chip, click-e menu */
+ function fitDock(){
+  const items=$$('#macDockPinned .mac-dock-item'); if(!items.length)return;
+  items.forEach(b=>b.classList.remove('dx-dock-hidden'));
+  let chip=$('#dxDockMore'); if(chip)chip.remove();
+  const avail=Math.min(innerWidth-34, 980); // taskbar max-width-er kachakachi
+  const startW=($('#pcStartBtn')?$('#pcStartBtn').offsetWidth:44)+14;
+  const itemW=(items[0].offsetWidth||44)+7;
+  const fit=Math.max(1,Math.floor((avail-startW)/itemW));
+  if(items.length<=fit)return;
+  const hidden=items.slice(Math.max(1,fit-1)); // chip-er jayga rekhe
+  hidden.forEach(b=>b.classList.add('dx-dock-hidden'));
+  chip=document.createElement('button'); chip.id='dxDockMore'; chip.className='mac-dock-item dx-dock-more';
+  chip.textContent='+'+hidden.length; chip.title=hidden.length+' more app';
+  chip.setAttribute('aria-label',hidden.length+' more apps');
+  chip.onclick=e=>{ const r=chip.getBoundingClientRect();
+   const menu=hidden.map(b=>[b.dataset.app,'fa-arrow-up-right-from-square',b.dataset.label+(b.classList.contains('running')?' ●':''),()=>{b.classList.remove('dx-dock-hidden');b.click();}]);
+   if(window.dxCtxMenu)dxCtxMenu(r.left,r.top-8,menu); };
+  pin.appendChild(chip);
+ }
+ let _dockFitT=null; addEventListener('resize',()=>{clearTimeout(_dockFitT);_dockFitT=setTimeout(fitDock,120);});
+ window.__dxFitDock=fitDock;
  async function updateProcBadge(){ const badge=pin.querySelector('[data-badge="processes"]'); if(!badge||document.hidden)return;
   try{const r=await fetch('/api/processes');const d=await r.json();const n=(d.processes||[]).filter(x=>x.alive).length;
    badge.textContent=n;badge.classList.toggle('show',n>0);badge.title=n+' running process';}catch(e){} }
  render(); window.__macDockRender=render;
  new MutationObserver(()=>render()).observe($('#pcWindows')||document.body,{childList:true});
- setInterval(updateProcBadge,20000); // LowRAM exact process poll
+ window.__dxProcBadge=updateProcBadge; // menu-bar 15s tick theke 30s por por
 }
 
 function transformWindow(w){ if(w.dataset.macDone)return; const title=w.querySelector('.pc-win-title,.run-win-title'); if(!title)return; w.dataset.macDone='1';
@@ -240,6 +262,14 @@ document.addEventListener('keydown',e=>{ if(document.getElementById('dxLock'))re
 function finderDecor(){ /* File Manager/Terminal ager design-i thakbe — mac sidebar/tags na */ }
 
 /* ── Desktop icons: drag reposition (persist), rubber-band select, right-click ── */
+function appProperties(id,label){
+ const w=document.getElementById('win-'+id);
+ const pinned=dockPins().includes(id);
+ if(window.Swal)Swal.fire({title:'Properties',background:'#12141c',color:'#fff',confirmButtonColor:'#1a4fcc',
+  html:'<div style="text-align:left;font-size:13px;line-height:2"><b>'+esc(label)+'</b><br>Type: Application'+
+  '<br>Status: '+(w?(w.style.display==='none'?'Minimized':'Running'):'Not running')+
+  '<br>Dock: '+(pinned?'Pinned':'Not pinned')+'</div>'});
+}
 function desktopIcons(){
  const desk=$('#pcDesktop'), wrap=$('#pcIcons'); if(!desk||!wrap||desk.dataset.dxIcons)return; desk.dataset.dxIcons='1';
  const GW=92, GH=98, TOP=46;
@@ -316,6 +346,7 @@ function desktopIcons(){
      savePins(v); if(window.__macDockRender)window.__macDockRender();
      toast((pinned?'Unpinned: ':'Pinned: ')+label);}],
    ['sep'],
+   ['props','fa-circle-info','Properties',()=>appProperties(id,label)],
    ['close','fa-xmark','Close',()=>{if(w)closeWin(id);
      if(window.__macDockRender)setTimeout(window.__macDockRender,60);} ]];
   if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);
@@ -335,7 +366,9 @@ function desktopIcons(){
    ['wall','fa-image','Change Wallpaper',()=>window.dxWallpaper&&dxWallpaper()],
    ['low','fa-leaf','Toggle Low RAM'+(low?' (ON)':' (OFF)'),()=>toggleLowRam()],
    ['term','fa-terminal','Open Terminal',()=>openMacApp('console')],
-   ['settings','fa-gear','Settings',()=>openMacApp('profile')]];
+   ['settings','fa-gear','Settings',()=>openMacApp('profile')],
+   ['sep'],
+   ['props','fa-circle-info','Properties',()=>{ if(window.showProperties)showProperties('',true); }]];
   if(window.dxCtxMenu)dxCtxMenu(x,y,items);
  }
  window.dxDesktopMenu=desktopMenu;

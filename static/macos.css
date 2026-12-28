@@ -183,3 +183,8 @@ body.dx-locked #pcTaskbar,body.dx-locked #macMenuBar,body.dx-locked #pcIcons{poi
 #pcIcons .pc-icon[data-app=trash] .pc-ico{background:#475569!important}
 #pcIcons .pc-icon[data-app=calc] .pc-ico{background:#0D9488!important}
 @media(max-width:767px){#dxSnapGhost{display:none!important}}
+
+/* Round8 dock overflow chip */
+.dx-dock-more{font-size:14px!important;font-weight:800;color:#fff;background:rgba(71,85,105,.92)!important;align-items:center;justify-content:center}
+
+.mac-dock-item.dx-dock-hidden{display:none!important}

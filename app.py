@@ -3951,8 +3951,17 @@ def index():
 from flask import jsonify, request, session, render_template, redirect, url_for
 
 
-# 🚀 সেশন কনফিগারেশন (১ ঘণ্টা)
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
+# Session TTL: 7 din sliding (proti request-e refresh), env diye 1-30 din clamp.
+# Cookie HttpOnly+SameSite=Lax; HTTPS (Render) hole Secure, local http-te na.
+try:
+    _dx_session_days = max(1, min(30, int(os.environ.get('DX_SESSION_DAYS', '7'))))
+except Exception:
+    _dx_session_days = 7
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=_dx_session_days)
+app.config['SESSION_REFRESH_EACH_REQUEST'] = True
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('RENDER') or os.environ.get('DX_COOKIE_SECURE'))
 
 
 # --- গ্লোবাল গিটহাব সেটিংস (Updated) ---
