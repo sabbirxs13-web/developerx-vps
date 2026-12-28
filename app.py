@@ -640,6 +640,91 @@ def _kill_tree(pid):
             return False
 
 
+def _browser_descendant_pids():
+    """Panel-er descendant Chromium/Playwright-driver pid gula (/proc scan).
+    Browser close-er por zombie renderer beche ache kina verify/kill korte lage."""
+    if os.name == 'nt':
+        return []
+    me = os.getpid()
+    ppid = {}
+    cmd = {}
+    try:
+        for name in os.listdir('/proc'):
+            if not name.isdigit():
+                continue
+            pid = int(name)
+            try:
+                with open(f'/proc/{pid}/stat', 'rb') as f:
+                    ppid[pid] = int(f.read().rsplit(b')', 1)[-1].split()[1])
+                with open(f'/proc/{pid}/cmdline', 'rb') as f:
+                    cmd[pid] = f.read().replace(b'\0', b' ').decode('utf-8', 'replace').lower()
+            except Exception:
+                pass
+    except Exception:
+        return []
+    def _is_desc(pid):
+        seen = set()
+        while pid and pid not in seen:
+            if pid == me:
+                return True
+            seen.add(pid)
+            pid = ppid.get(pid, 0)
+        return False
+    marks = ('chromium', 'headless_shell', 'chrome', 'playwright')
+    return [pid for pid, c in cmd.items()
+            if pid != me and any(m in c for m in marks) and _is_desc(pid)]
+
+
+def _kill_browser_tree(wait_sec=3.0):
+    """Browser close-er por beche thaka Chromium renderer/driver kill + zombie reap.
+    Returns (killed_pids, remaining_pids)."""
+    deadline = time.time() + wait_sec
+    while True:
+        left = _browser_descendant_pids()
+        # zombie (Z state) alada: kill-e jabe na, reap lagbe
+        alive = []
+        for pid in left:
+            try:
+                with open(f'/proc/{pid}/stat', 'rb') as f:
+                    if f.read().rsplit(b')', 1)[-1].split()[0] != b'Z':
+                        alive.append(pid)
+            except Exception:
+                pass
+        if not alive or time.time() >= deadline:
+            break
+        time.sleep(0.25)
+    killed = []
+    for pid in alive:
+        if _kill_tree(pid):
+            killed.append(pid)
+    # zombie reap (bot exit code preserve kore)
+    for _ in range(50):
+        try:
+            done, status = os.waitpid(-1, os.WNOHANG)
+        except (ChildProcessError, OSError):
+            break
+        if done <= 0:
+            break
+        try:
+            _reaped_exit_codes[done] = os.waitstatus_to_exitcode(status)
+        except Exception:
+            pass
+    if killed:
+        time.sleep(0.3)
+    remaining = _browser_descendant_pids()
+    # reap-er por zombie thakle parent driver more geche kina dekhe abar reap
+    if remaining:
+        for _ in range(50):
+            try:
+                done, status = os.waitpid(-1, os.WNOHANG)
+            except (ChildProcessError, OSError):
+                break
+            if done <= 0:
+                break
+        remaining = _browser_descendant_pids()
+    return killed, remaining
+
+
 def _detached_kwargs():
     """Popen kwargs so a bot never shares the panel's console (Windows console events)."""
     if os.name == 'nt':
@@ -691,6 +776,9 @@ def _read_text(path):
 def _cgroup_dirs():
     """Nijer cgroup dir + ancestor gula (memory.current jekhane pawa jay)."""
     dirs = []
+    _override = os.environ.get('DX_CGROUP_DIR', '').strip()
+    if _override:
+        dirs.append(_override)
     cg = _read_text('/proc/self/cgroup') or ''
     for line in cg.splitlines():
         parts = line.split(':', 2)
@@ -721,6 +809,35 @@ def _cg_memory():
         limit = int(lim) if (lim and lim.isdigit() and int(lim) < (1 << 62)) else None
         return int(usage), limit, 'cgroup v1 memory.usage_in_bytes'
     return None, None, None
+
+
+def _cg_memory_breakdown():
+    """memory.stat theke honest breakdown: anon = real RAM (process), file =
+    page cache (reclaimable, dorkar hole kernel chere dey), kernel = slab etc.
+    memory.current = mot (anon+file+kernel pray). Na paoa gele sob None."""
+    out = {'ram_anon_bytes': None, 'ram_file_bytes': None, 'ram_kernel_bytes': None,
+           'ram_shmem_bytes': None, 'ram_reclaimable_bytes': None, 'ram_real_bytes': None}
+    for d in _cgroup_dirs():
+        txt = _read_text(os.path.join(d, 'memory.stat'))
+        if not txt:
+            continue
+        vals = {}
+        for line in txt.splitlines():
+            p = line.split()
+            if len(p) == 2 and p[1].isdigit():
+                vals[p[0]] = int(p[1])
+        if 'anon' not in vals and 'file' not in vals:
+            continue
+        out['ram_anon_bytes'] = vals.get('anon')
+        out['ram_file_bytes'] = vals.get('file')
+        out['ram_kernel_bytes'] = vals.get('kernel')
+        out['ram_shmem_bytes'] = vals.get('shmem')
+        # inactive_file = cache-er jeta age reclaim hoy; na thakle puro file-i reclaimable
+        out['ram_reclaimable_bytes'] = vals.get('inactive_file', vals.get('file'))
+        if vals.get('anon') is not None:
+            out['ram_real_bytes'] = vals['anon'] + (vals.get('kernel') or 0)
+        return out
+    return out
 
 
 def _cg_cpu_usec():
@@ -828,6 +945,8 @@ def _real_stats():
            'cpu_cores_used': None, 'host_cpu_percent': None,
            'ram_used_bytes': None, 'ram_limit_bytes': None, 'ram_percent': None,
            'ram_source': None, 'host_ram_used_bytes': None, 'host_ram_total_bytes': None,
+           'ram_anon_bytes': None, 'ram_file_bytes': None, 'ram_kernel_bytes': None,
+           'ram_shmem_bytes': None, 'ram_reclaimable_bytes': None, 'ram_real_bytes': None,
            'load': None, 'net_in_bps': None, 'net_out_bps': None,
            'net_in_total_bytes': None, 'net_out_total_bytes': None,
            'panel_uptime_sec': int(now - _PANEL_START_TS), 'host_uptime_sec': None}
@@ -853,6 +972,7 @@ def _real_stats():
     else:
         # --- RAM: container cgroup age, host pore (label alada) ---
         used, limit, src = _cg_memory()
+        out.update(_cg_memory_breakdown())
         h_used, h_total = _host_mem()
         out['host_ram_used_bytes'], out['host_ram_total_bytes'] = h_used, h_total
         if used is not None and limit and limit <= 1024 * 1024 * 1024:
@@ -1989,6 +2109,12 @@ def stats():
             "ram_limit_bytes": rs['ram_limit_bytes'],
             "ram_percent": ram_pct,
             "ram_source": rs['ram_source'],
+            "ram_anon_bytes": rs.get('ram_anon_bytes'),
+            "ram_file_bytes": rs.get('ram_file_bytes'),
+            "ram_kernel_bytes": rs.get('ram_kernel_bytes'),
+            "ram_shmem_bytes": rs.get('ram_shmem_bytes'),
+            "ram_reclaimable_bytes": rs.get('ram_reclaimable_bytes'),
+            "ram_real_bytes": rs.get('ram_real_bytes'),
             "host_ram_used_bytes": rs['host_ram_used_bytes'],
             "host_ram_total_bytes": rs['host_ram_total_bytes'],
             "load": rs['load'],
@@ -3713,6 +3839,13 @@ def vpc_worker():
         pass
     try:
         pw.stop()
+    except Exception:
+        pass
+    # Zombie renderer/driver beche thakle process-tree kill + reap (RAM leak guard)
+    try:
+        _killed, _remaining = _kill_browser_tree()
+        VPC_STATE['last_close_killed'] = _killed
+        VPC_STATE['last_close_remaining'] = _remaining
     except Exception:
         pass
     VPC_STATE['ready'] = False

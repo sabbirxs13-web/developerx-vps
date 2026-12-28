@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r28">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r29">
 </head>
 <body class="min-h-screen">
 
@@ -3076,7 +3076,12 @@ function updateStats() {
         bar('sb-cpu-bar', c); bar('sb-ram-bar', r);
         /* Processes real panel */
         set('ps-cpu', d.cpu); set('ps-cpu-sub', cpuSub); bar('ps-cpu-bar', c);
-        set('ps-ram', d.ram); set('ps-ram-sub', ramSub + (R.ram_source?' · '+R.ram_source:'')); bar('ps-ram-bar', r);
+        set('ps-ram', d.ram); bar('ps-ram-bar', r);
+        const _mb = v => v==null?'—':(v/1048576).toFixed(1)+'MB';
+        const _bd = (R.ram_real_bytes!=null)
+          ? ('Real RAM (anon+kernel) ' + _mb(R.ram_real_bytes) + ' · File cache (reclaimable) ' + _mb(R.ram_reclaimable_bytes) + ' · Total ' + _mb(R.ram_used_bytes) + '/' + ramLimMB + 'MB')
+          : (ramSub + (R.ram_source?' · '+R.ram_source:''));
+        set('ps-ram-sub', _bd); set('ram-sub', _bd);
         const wsUsed=(R.user_folder_mb===undefined?null:Number(R.user_folder_mb)), wsQuota=Number(R.user_quota_mb||1024);
         set('ps-disk', wsUsed===null?'—':(wsUsed.toFixed(2)+'MB / '+wsQuota+'MB'));
         set('ps-disk-sub', wsUsed===null?'workspace quota':'workspace quota · free '+Math.max(0,wsQuota-wsUsed).toFixed(2)+'MB · host disk tomar quota na');
@@ -4371,6 +4376,7 @@ function dxLoadSystemInfo() {
       (used==null?'—':used.toFixed(1)) + ' / ' + lim.toFixed(0) + ' MB' +
       (pct==null?'':' ('+pct+'%)') + '</span>' +
       '<div style="height:8px;background:rgba(148,163,184,.25);border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:'+(pct==null?0:Math.min(100,pct))+'%;background:'+color+'"></div></div>' +
+      (R.ram_real_bytes==null?'':'Real RAM (anon+kernel): ' + (R.ram_real_bytes/1048576).toFixed(1) + ' MB · File cache (reclaimable): ' + (R.ram_reclaimable_bytes==null?'—':(R.ram_reclaimable_bytes/1048576).toFixed(1)+' MB') + ' · Total: ' + (used==null?'—':used.toFixed(1)+' MB') + '<br>') +
       'Peak RAM (since start): ' + (R.ram_peak_bytes==null?'—':(R.ram_peak_bytes/1048576).toFixed(1)+' MB') +
       '<br>CPU: ' + (R.cpu_percent ?? '—') + '% · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) +
       '<br>Python ' + escapeHtml(V.python || '—') + ' · Node ' + escapeHtml(V.node || '—') +
@@ -4457,14 +4463,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r28"></script>
+<script src="/static/macos.js?v=20261228r29"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r28';
+  s.src = '/static/tunnel.js?v=20261228r29';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
