@@ -6,11 +6,11 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const APPS=[
  ['files','Files','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
  ['vpc','Browser','fa-globe','dock-browser'],['processes','Processes','fa-microchip','dock-processes'],
- ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc'],['clock','Clock','fa-clock','dock-clock'],['paint','Paint','fa-palette','dock-paint'],['trash','Trash','fa-trash','dock-trash']];
-const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',tunnel:'Tunnel',winclean:'WinClean',github:'GitHub',activity:'Activity',requirements:'Requirements',calc:'Calculator',clock:'Clock',paint:'Paint',trash:'Trash'};
+ ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc'],['clock','Clock','fa-clock','dock-clock'],['paint','Paint','fa-palette','dock-paint'],['notepad','Notepad','fa-note-sticky','dock-notepad'],['trash','Trash','fa-trash','dock-trash']];
+const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',tunnel:'Tunnel',winclean:'WinClean',github:'GitHub',activity:'Activity',requirements:'Requirements',calc:'Calculator',clock:'Clock',paint:'Paint',notepad:'Notepad',trash:'Trash'};
 let activeApp='DeveloperX', batteryTxt='';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openMacApp(id){ if(id==='tunnel'){window.dxTunnel&&dxTunnel();setActive('Tunnel');return;} if(id==='winclean'){window.runFile&&runFile('WinClean.bat');setActive('WinClean');return;} if(id==='calc'){window.dxCalculator&&dxCalculator();setActive('Calculator');return;} if(id==='clock'){window.dxClock&&dxClock();setActive('Clock');return;} if(id==='paint'){window.dxPaint&&dxPaint();setActive('Paint');return;} if(id==='trash'){openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);return;} if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
+function openMacApp(id){ if(id==='tunnel'){window.dxTunnel&&dxTunnel();setActive('Tunnel');return;} if(id==='winclean'){window.runFile&&runFile('WinClean.bat');setActive('WinClean');return;} if(id==='calc'){window.dxCalculator&&dxCalculator();setActive('Calculator');return;} if(id==='clock'){window.dxClock&&dxClock();setActive('Clock');return;} if(id==='paint'){window.dxPaint&&dxPaint();setActive('Paint');return;} if(id==='notepad'){window.dxNotepad&&dxNotepad();setActive('Notepad');return;} if(id==='trash'){openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);return;} if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
 function setActive(n){activeApp=n;const e=$('#macActiveApp');if(e)e.textContent=n;document.title=n+' — DeveloperX';}
 function toast(t){ if(window.Toast) Toast.fire({icon:'info',title:t}); }
 function closePops(){ $$('.mac-menu-pop,.mac-side-panel').forEach(e=>e.remove()); $$('#macMenuBar button.open').forEach(e=>e.classList.remove('open')); }
@@ -56,11 +56,11 @@ function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createEl
  document.addEventListener('click',e=>{if(!e.target.closest('.mac-menu-pop,.mac-side-panel,#macMenuBar'))closePops();});
 }
 
-const DOCK_DEFAULT=['files','console','vpc','processes','agent','profile','tunnel','winclean','calc','clock','paint'];
+const DOCK_DEFAULT=['files','console','vpc','processes','agent','profile','tunnel','winclean','calc','clock','paint','notepad'];
 function dockPins(){ try{let v=JSON.parse(localStorage.getItem('dxDockPinsV3')||'null');
  if(!Array.isArray(v)){v=JSON.parse(localStorage.getItem('dxDockPinsV2')||'null');
-  if(Array.isArray(v)){v=v.filter(id=>APPS.some(a=>a[0]===id));['calc','clock','paint'].forEach(id=>{if(!v.includes(id))v.push(id);});savePins(v);return v;}}
- if(Array.isArray(v))return v.filter(id=>APPS.some(a=>a[0]===id));}catch(e){} return [...DOCK_DEFAULT]; }
+  if(Array.isArray(v)){v=v.filter(id=>APPS.some(a=>a[0]===id));['calc','clock','paint','notepad'].forEach(id=>{if(!v.includes(id))v.push(id);});savePins(v);try{localStorage.setItem('dxNotepadPinAdded','1');}catch(e){}return v;}}
+ if(Array.isArray(v)){v=v.filter(id=>APPS.some(a=>a[0]===id));try{if(!localStorage.getItem('dxNotepadPinAdded')){if(!v.includes('notepad'))v.push('notepad');localStorage.setItem('dxNotepadPinAdded','1');savePins(v);}}catch(e){}return v;}}catch(e){} return [...DOCK_DEFAULT]; }
 function savePins(v){localStorage.setItem('dxDockPinsV3',JSON.stringify(v));}
 function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
  try{PC_APPS.github=['GitHub','fa-github'];PC_APPS.activity=['Activity','fa-clock-rotate-left'];PC_APPS.requirements=['Requirements','fa-cubes'];}catch(e){}
@@ -76,7 +76,7 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
    return '<button class="mac-dock-item '+a[3]+(running.includes(id)?' running':'')+'" data-app="'+id+'" data-label="'+a[1]+'" aria-label="'+a[1]+'"><i class="fas '+a[2]+'"></i><span class="mac-dock-badge" data-badge="'+id+'"></span><span class="dot"></span></button>';}).join('')+
    ''; // Trash dock-e na, desktop rail-e
   pin.querySelectorAll('[data-app]').forEach(b=>{const id=b.dataset.app;
-   b.onclick=()=>{ if(id==='calc'||id==='clock'||id==='paint'||id==='winclean'||id==='tunnel'){openMacApp(id);setTimeout(render,60);return;}
+   b.onclick=()=>{ if(id==='calc'||id==='clock'||id==='paint'||id==='notepad'||id==='winclean'||id==='tunnel'){openMacApp(id);setTimeout(render,60);return;}
      const w=document.getElementById('win-'+id);
      if(w){ if(w.style.display==='none'||!w.classList.contains('focused'))focusWin(id); else minWin(id); }
      else openMacApp(id); setTimeout(render,60); };
@@ -222,7 +222,7 @@ function spotlight(){ launcherReturnFocus=document.activeElement;
  setTimeout(()=>$('#macSpotInput',o)?.focus(),30); }
 function startMenu(){ if($('#macStartMenu')){closeOverlay();return;}
  launcherReturnFocus=document.activeElement;
- const pinned=['files','console','vpc','processes','agent','profile','tunnel','winclean','calc','clock','paint','trash'].map(id=>APPS.find(a=>a[0]===id)).filter(Boolean);
+ const pinned=['files','console','vpc','processes','agent','profile','tunnel','winclean','calc','clock','paint','notepad','trash'].map(id=>APPS.find(a=>a[0]===id)).filter(Boolean);
  const o=overlay('macStartMenu','<div class="dx-start-box" role="dialog" aria-label="Start menu">'+
   '<input id="dxStartInput" placeholder="Search apps & actions" autocomplete="off" aria-label="Search apps and actions">'+
   '<div class="dx-start-head">Pinned</div><div class="dx-start-pinned">'+
@@ -294,7 +294,7 @@ function desktopIcons(){
  const GW=92, GH=98, TOP=46;
  const loadPos=()=>{try{return JSON.parse(localStorage.getItem('dxIconPos')||'{}')}catch(e){return{}}};
  const savePos=p=>localStorage.setItem('dxIconPos',JSON.stringify(p));
- const RAIL=['trash','calc','clock','paint','files','console'];
+ const RAIL=['trash','calc','clock','paint','notepad','files','console'];
  $$('.pc-icon',wrap).forEach(ic=>{ic.style.display=RAIL.includes(ic.dataset.app)?'':'none';});
  RAIL.forEach(id=>{const ic=wrap.querySelector('[data-app="'+id+'"]');if(ic)wrap.appendChild(ic);});
  const icons=()=>RAIL.map(id=>wrap.querySelector('[data-app="'+id+'"]')).filter(Boolean);
@@ -428,13 +428,14 @@ const DX_SPRITE = '<svg width="0" height="0" style="position:absolute" aria-hidd
 '<symbol id="dx-i-calc" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="4" fill="#fff"/><rect x="16" y="11" width="16" height="7" fill="#0D9488"/><g fill="#0D9488"><circle cx="17" cy="26" r="2.6"/><circle cx="24" cy="26" r="2.6"/><circle cx="31" cy="26" r="2.6"/><circle cx="17" cy="35" r="2.6"/><circle cx="24" cy="35" r="2.6"/><circle cx="31" cy="35" r="2.6"/></g></symbol>' +
 '<symbol id="dx-i-clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#fff"/><path d="M24 13v11l8 5" stroke="#0369A1" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
 '<symbol id="dx-i-paint" viewBox="0 0 48 48"><path d="M24 5a19 19 0 1 0 0 38c3 0 4-2 4-4s-1-3 1-5 4-1 7-1a9 9 0 0 0 8-9C44 13 35 5 24 5z" fill="#fff"/><g><circle cx="15" cy="17" r="4" fill="#DB2777"/><circle cx="27" cy="13" r="4" fill="#F59E0B"/><circle cx="36" cy="21" r="4" fill="#0284C7"/><circle cx="14" cy="29" r="4" fill="#059669"/></g></symbol>' +
+'<symbol id="dx-i-notepad" viewBox="0 0 48 48"><path d="M13 4h16l8 8v32H13z" fill="#fff"/><path d="M29 4v8h8" fill="#CA8A04"/><g stroke="#CA8A04" stroke-width="3.4" stroke-linecap="round"><path d="M19 20h12M19 27h12M19 34h8"/></g></symbol>' +
 '<symbol id="dx-i-launchpad" viewBox="0 0 48 48"><g fill="#fff"><rect x="6" y="6" width="15" height="15" rx="3"/><rect x="27" y="6" width="15" height="15" rx="3"/><rect x="6" y="27" width="15" height="15" rx="3"/><rect x="27" y="27" width="15" height="15" rx="3"/></g></symbol>' +
 '<symbol id="dx-i-github" viewBox="0 0 48 48"><g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"><path d="M15 12v24M15 24c0 7 6 8 12 8h4M33 12v12"/></g><g fill="#fff"><circle cx="15" cy="10" r="5"/><circle cx="15" cy="38" r="5"/><circle cx="33" cy="10" r="5"/><circle cx="33" cy="32" r="5"/></g></symbol>' +
 '<symbol id="dx-i-activity" viewBox="0 0 48 48"><path d="M8 15a18 18 0 1 1-2 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M5 7v10h10M24 14v11l8 5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
 '<symbol id="dx-i-requirements" viewBox="0 0 48 48"><path d="M24 5l17 9v20l-17 9-17-9V14z" fill="#fff"/><path d="M7 14l17 9 17-9M24 23v20" stroke="#7C2D12" stroke-width="3.5" fill="none"/></symbol>' +
 '</defs></svg>';
 function dxSprite(){ if(!document.getElementById('dxIconSprite')){const d=document.createElement('div');d.id='dxIconSprite';d.innerHTML=DX_SPRITE;document.body.appendChild(d);} }
-const GLYPH={}; ['files','console','vpc','processes','agent','profile','winclean','tunnel','trash','calc','clock','paint','launchpad','github','activity','requirements'].forEach(id=>GLYPH[id]='<svg aria-hidden="true"><use href="#dx-i-'+id+'"></use></svg>');
+const GLYPH={}; ['files','console','vpc','processes','agent','profile','winclean','tunnel','trash','calc','clock','paint','notepad','launchpad','github','activity','requirements'].forEach(id=>GLYPH[id]='<svg aria-hidden="true"><use href="#dx-i-'+id+'"></use></svg>');
 function beautifyIcons(){ dxSprite();
  $$('#pcIcons .pc-icon').forEach(ic=>{const g=GLYPH[ic.dataset.app];const box=ic.querySelector('.pc-ico');
   if(g&&box&&!box.dataset.svg){box.dataset.svg='1';box.innerHTML=g;}});

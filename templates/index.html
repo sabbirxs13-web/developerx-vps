@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r21">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r22">
 </head>
 <body class="min-h-screen">
 
@@ -681,6 +681,7 @@
                         <div class="pc-icon" data-app="calc" onclick="pcIconClick(event,'calc')" ondblclick="dxCalculator()" title="Double-click to open Calculator"><div class="pc-ico"><i class="fas fa-calculator"></i></div><span>Calculator</span></div>
                         <div class="pc-icon" data-app="clock" onclick="pcIconClick(event,'clock')" ondblclick="dxClock()" title="Double-click to open Clock"><div class="pc-ico"><i class="fas fa-clock"></i></div><span>Clock</span></div>
                         <div class="pc-icon" data-app="paint" onclick="pcIconClick(event,'paint')" ondblclick="dxPaint()" title="Double-click to open Paint"><div class="pc-ico"><i class="fas fa-palette"></i></div><span>Paint</span></div>
+                        <div class="pc-icon" data-app="notepad" onclick="pcIconClick(event,'notepad')" ondblclick="dxNotepad()" title="Double-click to open Notepad"><div class="pc-ico"><i class="fas fa-note-sticky"></i></div><span>Notepad</span></div>
                         <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -3702,14 +3703,14 @@ function dxLock() {
     l.addEventListener('click',unlock);l.focus();
 }
 function dxRunDialog() {
-    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / calculator / https://…',
+    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / calculator / https://…',
       background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonText:'Run',confirmButtonColor:'#1a4fcc'})
     .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
       const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
       if (v==='calculator'||v==='calc') return dxCalculator();
       if (v==='clock'||v==='timer'||v==='stopwatch') return dxClock();
       if (v==='paint'||v==='mspaint') return dxPaint();
-      if (v==='notepad') { showTab('files'); Toast.fire({icon:'info',title:'Notepad = Code Editor — file double-click koro'}); return; }
+      if (v==='notepad'||v==='note') return dxNotepad();
       if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
       if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
       if (RUN_EXT.includes(extOf(v))) { runFile(res.value.trim()); return; }
@@ -3896,6 +3897,74 @@ function dxPaint() {
     e.log={el,timer:null,ports:new Set(),baseline:true};
     setTimeout(()=>cv.focus(),60);
 }
+function dxNotepad() {
+    const file='Notepad'; const e=dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); const t=e.log.el.querySelector('#dxNoteText'); if(t)t.focus(); return; }
+    const el=dxMakeWindow(file,'log'); const NW=Math.min(680,innerWidth-24),NH=Math.min(520,innerHeight-110);
+    el.style.width=NW+'px'; el.style.height=NH+'px';
+    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
+    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-note-sticky mr-1"></i>Notepad';
+    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-note-sticky"></i> Notepad';
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
+    const btn='padding:7px 11px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
+    const d0=new Date(),p0=n=>String(n).padStart(2,'0');
+    const defName='note-'+d0.getFullYear()+p0(d0.getMonth()+1)+p0(d0.getDate())+'-'+p0(d0.getHours())+p0(d0.getMinutes())+'.txt';
+    wrap.innerHTML=
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
+      '<input id="dxNoteName" value="'+defName+'" aria-label="File name" spellcheck="false" style="flex:1;min-width:130px;padding:7px 10px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:12px;outline:none">'+
+      '<button id="dxNoteNew" style="'+btn+'">New</button>'+
+      '<button id="dxNoteOpen" style="'+btn+'" title="Existing file Editor-e kholo">Open…</button>'+
+      '<button id="dxNoteWrap" style="'+btn+'" aria-pressed="true" title="Word wrap on/off">Wrap</button>'+
+      '<label style="color:#94a3b8;font-size:12px">Font <select id="dxNoteFont" aria-label="Font size" style="padding:6px;border-radius:8px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-size:12px">'+
+      [12,14,16,18,20,24].map(n=>'<option value="'+n+'"'+(n===14?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+      '<button id="dxNoteEditor" style="'+btn+'" title="Save kore Code Editor-e kholo"><i class="fas fa-code"></i> Editor</button>'+
+      '<button id="dxNoteSave" style="'+btn+';background:#1a4fcc;border-color:#1a4fcc"><i class="fas fa-floppy-disk"></i> Save</button></div>'+
+      '<textarea id="dxNoteText" maxlength="256000" spellcheck="false" aria-label="Notepad text. Ctrl+S save" placeholder="Ekhane lekho…" style="flex:1;min-height:0;resize:none;border:none;outline:none;background:#0c0e14;color:#e2e8f0;padding:14px 16px;font-family:Consolas,monospace;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word"></textarea>'+
+      '<div id="dxNoteStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Save dile .txt Downloads folder-e jabe · Ctrl+S</div>';
+    el.appendChild(wrap);
+    const $=id=>wrap.querySelector('#'+id);
+    const ta=$('dxNoteText'); let savedPath='', savedContent=null;
+    /* Draft + prefs localStorage-e — window bondho/reload-e lekha harabe na, server RAM 0 */
+    try{ ta.value=localStorage.getItem('dxNotepadDraft')||'';
+      const wOn=localStorage.getItem('dxNotepadWrap')!=='0'; ta.style.whiteSpace=wOn?'pre-wrap':'pre';
+      $('dxNoteWrap').setAttribute('aria-pressed',wOn); $('dxNoteWrap').style.background=wOn?'#1a4fcc':'#161b22';
+      const fs=localStorage.getItem('dxNotepadFont'); if(fs){$('dxNoteFont').value=fs;ta.style.fontSize=fs+'px';}
+    }catch(err){}
+    const status=msg=>{ const words=(ta.value.match(/\S+/g)||[]).length;
+      $('dxNoteStatus').textContent=(msg?msg+' · ':'')+words+' words · '+ta.value.length+' chars'+(savedContent!==null&&ta.value!==savedContent?' · ● unsaved':''); };
+    let draftT=null;
+    ta.addEventListener('input',()=>{ status(); clearTimeout(draftT);
+      draftT=setTimeout(()=>{try{localStorage.setItem('dxNotepadDraft',ta.value);}catch(err){}},400); });
+    $('dxNoteWrap').onclick=()=>{ const on=ta.style.whiteSpace!=='pre-wrap';
+      ta.style.whiteSpace=on?'pre-wrap':'pre'; $('dxNoteWrap').setAttribute('aria-pressed',on);
+      $('dxNoteWrap').style.background=on?'#1a4fcc':'#161b22';
+      try{localStorage.setItem('dxNotepadWrap',on?'1':'0');}catch(err){} ta.focus(); };
+    $('dxNoteFont').onchange=ev=>{ ta.style.fontSize=ev.target.value+'px';
+      try{localStorage.setItem('dxNotepadFont',ev.target.value);}catch(err){} ta.focus(); };
+    $('dxNoteNew').onclick=()=>{ if(ta.value&&ta.value!==savedContent&&!confirm('Unsaved lekha ache. New korle muche jabe — sure?'))return;
+      ta.value=''; savedPath=''; savedContent=null; $('dxNoteName').value=defName;
+      try{localStorage.removeItem('dxNotepadDraft');}catch(err){} status('Notun note'); ta.focus(); };
+    const cleanName=()=>{ let n=($('dxNoteName').value||'').trim().split(/[\\/]/).pop().replace(/[^\w.\- ]+/g,'_');
+      if(!n)n=defName; if(!/\.txt$/i.test(n))n+='.txt'; $('dxNoteName').value=n; return n; };
+    const doSave=async()=>{ const name=cleanName(), content=ta.value; status('Save hocche…');
+      try{ const fd=new FormData(); fd.append('file',new File([content],name,{type:'text/plain'})); fd.append('path','Downloads');
+        const r=await fetch('/upload',{method:'POST',body:fd}); const d=await r.json().catch(()=>null);
+        if(d&&d.status==='success'){ savedPath='Downloads/'+(d.name||name); savedContent=content;
+          status('Saved: '+savedPath); Toast.fire({icon:'success',title:'Notepad saved: '+savedPath}); return true; }
+        status('Save fail: '+((d&&d.msg)||('HTTP '+r.status))); return false;
+      }catch(err){ status('Save fail: network error'); return false; } };
+    $('dxNoteSave').onclick=doSave;
+    $('dxNoteEditor').onclick=async()=>{ if(!savedPath||ta.value!==savedContent){ if(!await doSave())return; }
+      editFile(savedPath); };
+    $('dxNoteOpen').onclick=()=>{ Swal.fire({title:'Open in Editor',input:'text',inputValue:savedPath||('Downloads/'+cleanName()),
+        inputPlaceholder:'Downloads/note.txt',background:'#12141c',color:'#fff',showCancelButton:true,
+        confirmButtonText:'Open',confirmButtonColor:'#1a4fcc'})
+      .then(res=>{ if(res.value&&res.value.trim()) editFile(res.value.trim()); }); };
+    wrap.addEventListener('keydown',ev=>{ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();doSave();} });
+    e.log={el,timer:null,ports:new Set(),baseline:true};
+    status(); setTimeout(()=>ta.focus(),60);
+}
 /* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
 function pcStartMenu() {
     let m=document.getElementById('pcStartMenu'); if(m){m.remove();return;}
@@ -3909,6 +3978,7 @@ function pcStartMenu() {
       '<button data-act="calc"><i class="fas fa-calculator"></i>Calculator</button>'+
       '<button data-act="clock"><i class="fas fa-clock"></i>Clock</button>'+
       '<button data-act="paint"><i class="fas fa-palette"></i>Paint</button>'+
+      '<button data-act="notepad"><i class="fas fa-note-sticky"></i>Notepad</button>'+
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
@@ -3927,6 +3997,7 @@ function pcStartMenu() {
         if(a==='calc')dxCalculator();
         else if(a==='clock')dxClock();
         else if(a==='paint')dxPaint();
+        else if(a==='notepad')dxNotepad();
         else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
@@ -4639,14 +4710,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r21"></script>
+<script src="/static/macos.js?v=20261228r22"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r21';
+  s.src = '/static/tunnel.js?v=20261228r22';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
