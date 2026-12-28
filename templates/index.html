@@ -588,7 +588,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r29">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r30">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r30">
 </head>
 <body class="min-h-screen">
 
@@ -790,6 +791,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <button id="modeToggle" onclick="toggleTermMode()" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md border transition" style="color:#3b82f6;border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.1)" title="Switch shell (cmd / PowerShell)">CMD</button>
+                            <span id="dxRootBadge" title="Sandbox root: sudo/root command cholbe, real host root na" style="color:#fbbf24;border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.1)" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md">ROOT · sandbox</span>
                             <button id="liveToggle" onclick="toggleLiveView()" class="text-[9px] font-bold tracking-wider px-2.5 py-1 rounded-md border transition" style="color:#f43f5e;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.1)" title="Live Browser View — mobile থেকে দেখার জন্য">📺 LIVE</button>
                             <button onclick="termSearchToggle()" class="icon-btn" title="Search terminal (Ctrl+Shift+F)" aria-label="Search terminal"><i class="fas fa-magnifying-glass"></i></button>
                             <button onclick="clearTerminal()" class="icon-btn" title="Clear (Ctrl+L)" aria-label="Clear terminal"><i class="fas fa-eraser"></i></button>
@@ -2729,7 +2731,7 @@ setTimeout(initVpcTouch, 1500);
 let termStarted = false;
 let termTabs = [];          // [{id, name, mode, buf, hist, histIdx, lastLog, winCwd, busy, term, fit, btn, el}]
 let activeTermIdx = -1;
-const TERM_CMDS = ['help','ls','dir','cd','pwd','cat','echo','mkdir','touch','rm','cp','mv','whoami','date','clear','cls','python','python3','node','npm','pip','pip3','where','type','ver','Get-ChildItem','Get-Process','Get-Location','Get-Date','Get-Content','powershell','pwsh'];
+const TERM_CMDS = ['help','ls','dir','cd','pwd','cat','echo','mkdir','touch','rm','cp','mv','whoami','date','clear','cls','python','python3','node','npm','pip','pip3','where','type','ver','Get-ChildItem','Get-Process','Get-Location','Get-Date','Get-Content','powershell','pwsh','sudo','root'];
 
 function ansiFromHex(h) {
     const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
@@ -2748,8 +2750,8 @@ function htmlToAnsi(html) {
 function termPrompt(tab) {
     const cwd = tab.winCwd || '~';
     const v = tab.venv ? '\x1b[38;2;80;250;123m(' + tab.venv + ') \x1b[0m' : '';
-    if (tab.mode === 'ps') return v + '\x1b[38;2;56;189;248mPS \x1b[0m\x1b[38;2;241;245;249m' + cwd + '\x1b[0m\x1b[38;2;251;191;36m>\x1b[0m ';
-    return v + '\x1b[38;2;241;245;249m' + cwd + '\x1b[0m\x1b[38;2;251;191;36m>\x1b[0m ';
+    if (tab.mode === 'ps') return v + '\x1b[38;2;56;189;248mPS root@sandbox \x1b[0m\x1b[38;2;241;245;249m' + cwd + '\x1b[0m\x1b[38;2;251;191;36m#\x1b[0m ';
+    return v + '\x1b[38;2;248;113;113mroot@sandbox\x1b[0m\x1b[38;2;241;245;249m:' + cwd + '\x1b[0m\x1b[38;2;251;191;36m#\x1b[0m ';
 }
 function drawPrompt(tab) {
     if (!tab || !tab.term || tab.busy) return;
@@ -4471,14 +4473,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r29"></script>
+<script src="/static/macos.js?v=20261228r30"></script>
+<script src="/static/mobile.js?v=20261228r30"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r29';
+  s.src = '/static/tunnel.js?v=20261228r30';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

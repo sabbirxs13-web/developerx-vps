@@ -1,0 +1,64 @@
+/* DeveloperX mobile: PC-scaled landscape + clean mobile mode + Remote touchpad.
+   Lightweight: transform/opacity only, no new assets, no resident timers. */
+#dxModeBar{display:none}
+#dxRemoteBtn,#dxCursor,#dxTouchpad,#dxKeyBar,#dxMobileSwitch,#dxFileMobileBar{display:none}
+@media(max-width:1024px),(pointer:coarse){
+ #dxModeBar{display:flex;position:fixed;top:calc(env(safe-area-inset-top,0px) + 38px);left:8px;z-index:9900;gap:2px;padding:3px;border-radius:999px;background:rgba(8,12,22,.82);border:1px solid rgba(125,211,252,.35);backdrop-filter:blur(8px)}
+ #dxModeBar button{min-width:44px;min-height:36px;padding:6px 10px;border:0;border-radius:999px;background:transparent;color:#cbd5e1;font:700 12px system-ui;cursor:pointer}
+ #dxModeBar button.on{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff}
+ #dxRemoteBtn{display:flex;position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9900;width:54px;height:54px;border-radius:50%;border:1px solid rgba(125,211,252,.5);background:rgba(8,12,22,.86);color:#e0f2fe;font-size:22px;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+ body.dx-mobile-mode #dxRemoteBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
+ #dxCursor{display:none;position:fixed;z-index:9950;width:22px;height:30px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7));transform:translate(-2px,-2px)}
+ body.dx-remote-on #dxCursor{display:block}
+ #dxTouchpad{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:9920;border-radius:20px;background:rgba(8,12,22,.92);border:1px solid rgba(125,211,252,.4);color:#e2e8f0;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+ body.dx-remote-on #dxTouchpad{display:block}
+ #dxPadArea{height:min(128px,24dvh);border-radius:14px;background:radial-gradient(circle at 50% 40%,rgba(56,189,248,.16),rgba(15,23,42,.9) 70%);border:1px dashed rgba(125,211,252,.45);display:flex;align-items:center;justify-content:center;text-align:center;font:600 12px/1.5 system-ui;color:#bae6fd;touch-action:none;user-select:none;-webkit-user-select:none}
+ #dxPadBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+ #dxPadBtns button,#dxKeyBar button{min-height:44px;border-radius:12px;border:1px solid #334155;background:#162033;color:#f1f5f9;font:700 13px system-ui;cursor:pointer}
+ #dxPadBtns button.on,#dxKeyBar button.on{background:#0369a1;border-color:#38bdf8}
+ #dxKeyBar{display:none;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+ body.dx-remote-on #dxKeyBar{display:flex}
+ #dxKeyBar button{flex:0 0 auto;min-width:48px;padding:0 10px}
+ /* ---- PC scaled desktop (1152x648 logical) ---- */
+ body.dx-mobile-pc{overflow:hidden!important;height:100dvh}
+ body.dx-mobile-pc header,body.dx-mobile-pc aside,body.dx-mobile-pc #mobileNav{display:none!important}
+ body.dx-mobile-pc main{padding:0!important}
+ body.dx-mobile-pc #viewPc{position:fixed!important;left:0;top:0;width:1152px!important;height:648px!important;transform-origin:0 0;overflow:hidden;background:#0f172a}
+ body.dx-mobile-pc #pcDesktop{width:1152px!important;height:648px!important;min-height:648px!important;border-radius:0!important}
+ body.dx-mobile-pc #macMenuBar{width:1152px!important;transform-origin:0 0}
+ body.dx-mobile-pc .pc-window{position:absolute!important;inset:auto!important;min-width:360px;min-height:240px;max-width:1140px!important;max-height:636px!important;border-radius:12px!important}
+ body.dx-mobile-pc .run-window{position:absolute!important;max-width:1140px!important;max-height:636px!important}
+ body.dx-mobile-pc #pcTaskbar{max-width:1120px!important}
+ /* ---- Mobile mode: one clean window + switcher ---- */
+ body.dx-mobile-mode{overflow-x:hidden}
+ body.dx-mobile-mode aside{display:none!important}
+ body.dx-mobile-mode header{height:48px!important;padding:0 10px!important}
+ body.dx-mobile-mode main{padding:8px 8px 92px!important}
+ body.dx-mobile-mode #mobileNav{display:none!important}
+ body.dx-mobile-mode #macMenuBar{display:none!important}
+ body.dx-mobile-mode.pc-mode #pcDesktop{margin-top:50px;height:calc(100dvh - 190px)!important;min-height:0!important;border-radius:16px!important}
+ body.dx-mobile-mode.pc-mode #pcTaskbar{display:none!important}
+ body.dx-mobile-mode .pc-window,body.dx-mobile-mode .run-window{position:fixed!important;left:6px!important;right:6px!important;top:104px!important;bottom:78px!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:16px!important}
+ body.dx-mobile-mode .pc-window:not(.dx-mobile-active),body.dx-mobile-mode .run-window:not(.dx-mobile-active){display:none!important}
+ body.dx-mobile-mode .pc-win-title button{min-width:44px;min-height:40px}
+ body.dx-mobile-mode .btn,body.dx-mobile-mode .icon-btn{min-height:44px}
+ body.dx-mobile-mode input,body.dx-mobile-mode select,body.dx-mobile-mode textarea{font-size:16px!important} /* iOS zoom bondho */
+ #dxMobileSwitch{display:none;position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:9900;gap:6px;padding:6px;border-radius:18px;background:rgba(8,12,22,.92);border:1px solid rgba(125,211,252,.32);overflow-x:auto;scrollbar-width:none}
+ body.dx-mobile-mode #dxMobileSwitch{display:flex}
+ #dxMobileSwitch button{flex:1 0 58px;min-height:52px;border:0;border-radius:13px;background:#162033;color:#cbd5e1;font:700 11px system-ui;cursor:pointer}
+ #dxMobileSwitch button.on{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff}
+ #dxMobileSwitch button i{display:block;font-size:18px;margin-bottom:3px}
+ /* ---- Big easy upload/download (Files view, iframe shoho) ---- */
+ #dxFileMobileBar{display:none;gap:8px;padding:10px;border-bottom:1px solid #1b2030;background:rgba(8,12,22,.65)}
+ body.dx-file-mobile #dxFileMobileBar{display:flex}
+ #dxFileMobileBar button{flex:1;min-height:52px;border:0;border-radius:14px;color:#fff;font:800 15px system-ui;cursor:pointer}
+ #dxFileMobileBar .up{background:linear-gradient(135deg,#2563eb,#06b6d4)}
+ #dxFileMobileBar .down{background:linear-gradient(135deg,#059669,#22c55e)}
+ body.dx-file-mobile #uploadProgressWrap{position:sticky;top:0;z-index:20;background:#0b1220;padding:12px!important}
+ body.dx-file-mobile #uploadProgressWrap .h-1\.5{height:12px!important}
+ body.dx-file-mobile #fileTable .icon-btn{min-width:44px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#dxModeBar button,#dxMobileSwitch button{transition:none!important}}
+
+@media(max-width:640px){body.dx-file-mobile #fileTable th:nth-child(3),body.dx-file-mobile #fileTable td:nth-child(3){display:none}body.dx-file-mobile #fileTable th:nth-child(4){width:52px}body.dx-file-mobile #fileTable td{padding-left:8px;padding-right:4px}}
+@media(max-height:500px){#dxPadBtns button,#dxKeyBar button{min-height:38px}#dxTouchpad{padding:7px}#dxPadArea{font-size:11px}}
