@@ -5,7 +5,7 @@
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden}
 body{font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;color:#fff;background:rgb(11,18,38)}
 #bg{position:fixed;inset:0;background:linear-gradient(rgba(2,6,23,.18),rgba(2,6,23,.42)),url(/static/wallpapers/aurora.webp) center/cover no-repeat;transform:scale(1.02);transition:transform .65s ease,filter .65s ease}
-body.signin #bg{filter:blur(18px) brightness(.72);transform:scale(1.08)}
+body.signin #bg{filter:brightness(.68) saturate(1.08);transform:scale(1.05)}
 body.unlocking #bg{transform:scale(1.14);filter:blur(24px) brightness(1.08)}
 #lock{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 9vh 7vw;cursor:pointer;transition:transform .55s ease,opacity .45s ease;user-select:none;touch-action:none}
 body.signin #lock{transform:translateY(-105%);opacity:0;pointer-events:none}
@@ -17,20 +17,25 @@ body.signin #lock{transform:translateY(-105%);opacity:0;pointer-events:none}
 #signin{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transform:translateY(26px);transition:opacity .45s ease .12s,transform .45s ease .12s}
 body.signin #signin{opacity:1;pointer-events:auto;transform:none}
 body.unlocking #signin{opacity:0;transform:translateY(-70px) scale(.98);transition:opacity .5s ease,transform .55s ease}
-#avatar{width:118px;height:118px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:300;box-shadow:0 18px 50px rgba(0,0,0,.35)}
-#who{font-size:34px;font-weight:300;margin:16px 0 4px}#sub{font-size:13px;opacity:.85;margin-bottom:22px}
-form{width:min(320px,88vw);display:flex;flex-direction:column;gap:10px}
-input{width:100%;padding:11px 14px;border:1px solid rgba(255,255,255,.55);border-radius:4px;background:rgba(255,255,255,.92);color:rgb(17,17,17);font-size:15px;outline:none}
-input:focus{box-shadow:0 0 0 2px rgba(96,165,250,.75)}
-.pwrow{display:flex}.pwrow input{border-radius:4px 0 0 4px}
-.pwrow button{width:44px;border:1px solid rgba(255,255,255,.55);border-left:0;border-radius:0 4px 4px 0;background:rgba(30,64,175,.88);color:#fff;font-size:18px;cursor:pointer}
-.pwrow button:disabled{opacity:.55}
+#avatar{width:118px;height:118px;border-radius:50%;background:linear-gradient(145deg,rgba(125,211,252,.5),rgba(167,139,250,.42) 55%,rgba(52,211,153,.38));border:2px solid transparent;background-clip:padding-box;outline:2px solid rgba(255,255,255,.55);outline-offset:3px;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:300;text-shadow:0 2px 14px rgba(0,0,0,.35);box-shadow:0 22px 55px rgba(0,0,0,.42),0 0 42px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+#who{font-size:36px;font-weight:300;letter-spacing:.02em;margin:20px 0 5px;text-shadow:0 2px 18px rgba(0,0,0,.45)}#sub{font-size:13.5px;opacity:.88;margin-bottom:26px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+form{width:min(330px,88vw);display:flex;flex-direction:column;gap:12px}
+input{width:100%;min-height:48px;padding:12px 16px;border:1px solid rgba(255,255,255,.42);border-radius:12px;background:rgba(255,255,255,.82);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);color:rgb(17,24,39);font-size:15px;outline:none;box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.75);transition:border-color .18s,box-shadow .18s,background .18s,transform .18s}input::placeholder{color:rgba(55,65,81,.72)}input:hover{background:rgba(255,255,255,.9);border-color:rgba(255,255,255,.65)}
+input:focus{background:rgba(255,255,255,.96);border-color:rgba(125,211,252,.95);box-shadow:0 0 0 3px rgba(56,189,248,.42),0 14px 34px rgba(0,0,0,.26)}input:disabled{opacity:.72}
+.pwrow{display:flex;gap:8px}.pwrow input{flex:1;min-width:0}
+.pwrow button{width:48px;min-height:48px;flex:0 0 48px;border:1px solid rgba(147,197,253,.65);border-radius:12px;background:linear-gradient(145deg,rgba(37,99,235,.94),rgba(79,70,229,.94));color:#fff;font-size:20px;cursor:pointer;box-shadow:0 12px 30px rgba(37,99,235,.38),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .16s,filter .16s,box-shadow .16s}.pwrow button:hover:not(:disabled){filter:brightness(1.13);transform:translateY(-1px);box-shadow:0 16px 36px rgba(37,99,235,.46)}.pwrow button:active:not(:disabled){transform:translateY(1px) scale(.98)}.pwrow button:focus-visible{outline:3px solid rgba(125,211,252,.75);outline-offset:2px}
+.pwrow button:disabled{opacity:.58;cursor:wait}.pwrow button.loading{color:transparent;position:relative}.pwrow button.loading:after{content:'';position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .75s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #msg,#rmsg{min-height:20px;text-align:center;font-size:13px;color:rgb(254,202,202)}#msg.ok{color:rgb(187,247,208)}
-.links{display:flex;justify-content:center;gap:18px;margin-top:8px}.links a{color:#fff;font-size:13px;text-decoration:none;opacity:.9}
+.links{display:flex;justify-content:center;gap:18px;margin-top:6px}.links a{color:#fff;font-size:13px;text-decoration:none;opacity:.9;padding:8px 10px;border-radius:999px;transition:background .16s,opacity .16s}.links a:hover{opacity:1;background:rgba(255,255,255,.14)}.links a:focus-visible{outline:2px solid rgba(125,211,252,.8);outline-offset:2px}
 .shake{animation:shake .45s ease}@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-13px)}40%{transform:translateX(11px)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
 #recover{display:none}body.recover #loginForm,body.recover #sub{display:none}body.recover #recover{display:flex}
 #backLock{position:absolute;left:22px;bottom:20px;background:none;border:0;color:#fff;font-size:13px;cursor:pointer;opacity:.85}
-@media(prefers-reduced-motion:reduce){ #bg,#lock,#signin,#hint{transition:none;animation:none}}
+#signin>*{opacity:0;transform:translateY(16px);transition:opacity .42s ease,transform .42s ease}
+body.signin #signin>*{opacity:1;transform:none}
+body.signin #avatar{transition-delay:.05s}body.signin #who{transition-delay:.12s}body.signin #sub{transition-delay:.18s}body.signin form{transition-delay:.25s}
+body.unlocking #signin>*{opacity:0;transform:translateY(-24px)}
+@media(max-height:620px){ #avatar{width:88px;height:88px;font-size:40px}#who{font-size:29px;margin-top:13px}#sub{margin-bottom:17px}}
+@media(prefers-reduced-motion:reduce){ #bg,#lock,#signin,#hint,#signin>*,input,.pwrow button{transition:none;animation:none}#signin>*{opacity:1;transform:none}.pwrow button.loading:after{animation:none}}
 </style></head><body>
 <div id="bg"></div>
 <section id="lock" aria-label="Lock screen"><div id="clock">--:--</div><div id="date"></div>
@@ -66,7 +71,7 @@ try{const r=await fetch(url,opts);if(![502,503,504].includes(r.status))return r;
 if(msg)msg.textContent='Server ghum theke uthche… retry '+(i+1)+'/7';
 await new Promise(r=>setTimeout(r,Math.min(8000,1200*(i+1))));}throw last||new Error('Connection error');}
 function shake(){const f=$('loginForm');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');$('password').select();}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('msg');msg.className='';msg.textContent='';$('go').disabled=true;
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('msg');msg.className='';msg.textContent='';$('go').disabled=true;$('go').classList.add('loading');$('username').disabled=true;$('password').disabled=true;
 try{const r=await coldRetry('/login',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({username:$('username').value.trim(),password:$('password').value})},msg);
 const d=await r.json().catch(()=>({}));
@@ -74,8 +79,8 @@ if(r.ok&&d.status==='success'){try{localStorage.setItem('dxLastUser',$('username
 msg.className='ok';msg.textContent='Welcome';document.body.classList.add('unlocking');
 setTimeout(()=>{window.location.href='/';},620);}
 else{msg.textContent=d.status==='suspended'?'Account suspended':d.status==='expired'?'Account expired':(d.msg||'Incorrect username or password');
-shake();$('go').disabled=false;}}
-catch(err){msg.textContent='Server wake hoyni — abar try koro';shake();$('go').disabled=false;}});
+shake();$('go').disabled=false;$('go').classList.remove('loading');$('username').disabled=false;$('password').disabled=false;}}
+catch(err){msg.textContent='Server wake hoyni — abar try koro';shake();$('go').disabled=false;$('go').classList.remove('loading');$('username').disabled=false;$('password').disabled=false;}});
 $('recover').addEventListener('submit',async e=>{e.preventDefault();const m=$('rmsg');m.textContent='';
 try{const r=await fetch('/recover',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({username:$('rec_user').value.trim(),old_password:$('rec_old').value,new_password:$('rec_new').value})});
