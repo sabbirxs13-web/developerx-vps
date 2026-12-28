@@ -453,12 +453,17 @@ def get_dir_size(path):
     return total // (1024 * 1024)
 
 def get_ram_usage():
+    # Real used MB (MemAvailable diye); paoa na gele None — fake number na
     try:
+        vals = {}
         with open('/proc/meminfo', 'r') as f:
-            lines = f.readlines()
-            total, free = int(lines[0].split()[1]), int(lines[1].split()[1])
-            return (total - free) // 1024
-    except: return 12
+            for line in f:
+                p = line.split()
+                if len(p) >= 2 and p[1].isdigit():
+                    vals[p[0].rstrip(':')] = int(p[1])
+        return (vals['MemTotal'] - vals.get('MemAvailable', vals['MemFree'])) // 1024
+    except Exception:
+        return None
 
 # --- [REAL VPS HELPERS] pid liveness / process-tree kill / os-aware command splitter ---
 _reaped_exit_codes = {}   # pid -> exit code (zombie reap korar somoy dhore rakha hoy)
@@ -622,103 +627,321 @@ def _split_cmd(cmd):
         return cmd.split()
 
 
-# --- [REAL VPS STATS] cpu / ram / net (real values on Windows too) ---
-_stat_prev = {'idle': 0, 'kernel': 0, 'user': 0, 'net': None, 'net_ts': 0.0, 'net_delta': None}
+# --- [REAL STATS] container cgroup + /proc — kono fake/estimated number na ---
+# CPU: cgroup cpu.stat usage_usec delta (container), fallback /proc/stat delta (host).
+# RAM: cgroup memory.current / memory.max (container limit, Render free = 512MB),
+#      fallback /proc/meminfo (host, label-e sposhto bola hoy).
+# Metric paoa na gele None -> UI '—' dekhay, invented number kokhono na.
+_PANEL_START_TS = time.time()
+_stat_lock = threading.Lock()
+_stat_prev = {'cg_cpu_usec': None, 'cg_cpu_ts': 0.0, 'host_cpu': None, 'host_cpu_ts': 0.0,
+              'net': None, 'net_ts': 0.0, 'win_cpu': None, 'win_cpu_ts': 0.0}
+_proc_prev = {}   # pid -> (cpu_seconds, ts)
 
 
-def _cpu_percent():
-    """Real CPU load: GetSystemTimes deltas (Windows) / getloadavg (posix)."""
-    if os.name != 'nt':
-        try:
-            load1, _, _ = os.getloadavg()
-            return round(min((load1 / (os.cpu_count() or 1)) * 100, 99.9), 1)
-        except Exception:
-            return None
+def _read_text(path):
     try:
-        import ctypes
-        from ctypes import wintypes
-        idle, kernel, user = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
-        if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
-            return None
-
-        def _q(ft):
-            return (ft.dwHighDateTime << 32) | ft.dwLowDateTime
-
-        i, k, u = _q(idle), _q(kernel), _q(user)
-        di, dk, du = i - _stat_prev['idle'], k - _stat_prev['kernel'], u - _stat_prev['user']
-        _stat_prev.update({'idle': i, 'kernel': k, 'user': u})
-        total = dk + du
-        if total <= 0:
-            return None
-        return round(max(0.0, min(99.9, (total - di) / total * 100)), 1)
+        with open(path, 'r') as f:
+            return f.read().strip()
     except Exception:
         return None
 
 
-def _ram_used_total():
-    """(used_mb, total_mb) of the whole machine."""
-    if os.name != 'nt':
-        try:
-            with open('/proc/meminfo', 'r') as f:
-                lines = f.readlines()
-            total = int(lines[0].split()[1]) // 1024
-            avail = int(lines[2].split()[1]) // 1024
-            return total - avail, total
-        except Exception:
-            return None, None
-    try:
-        import ctypes
+def _cgroup_dirs():
+    """Nijer cgroup dir + ancestor gula (memory.current jekhane pawa jay)."""
+    dirs = []
+    cg = _read_text('/proc/self/cgroup') or ''
+    for line in cg.splitlines():
+        parts = line.split(':', 2)
+        if len(parts) == 3 and parts[0] == '0':
+            rel = parts[2].strip('/')
+            d = os.path.join('/sys/fs/cgroup', rel) if rel else '/sys/fs/cgroup'
+            while d.startswith('/sys/fs/cgroup'):
+                dirs.append(d)
+                if d == '/sys/fs/cgroup':
+                    break
+                d = os.path.dirname(d)
+    if '/sys/fs/cgroup' not in dirs:
+        dirs.append('/sys/fs/cgroup')
+    return dirs
 
-        class MEMORYSTATUSEX(ctypes.Structure):
-            _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong),
-                        ('ullTotalPhys', ctypes.c_ulonglong), ('ullAvailPhys', ctypes.c_ulonglong),
-                        ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
-                        ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong),
-                        ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
 
-        st = MEMORYSTATUSEX()
-        st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
-        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
-            return None, None
-        return (st.ullTotalPhys - st.ullAvailPhys) // (1024 * 1024), st.ullTotalPhys // (1024 * 1024)
-    except Exception:
+def _cg_memory():
+    """(used_bytes, limit_bytes|None, source) — cgroup v2, tarpor v1."""
+    for d in _cgroup_dirs():
+        cur = _read_text(os.path.join(d, 'memory.current'))
+        if cur is not None and cur.isdigit():
+            mx = _read_text(os.path.join(d, 'memory.max'))
+            limit = int(mx) if (mx and mx.isdigit()) else None
+            return int(cur), limit, 'cgroup v2 memory.current/memory.max'
+    usage = _read_text('/sys/fs/cgroup/memory/memory.usage_in_bytes')
+    if usage and usage.isdigit():
+        lim = _read_text('/sys/fs/cgroup/memory/memory.limit_in_bytes')
+        limit = int(lim) if (lim and lim.isdigit() and int(lim) < (1 << 62)) else None
+        return int(usage), limit, 'cgroup v1 memory.usage_in_bytes'
+    return None, None, None
+
+
+def _cg_cpu_usec():
+    for d in _cgroup_dirs():
+        txt = _read_text(os.path.join(d, 'cpu.stat'))
+        if txt:
+            for line in txt.splitlines():
+                if line.startswith('usage_usec'):
+                    try:
+                        return int(line.split()[1])
+                    except Exception:
+                        pass
+    usage = _read_text('/sys/fs/cgroup/cpuacct/cpuacct.usage')
+    if usage and usage.isdigit():
+        return int(usage) // 1000
+    return None
+
+
+def _cg_cpu_limit_cores():
+    """cpu.max quota/period -> cores (Render free ~0.1). Limit na thakle None."""
+    for d in _cgroup_dirs():
+        txt = _read_text(os.path.join(d, 'cpu.max'))
+        if txt:
+            p = txt.split()
+            if len(p) == 2 and p[0].isdigit() and p[1].isdigit() and int(p[1]) > 0:
+                return int(p[0]) / int(p[1])
+            if len(p) == 2 and p[0] == 'max':
+                return None
+    quota = _read_text('/sys/fs/cgroup/cpu/cpu.cfs_quota_us')
+    period = _read_text('/sys/fs/cgroup/cpu/cpu.cfs_period_us')
+    if quota and period and quota.lstrip('-').isdigit() and period.isdigit():
+        q, per = int(quota), int(period)
+        if q > 0 and per > 0:
+            return q / per
+    return None
+
+
+def _host_mem():
+    """(used_bytes, total_bytes) /proc/meminfo theke, MemAvailable diye."""
+    txt = _read_text('/proc/meminfo')
+    if not txt:
         return None, None
+    vals = {}
+    for line in txt.splitlines():
+        p = line.split()
+        if len(p) >= 2 and p[1].isdigit():
+            vals[p[0].rstrip(':')] = int(p[1]) * 1024
+    total = vals.get('MemTotal')
+    avail = vals.get('MemAvailable', vals.get('MemFree'))
+    if total and avail is not None:
+        return total - avail, total
+    return None, None
 
 
-def _net_counters():
-    """(bytes_in, bytes_out) of the primary interface — cached 5s on Windows."""
-    if os.name != 'nt':
+def _host_cpu_times():
+    txt = _read_text('/proc/stat')
+    if not txt:
+        return None
+    for line in txt.splitlines():
+        if line.startswith('cpu '):
+            p = [int(x) for x in line.split()[1:]]
+            idle = p[3] + (p[4] if len(p) > 4 else 0)
+            return sum(p), idle
+    return None
+
+
+def _win_cpu_ram():
+    """Windows: GetSystemTimes delta + GlobalMemoryStatusEx (real)."""
+    import ctypes
+    from ctypes import wintypes
+    idle, kernel, user = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
+    cpu = None
+    if ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
+        q = lambda ft: (ft.dwHighDateTime << 32) | ft.dwLowDateTime
+        cur = (q(idle), q(kernel), q(user))
+        now = time.time()
+        with _stat_lock:
+            prev, prev_ts = _stat_prev['win_cpu'], _stat_prev['win_cpu_ts']
+            _stat_prev['win_cpu'], _stat_prev['win_cpu_ts'] = cur, now
+        if prev and now > prev_ts:
+            di = cur[0] - prev[0]
+            total = (cur[1] - prev[1]) + (cur[2] - prev[2])
+            if total > 0:
+                cpu = round(max(0.0, min(100.0, (total - di) / total * 100)), 1)
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong),
+                    ('ullTotalPhys', ctypes.c_ulonglong), ('ullAvailPhys', ctypes.c_ulonglong),
+                    ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                    ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong),
+                    ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+    st = MEMORYSTATUSEX()
+    st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+    used = total = None
+    if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+        used = st.ullTotalPhys - st.ullAvailPhys
+        total = st.ullTotalPhys
+    return cpu, used, total
+
+
+def _real_stats():
+    """Sob real metric ek jaygay. Unavailable = None (UI '—')."""
+    now = time.time()
+    out = {'cpu_percent': None, 'cpu_source': None, 'cpu_limit_cores': None,
+           'cpu_cores_used': None, 'host_cpu_percent': None,
+           'ram_used_bytes': None, 'ram_limit_bytes': None, 'ram_percent': None,
+           'ram_source': None, 'host_ram_used_bytes': None, 'host_ram_total_bytes': None,
+           'load': None, 'net_in_bps': None, 'net_out_bps': None,
+           'net_in_total_bytes': None, 'net_out_total_bytes': None,
+           'panel_uptime_sec': int(now - _PANEL_START_TS), 'host_uptime_sec': None}
+    try:
+        out['load'] = [round(x, 2) for x in os.getloadavg()]
+    except Exception:
+        pass
+    up = _read_text('/proc/uptime')
+    if up:
         try:
-            with open('/proc/net/dev', 'r') as f:
-                for line in f:
-                    if any(x in line for x in ('wlan0', 'eth0', 'enp', 'venet')):
-                        d = line.split()
-                        return int(d[1]), int(d[9])
+            out['host_uptime_sec'] = int(float(up.split()[0]))
         except Exception:
             pass
+
+    if os.name == 'nt':
+        try:
+            cpu, used, total = _win_cpu_ram()
+            out.update({'cpu_percent': cpu, 'cpu_source': 'Windows GetSystemTimes',
+                        'ram_used_bytes': used, 'ram_limit_bytes': total,
+                        'ram_source': 'Windows GlobalMemoryStatusEx'})
+        except Exception:
+            pass
+    else:
+        # --- RAM: container cgroup age, host pore (label alada) ---
+        used, limit, src = _cg_memory()
+        h_used, h_total = _host_mem()
+        out['host_ram_used_bytes'], out['host_ram_total_bytes'] = h_used, h_total
+        if used is not None:
+            out['ram_used_bytes'], out['ram_limit_bytes'], out['ram_source'] = used, limit, src
+        elif h_used is not None:
+            out['ram_used_bytes'], out['ram_limit_bytes'] = h_used, h_total
+            out['ram_source'] = 'host /proc/meminfo (container limit paoa jayni)'
+        # --- CPU: cgroup usage_usec delta ---
+        limit_cores = _cg_cpu_limit_cores()
+        out['cpu_limit_cores'] = round(limit_cores, 3) if limit_cores else None
+        cg_usec = _cg_cpu_usec()
+        host_times = _host_cpu_times()
+        with _stat_lock:
+            prev_usec, prev_ts = _stat_prev['cg_cpu_usec'], _stat_prev['cg_cpu_ts']
+            prev_host, prev_host_ts = _stat_prev['host_cpu'], _stat_prev['host_cpu_ts']
+            if cg_usec is not None:
+                _stat_prev['cg_cpu_usec'], _stat_prev['cg_cpu_ts'] = cg_usec, now
+            if host_times is not None:
+                _stat_prev['host_cpu'], _stat_prev['host_cpu_ts'] = host_times, now
+        if cg_usec is not None and prev_usec is not None and now > prev_ts and cg_usec >= prev_usec:
+            cores_used = (cg_usec - prev_usec) / 1e6 / (now - prev_ts)
+            out['cpu_cores_used'] = round(cores_used, 3)
+            denom = limit_cores if limit_cores else 1.0
+            out['cpu_percent'] = round(max(0.0, cores_used / denom * 100), 1)
+            out['cpu_source'] = ('cgroup cpu.stat (% of CPU limit)' if limit_cores
+                                 else 'cgroup cpu.stat (% of 1 core, limit nai)')
+        if host_times is not None and prev_host is not None and now > prev_host_ts:
+            d_total = host_times[0] - prev_host[0]
+            d_idle = host_times[1] - prev_host[1]
+            if d_total > 0:
+                out['host_cpu_percent'] = round(max(0.0, min(100.0, (d_total - d_idle) / d_total * 100)), 1)
+        if out['cpu_percent'] is None and out['host_cpu_percent'] is not None:
+            out['cpu_percent'] = out['host_cpu_percent']
+            out['cpu_source'] = 'host /proc/stat (container CPU paoa jayni)'
+
+    if out['ram_used_bytes'] is not None and out['ram_limit_bytes']:
+        out['ram_percent'] = round(out['ram_used_bytes'] / out['ram_limit_bytes'] * 100, 1)
+
+    # --- Network: /proc/net/dev sob non-loopback interface, rate = delta/time ---
+    net = _net_totals()
+    if net is not None:
+        out['net_in_total_bytes'], out['net_out_total_bytes'] = net
+        with _stat_lock:
+            prev_net, prev_net_ts = _stat_prev['net'], _stat_prev['net_ts']
+            _stat_prev['net'], _stat_prev['net_ts'] = net, now
+        if prev_net is not None and now > prev_net_ts and net[0] >= prev_net[0] and net[1] >= prev_net[1]:
+            out['net_in_bps'] = round((net[0] - prev_net[0]) / (now - prev_net_ts))
+            out['net_out_bps'] = round((net[1] - prev_net[1]) / (now - prev_net_ts))
+    return out
+
+
+def _net_totals():
+    if os.name == 'nt':
         return None
-    now = time.time()
-    if _stat_prev['net'] is not None and (now - _stat_prev['net_ts']) < 5:
-        # ক্যাশ উইন্ডোর ভিতরে → শেষ হিসাব করা ডেল্টাই ফেরত দাও (০ দেখাবে না, চার্ট স্থির থাকবে)
-        return _stat_prev.get('net_delta')
-    try:
-        out = subprocess.run(['netstat', '-e'], capture_output=True, text=True, timeout=10,
-                             **_detached_kwargs()).stdout
-        for line in out.splitlines():
-            s = line.split()
-            if len(s) >= 3 and s[0] == 'Bytes':
-                cur = (int(s[1]), int(s[2]))
-                prev = _stat_prev['net']
-                _stat_prev['net'] = cur
-                _stat_prev['net_ts'] = now
-                if prev is None:
-                    _stat_prev['net_delta'] = (0, 0)
-                    return (0, 0)
-                _stat_prev['net_delta'] = (cur[0] - prev[0], cur[1] - prev[1])
-                return _stat_prev['net_delta']
-    except Exception:
+    txt = _read_text('/proc/net/dev')
+    if not txt:
         return None
-    return None
+    rx = tx = 0
+    found = False
+    for line in txt.splitlines()[2:]:
+        if ':' not in line:
+            continue
+        iface, rest = line.split(':', 1)
+        if iface.strip() == 'lo':
+            continue
+        p = rest.split()
+        if len(p) >= 9:
+            rx += int(p[0]); tx += int(p[8]); found = True
+    return (rx, tx) if found else None
+
+
+def _proc_cpu_ram(pid):
+    """Per-process real CPU% (delta) + RSS. /proc theke; Windows-e None."""
+    if os.name == 'nt' or not pid:
+        return None, None
+    rss = None
+    status = _read_text(f'/proc/{pid}/status')
+    if status:
+        for line in status.splitlines():
+            if line.startswith('VmRSS:'):
+                try:
+                    rss = int(line.split()[1]) * 1024
+                except Exception:
+                    pass
+    cpu_pct = None
+    stat = _read_text(f'/proc/{pid}/stat')
+    if stat:
+        try:
+            fields = stat.rsplit(')', 1)[-1].split()
+            # fields[0]=state(3), utime=14 -> idx 11, stime=15 -> idx 12
+            ticks = int(fields[11]) + int(fields[12])
+            clk = os.sysconf('SC_CLK_TCK')
+            cpu_sec = ticks / clk
+            now = time.time()
+            with _stat_lock:
+                prev = _proc_prev.get(pid)
+                _proc_prev[pid] = (cpu_sec, now)
+                if len(_proc_prev) > 200:
+                    for k in list(_proc_prev)[:100]:
+                        _proc_prev.pop(k, None)
+            if prev and now > prev[1] and cpu_sec >= prev[0]:
+                cpu_pct = round((cpu_sec - prev[0]) / (now - prev[1]) * 100, 1)
+        except Exception:
+            pass
+    return cpu_pct, rss
+
+
+def _fmt_bytes(n):
+    if n is None:
+        return '—'
+    n = float(n)
+    for unit in ('B', 'KB', 'MB', 'GB', 'TB'):
+        if abs(n) < 1024 or unit == 'TB':
+            return f"{n:.0f}{unit}" if unit in ('B', 'KB') else f"{n:.1f}{unit}"
+        n /= 1024
+    return '—'
+
+
+def _fmt_rate(bps):
+    return '—' if bps is None else _fmt_bytes(bps) + '/s'
+
+
+def _fmt_dur(sec):
+    if sec is None:
+        return '—'
+    sec = int(sec)
+    d, sec = divmod(sec, 86400)
+    h, sec = divmod(sec, 3600)
+    m, s = divmod(sec, 60)
+    return (f"{d}d " if d else '') + f"{h}h {m}m {s}s"
 
 
 # ══════════════════════════════════════════════════════════════
@@ -1465,72 +1688,83 @@ import os  # Eta jeno thake
 
 @app.route('/stats')
 def stats():
-    global last_net_stats
-    if 'username' not in session: 
-        return jsonify({"status":"error"}), 401
-    
+    if 'username' not in session:
+        return jsonify({"status": "error"}), 401
+
     users = load_users()
     user = session.get('username')
     u = users.get(user, {})
-    
     user_dir = get_user_path()
-    user_storage_usage = get_dir_size_cached(user_dir)
+    user_storage_usage = get_dir_size_cached(user_dir)   # MB, user folder-er asol size
 
-    # --- REAL CPU LOAD (Windows: GetSystemTimes · posix: getloadavg) ---
-    cpu_usage = _cpu_percent()
-    cpu_str = f"{cpu_usage}%" if cpu_usage is not None else "N/A"
+    # --- REAL stats: cgroup container CPU/RAM, host, load, net rate, uptime ---
+    rs = _real_stats()
 
-    # --- সময় লজিক ---
+    # --- Disk: filesystem-er asol used/total (shutil) + user folder quota alada ---
+    disk_used = disk_total = disk_percent = None
+    try:
+        du = shutil.disk_usage(user_dir if os.path.isdir(user_dir) else BASE_DIR)
+        disk_used, disk_total = du.used, du.total
+        disk_percent = round(du.used / du.total * 100, 1) if du.total else None
+    except Exception:
+        pass
+
     kolkata_tz = panel_tz()
     current_time_str = datetime.now(kolkata_tz).strftime('%d-%m-%Y %H:%M:%S')
     expiry_date = u.get('expiry_date', 'N/A')
 
-    # --- [FIXED] আপটাইম লজিক ---
+    # --- Bot uptime (file= param) ---
     filename = request.args.get('file', 'main.py')
-    
-    # ফিক্স: .lower() বাদ দেওয়া হয়েছে যাতে আপনার অরিজিনাল ইউজারনেম এর সাথে কি (Key) ম্যাচ করে
     file_key = f"{user}_{filename}"
     uptime_str = "Offline"
-    
     if file_key in running_processes:
-        # প্রসেসটি আসলে ব্যাকগ্রাউন্ডে জীবিত আছে কি না চেক
         pid = running_processes[file_key]
-        is_alive = _pid_alive(pid)
-
-        if is_alive and file_key in file_start_times:
-            elapsed = int(time.time() - file_start_times[file_key])
-            h, m, s = elapsed // 3600, (elapsed % 3600) // 60, elapsed % 60
-            uptime_str = f"{h}h {m}m {s}s"
+        if _pid_alive(pid) and file_key in file_start_times:
+            uptime_str = _fmt_dur(int(time.time() - file_start_times[file_key]))
         else:
-            # যদি প্রসেস মরে যায়, তবে ডিকশনারি থেকে ক্লিন করে দেওয়া হলো
             running_processes.pop(file_key, None)
             file_start_times.pop(file_key, None)
-            uptime_str = "Offline"
 
-    # --- REAL NETWORK TRAFFIC (netstat -e deltas on Windows, /proc/net/dev on posix) ---
-    net_in_str, net_out_str = "0.00 MiB", "0.00 MiB"
-    _net = _net_counters()
-    if _net:
-        net_in_str = f"{_net[0] / (1024 * 1024):.2f} MiB"
-        net_out_str = f"{_net[1] / (1024 * 1024):.2f} MiB"
-
-    _ram_used, _ram_total = _ram_used_total()
+    cpu_pct, ram_pct = rs['cpu_percent'], rs['ram_percent']
     return jsonify({
-        "cpu": cpu_str, 
-        "ram": (f"{_ram_used}MB / {_ram_total}MB" if _ram_used is not None
-                else f"{user_storage_usage}MB / {u.get('memory', '6GB')}"),
-        "ram_percent": (round(_ram_used / _ram_total * 100, 1) if _ram_used and _ram_total else None),
-        "disk": f"{user_storage_usage}MB / {u.get('disk', 1024)}MB",
+        # purono UI field (compat) — ekhon real value, na thakle '—'
+        "cpu": (f"{cpu_pct}%" if cpu_pct is not None else "—"),
+        "ram": (f"{_fmt_bytes(rs['ram_used_bytes'])} / {_fmt_bytes(rs['ram_limit_bytes'])}"
+                if rs['ram_used_bytes'] is not None else "—"),
+        "ram_percent": ram_pct,
+        "disk": f"{_fmt_bytes(disk_used)} / {_fmt_bytes(disk_total)}",
         "uptime": uptime_str,
-        "net_in": net_in_str,
-        "net_out": net_out_str,
+        "net_in": _fmt_rate(rs['net_in_bps']),
+        "net_out": _fmt_rate(rs['net_out_bps']),
         "current_time": current_time_str,
-        "expiry_date": expiry_date
+        "expiry_date": expiry_date,
+        # --- real detail (notun UI) ---
+        "real": {
+            "cpu_percent": cpu_pct,
+            "cpu_source": rs['cpu_source'],
+            "cpu_limit_cores": rs['cpu_limit_cores'],
+            "cpu_cores_used": rs['cpu_cores_used'],
+            "host_cpu_percent": rs['host_cpu_percent'],
+            "ram_used_bytes": rs['ram_used_bytes'],
+            "ram_limit_bytes": rs['ram_limit_bytes'],
+            "ram_percent": ram_pct,
+            "ram_source": rs['ram_source'],
+            "host_ram_used_bytes": rs['host_ram_used_bytes'],
+            "host_ram_total_bytes": rs['host_ram_total_bytes'],
+            "load": rs['load'],
+            "disk_used_bytes": disk_used,
+            "disk_total_bytes": disk_total,
+            "disk_percent": disk_percent,
+            "user_folder_mb": user_storage_usage,
+            "user_quota_mb": u.get('disk', 1024),
+            "net_in_bps": rs['net_in_bps'],
+            "net_out_bps": rs['net_out_bps'],
+            "net_in_total_bytes": rs['net_in_total_bytes'],
+            "net_out_total_bytes": rs['net_out_total_bytes'],
+            "panel_uptime_sec": rs['panel_uptime_sec'],
+            "host_uptime_sec": rs['host_uptime_sec'],
+        },
     })
-
-
-
-
 
 
 
@@ -5416,7 +5650,10 @@ def api_processes():
         runtime = ("Node.js" if _low.endswith(('.js', '.mjs', '.cjs'))
                    else "Batch (.bat)" if _low.endswith(('.bat', '.cmd'))
                    else "Shell (.sh)" if _low.endswith('.sh') else "Python")
-        out.append({"file": filename, "pid": pid, "alive": alive, "uptime": uptime, "runtime": runtime})
+        _pcpu, _prss = _proc_cpu_ram(pid) if alive else (None, None)
+        out.append({"file": filename, "pid": pid, "alive": alive, "uptime": uptime, "runtime": runtime,
+                    "cpu_percent": _pcpu, "ram_bytes": _prss,
+                    "ram_h": _fmt_bytes(_prss)})
 
     out.sort(key=lambda x: (not x['alive'], x['file'].lower()))
     return jsonify({"status": "success", "processes": out})

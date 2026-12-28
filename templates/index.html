@@ -506,6 +506,7 @@
                     <span class="text-gray-500">RAM</span><span class="text-cyan-400 font-bold" id="sb-ram">—</span>
                 </div>
                 <div class="h-1 bg-[#1b2030] rounded-full overflow-hidden"><div id="sb-ram-bar" class="h-full bg-cyan-500 transition-all" style="width:0%"></div></div>
+                <p class="text-[9px] text-gray-600 mt-2 leading-relaxed" id="sb-detail">real stats loading…</p>
             </div>
         </aside>
 
@@ -661,16 +662,17 @@
                 <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">
                     <div class="stat-card" style="border-left-color:#3b82f6;"><p class="text-[9px] uppercase text-gray-500 font-bold">Address</p><p class="text-xs font-bold text-white" id="server-address">—</p></div>
                     <div class="stat-card" style="border-left-color:#ef4444;"><p class="text-[9px] uppercase text-gray-500 font-bold">Uptime</p><p class="text-xs font-bold text-white" id="uptime">Offline</p></div>
-                    <div class="stat-card" style="border-left-color:#1a4fcc;"><p class="text-[9px] uppercase text-gray-500 font-bold">CPU</p><p class="text-xs font-bold text-white" id="cpu">—</p></div>
-                    <div class="stat-card" style="border-left-color:#9333ea;"><p class="text-[9px] uppercase text-gray-500 font-bold">RAM</p><p class="text-xs font-bold text-white" id="ram">—</p></div>
+                    <div class="stat-card" style="border-left-color:#1a4fcc;"><p class="text-[9px] uppercase text-gray-500 font-bold">CPU (real)</p><p class="text-xs font-bold text-white" id="cpu">—</p><p class="text-[9px] text-gray-500" id="cpu-sub">—</p></div>
+                    <div class="stat-card" style="border-left-color:#9333ea;"><p class="text-[9px] uppercase text-gray-500 font-bold">RAM (real)</p><p class="text-xs font-bold text-white" id="ram">—</p><p class="text-[9px] text-gray-500" id="ram-sub">—</p></div>
                     <div class="stat-card" style="border-left-color:#10b981;"><p class="text-[9px] uppercase text-gray-500 font-bold">Net In</p><p class="text-xs font-bold text-white" id="net_in">—</p></div>
                     <div class="stat-card" style="border-left-color:#f59e0b;"><p class="text-[9px] uppercase text-gray-500 font-bold">Net Out</p><p class="text-xs font-bold text-white" id="net_out">—</p></div>
                 </div>
 
+                <p class="text-[10px] text-gray-500 mb-3 font-mono" id="statsSource">—</p>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">CPU Load</h4><div class="h-40"><canvas id="cpuChart"></canvas></div></div>
-                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">Memory</h4><div class="h-40"><canvas id="ramChart"></canvas></div></div>
-                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">Network I/O</h4><div class="h-40"><canvas id="netChart"></canvas></div></div>
+                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">CPU % (real, live)</h4><div class="h-40"><canvas id="cpuChart"></canvas></div></div>
+                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">RAM % (real, live)</h4><div class="h-40"><canvas id="ramChart"></canvas></div></div>
+                    <div class="panel p-4"><h4 class="text-[10px] font-bold text-gray-400 uppercase mb-3">Network KB/s (real)</h4><div class="h-40"><canvas id="netChart"></canvas></div></div>
                 </div>
             </div>
 
@@ -724,11 +726,25 @@
                     </div>
                     <button class="btn btn-gray" onclick="loadProcesses()"><i class="fas fa-sync-alt"></i> Refresh</button>
                 </div>
+                <div class="panel p-4 mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-[10px] font-bold text-gray-400 uppercase">System — Real (live, 2s)</h3>
+                        <span class="text-[9px] text-gray-600 font-mono" id="procStatsSource">—</span>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">CPU</span><b class="text-blue-400" id="ps-cpu">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-cpu-bar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-cpu-sub">—</p></div>
+                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">RAM</span><b class="text-cyan-400" id="ps-ram">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-ram-bar" class="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-ram-sub">—</p></div>
+                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">Disk</span><b class="text-emerald-400" id="ps-disk">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-disk-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-disk-sub">—</p></div>
+                        <div class="space-y-1 text-[11px]"><p class="flex justify-between"><span class="text-gray-500">Load 1/5/15</span><b class="text-gray-200" id="ps-load">—</b></p><p class="flex justify-between"><span class="text-gray-500">Net ↓/↑</span><b class="text-gray-200" id="ps-net">—</b></p><p class="flex justify-between"><span class="text-gray-500">Panel uptime</span><b class="text-gray-200" id="ps-uptime">—</b></p></div>
+                    </div>
+                </div>
                 <div class="panel overflow-hidden">
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="text-left text-[10px] uppercase tracking-wider text-gray-500 border-b border-[#1b2030]">
                                 <th class="px-4 py-2.5 font-bold">File</th>
+                                <th class="px-4 py-2.5 font-bold">CPU</th>
+                                <th class="px-4 py-2.5 font-bold">RAM</th>
                                 <th class="px-4 py-2.5 font-bold">Runtime</th>
                                 <th class="px-4 py-2.5 font-bold">PID</th>
                                 <th class="px-4 py-2.5 font-bold">Status</th>
@@ -737,7 +753,7 @@
                             </tr>
                         </thead>
                         <tbody id="procTbody">
-                            <tr><td colspan="6" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading...</td></tr>
+                            <tr><td colspan="8" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1373,14 +1389,16 @@ function showFileMenu(x, y, rel, isDir) {
 function loadProcesses() {
     const tb = document.getElementById('procTbody');
     fetch('/api/processes').then(r => r.json()).then(d => {
-        if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-red-400 text-xs">Unauthorized</td></tr>'; return; }
+        if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-400 text-xs">Unauthorized</td></tr>'; return; }
         const ps = d.processes || []; runningFiles = new Map(ps.filter(x=>x.alive).map(x=>[x.file,x.pid])); refreshRunButtons();
-        if (!ps.length) { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-gray-500 text-xs">কোনো চলমান প্রসেস নেই — File Manager থেকে কোনো .py / .js ফাইল Run করো।</td></tr>'; return; }
+        if (!ps.length) { tb.innerHTML = '<tr><td colspan="8" class="px-4 py-10 text-center text-gray-500 text-xs">কোনো চলমান প্রসেস নেই — File Manager থেকে কোনো .py / .js ফাইল Run করো।</td></tr>'; return; }
         tb.innerHTML = ps.map(p => {
             const _e = extOf(p.file); const badge = '<span class="badge ' + (_e==='js'?'badge-js':'badge-py') + ' ml-2">' + escapeHtml(_e) + '</span>';
             const status = p.alive ? '<span class="flex items-center gap-1.5 text-green-400 text-xs"><span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>Running</span>' : '<span class="text-red-400 text-xs">Stopped</span>';
             return '<tr class="border-b border-[#161b22] hover:bg-[#161b22]/40">'
                 + '<td class="px-4 py-3 font-mono text-xs text-gray-200">' + escapeHtml(p.file) + badge + '</td>'
+                + '<td class="px-4 py-3 text-xs text-blue-300 font-mono">' + (p.cpu_percent === null || p.cpu_percent === undefined ? '—' : p.cpu_percent + '%') + '</td>'
+                + '<td class="px-4 py-3 text-xs text-cyan-300 font-mono">' + (p.ram_h || '—') + '</td>'
                 + '<td class="px-4 py-3 text-xs text-gray-400">' + p.runtime + '</td>'
                 + '<td class="px-4 py-3 text-xs text-gray-400">' + p.pid + '</td>'
                 + '<td class="px-4 py-3">' + status + '</td>'
@@ -2359,22 +2377,42 @@ function initTerm() {
 }
 
 /* ═══════════ STATS + CHARTS ═══════════ */
+function fmtBytesJS(n){ if(n===null||n===undefined) return '—'; n=Number(n); const u=['B','KB','MB','GB','TB']; let i=0; while(Math.abs(n)>=1024&&i<4){n/=1024;i++;} return (i<2?n.toFixed(0):n.toFixed(1))+u[i]; }
+function fmtRateJS(bps){ return (bps===null||bps===undefined)?'—':fmtBytesJS(bps)+'/s'; }
+function fmtDurJS(sec){ if(sec===null||sec===undefined) return '—'; sec=Math.floor(sec); const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60; return (d?d+'d ':'')+h+'h '+m+'m '+s+'s'; }
 function updateStats() {
     fetch('/stats?file=' + activeFile).then(r => r.json()).then(d => {
         const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+        const bar = (id, v) => { const e = document.getElementById(id); if (e) e.style.width = (v===null||v===undefined?0:Math.min(Math.max(v,0),100)) + '%'; };
+        const R = d.real || {};
         set('cpu', d.cpu); set('ram', d.ram); set('uptime', d.uptime);
         set('net_in', d.net_in); set('net_out', d.net_out);
         set('sb-cpu', d.cpu); set('sb-ram', d.ram); set('profile-storage', d.disk);
-        const c = parseFloat(d.cpu) || 0;
-        /* RAM: real host percentage (fallback for old payloads) */
-        const r = (d.ram_percent === null || d.ram_percent === undefined) ? (parseFloat(d.ram) || 0) : Number(d.ram_percent);
-        /* NET: real MiB delta from /stats instead of random noise */
-        const n = (parseFloat(d.net_in) || 0) + (parseFloat(d.net_out) || 0);
-        const cb = document.getElementById('sb-cpu-bar'); if (cb) cb.style.width = Math.min(c, 100) + '%';
-        const rb = document.getElementById('sb-ram-bar'); if (rb) rb.style.width = Math.min(r, 100) + '%';
-        if (cpuChart) { cpuChart.data.datasets[0].data.shift(); cpuChart.data.datasets[0].data.push(Math.min(c, 100)); cpuChart.update('none'); }
-        if (ramChart) { ramChart.data.datasets[0].data.shift(); ramChart.data.datasets[0].data.push(Math.min(r, 100)); ramChart.update('none'); }
-        if (netChart) { netChart.data.datasets[0].data.shift(); netChart.data.datasets[0].data.push(n); netChart.update('none'); }
+        const c = (R.cpu_percent===null||R.cpu_percent===undefined)?null:Number(R.cpu_percent);
+        const r = (R.ram_percent===null||R.ram_percent===undefined)?null:Number(R.ram_percent);
+        const cpuSub = [R.cpu_limit_cores?('limit '+R.cpu_limit_cores+' CPU'):(R.cpu_cores_used!==null&&R.cpu_cores_used!==undefined?R.cpu_cores_used+' core used':null),
+                        (R.host_cpu_percent!==null&&R.host_cpu_percent!==undefined)?'host '+R.host_cpu_percent+'%':null].filter(Boolean).join(' · ') || '—';
+        const ramSub = r===null?'—':(r+'% used');
+        set('cpu-sub', cpuSub); set('ram-sub', ramSub);
+        set('sb-detail', 'Load ' + (R.load?R.load.join(' / '):'—') + ' · Disk ' + d.disk + ' · ↓' + d.net_in + ' ↑' + d.net_out);
+        const srcTxt = 'CPU: ' + (R.cpu_source||'—') + ' · RAM: ' + (R.ram_source||'—') +
+            (R.host_ram_total_bytes ? ' · Host RAM ' + fmtBytesJS(R.host_ram_used_bytes) + ' / ' + fmtBytesJS(R.host_ram_total_bytes) : '') +
+            ' · Folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—') + ' / quota ' + (R.user_quota_mb||'—') + 'MB' +
+            ' · Panel uptime ' + fmtDurJS(R.panel_uptime_sec);
+        set('statsSource', srcTxt); set('procStatsSource', srcTxt);
+        bar('sb-cpu-bar', c); bar('sb-ram-bar', r);
+        /* Processes real panel */
+        set('ps-cpu', d.cpu); set('ps-cpu-sub', cpuSub); bar('ps-cpu-bar', c);
+        set('ps-ram', d.ram); set('ps-ram-sub', ramSub + (R.ram_source?' · '+R.ram_source:'')); bar('ps-ram-bar', r);
+        set('ps-disk', d.disk); set('ps-disk-sub', (R.disk_percent===null||R.disk_percent===undefined?'—':R.disk_percent+'% used') + ' · folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—')); bar('ps-disk-bar', R.disk_percent);
+        set('ps-load', R.load?R.load.join(' / '):'—');
+        set('ps-net', '↓' + d.net_in + ' ↑' + d.net_out);
+        set('ps-uptime', fmtDurJS(R.panel_uptime_sec));
+        /* Charts: shudhu real value push, null hole fake 0 na */
+        if (cpuChart && c!==null) { cpuChart.data.datasets[0].data.shift(); cpuChart.data.datasets[0].data.push(Math.min(c,100)); cpuChart.update('none'); }
+        if (ramChart && r!==null) { ramChart.data.datasets[0].data.shift(); ramChart.data.datasets[0].data.push(Math.min(r,100)); ramChart.update('none'); }
+        const nKB = ((R.net_in_bps||0)+(R.net_out_bps||0))/1024;
+        if (netChart && (R.net_in_bps!==null&&R.net_in_bps!==undefined)) { netChart.data.datasets[0].data.shift(); netChart.data.datasets[0].data.push(nKB); netChart.update('none'); }
     }).catch(() => {});
 }
 function makeChart(id, label, color) {
@@ -2481,8 +2519,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cpuChart = makeChart('cpuChart', 'CPU', '#3b82f6');
     ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
     netChart = makeChart('netChart', 'NET', '#9d50bb');
-    setInterval(() => { if (!document.hidden) updateStats(); }, 4000);
-    syncRunningFiles(); setInterval(() => { if (!document.hidden) syncRunningFiles(); }, 2000); setInterval(() => { if (!document.hidden) loadProcesses(); }, 6000);
+    setInterval(() => { if (!document.hidden) updateStats(); }, 2000);
+    syncRunningFiles(); setInterval(() => { if (!document.hidden) syncRunningFiles(); }, 2000); setInterval(() => { if (!document.hidden && !document.getElementById('viewProcesses').classList.contains('hidden')) loadProcesses(); }, 2000);
     setInterval(() => { if (!document.hidden) checkNotifications(); }, 15000);
     updateStats();
 });
