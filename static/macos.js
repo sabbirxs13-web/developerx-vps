@@ -232,7 +232,7 @@ function startMenu(){ if($('#macStartMenu')){closeOverlay();return;}
  o.querySelectorAll('.dx-start-pinned [data-app]').forEach(btn=>btn.onclick=()=>{closeOverlay();openMacApp(btn.dataset.app);});
  o.querySelectorAll('[data-act]').forEach(btn=>btn.onclick=()=>{const a=btn.dataset.act;closeOverlay();
   if(a==='low')toggleLowRam(); else if(a==='wall')window.dxWallpaper&&dxWallpaper();
-  else if(a==='lock')window.dxLock&&dxLock(); else if(a==='out')location.href='/logout';});
+  else if(a==='lock')window.dxLock&&dxLock(); else if(a==='out'){if(window.dxSignOut)dxSignOut();else location.href='/logout';}});
  launcherResults($('#dxStartResults',o),$('#dxStartInput',o));
  setTimeout(()=>$('#dxStartInput',o)?.focus(),30); }
 function sidePanel(id,html){ const old=document.getElementById(id); const was=!!old; closePops(); if(was)return null;

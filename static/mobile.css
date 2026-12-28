@@ -48,17 +48,20 @@
  #dxMobileSwitch button{flex:1 0 58px;min-height:52px;border:0;border-radius:13px;background:#162033;color:#cbd5e1;font:700 11px system-ui;cursor:pointer}
  #dxMobileSwitch button.on{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff}
  #dxMobileSwitch button i{display:block;font-size:18px;margin-bottom:3px}
- /* ---- Big easy upload/download (Files view, iframe shoho) ---- */
- #dxFileMobileBar{display:none;gap:8px;padding:10px;border-bottom:1px solid #1b2030;background:rgba(8,12,22,.65)}
+ /* ---- Compact upload/download: Android/mobile only (JS class gate) ----
+    Windows/desktop-e drag-drop enough, bar hide thakbe. */
+ #dxFileMobileBar{display:none;gap:6px;padding:6px 8px;border-bottom:1px solid #1b2030;background:rgba(8,12,22,.65)}
  body.dx-file-mobile #dxFileMobileBar{display:flex}
- #dxFileMobileBar button{flex:1;min-height:52px;border:0;border-radius:14px;color:#fff;font:800 15px system-ui;cursor:pointer}
+ #dxFileMobileBar button{flex:1;min-height:40px;padding:6px 10px;border:0;border-radius:10px;color:#fff;font:700 13px system-ui;cursor:pointer}
  #dxFileMobileBar .up{background:linear-gradient(135deg,#2563eb,#06b6d4)}
  #dxFileMobileBar .down{background:linear-gradient(135deg,#059669,#22c55e)}
- body.dx-file-mobile #uploadProgressWrap{position:sticky;top:0;z-index:20;background:#0b1220;padding:12px!important}
- body.dx-file-mobile #uploadProgressWrap .h-1\.5{height:12px!important}
- body.dx-file-mobile #fileTable .icon-btn{min-width:44px;min-height:44px}
+ body.dx-file-mobile #uploadProgressWrap{position:sticky;top:0;z-index:20;background:#0b1220;padding:8px!important}
+ body.dx-file-mobile #uploadProgressWrap .h-1\.5{height:8px!important}
+ body.dx-file-mobile #fileTable .icon-btn{min-width:40px;min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){#dxModeBar button,#dxMobileSwitch button{transition:none!important}}
+/* Windows/desktop (mouse + hover): upload/download bar kokhonoi na, drag-drop-i hobe */
+@media(hover:hover) and (pointer:fine){#dxFileMobileBar{display:none!important}}
 
 @media(max-width:640px){body.dx-file-mobile #fileTable th:nth-child(3),body.dx-file-mobile #fileTable td:nth-child(3){display:none}body.dx-file-mobile #fileTable th:nth-child(4){width:52px}body.dx-file-mobile #fileTable td{padding-left:8px;padding-right:4px}}
 @media(max-height:500px){#dxPadBtns button,#dxKeyBar button{min-height:38px}#dxTouchpad{padding:7px}#dxPadArea{font-size:11px}}

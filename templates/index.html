@@ -588,8 +588,8 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r31">
-    <link rel="stylesheet" href="/static/mobile.css?v=20261228r31">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r33">
+    <link rel="stylesheet" href="/static/mobile.css?v=20261228r33">
 </head>
 <body class="min-h-screen">
 
@@ -613,7 +613,7 @@
                 <i class="fas fa-bell text-gray-400 hover:text-yellow-400 transition-colors"></i>
                 <span id="notif-count" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full animate-pulse">0</span>
             </div>
-            <a href="/logout" title="Logout" class="text-gray-400 hover:text-red-400 transition-colors">
+            <a href="/logout" onclick="event.preventDefault();dxSignOut()" title="Logout" class="text-gray-400 hover:text-red-400 transition-colors">
                 <i class="fas fa-sign-out-alt"></i>
             </a>
         </div>
@@ -2103,7 +2103,7 @@ function dxSnapArea(el){const dock=document.getElementById('pcTaskbar');const do
  if(el.classList.contains('pc-window')){const d=document.getElementById('pcDesktop');const r=d.getBoundingClientRect();
   /* Round14: maximized/snap window dock-er niche dhukbe na (dock top - 8px gap) */
   return{left:r.left,top:r.top,width:r.width,height:Math.max(240,Math.min(r.height,dockTop-8-r.top)),ox:0,oy:0};}
- return{left:0,top:0,width:innerWidth,height:Math.max(240,Math.min(innerHeight-64,dockTop-8)),ox:0,oy:0};}
+ const menuH=document.body.classList.contains('pc-mode')?30:0;return{left:0,top:menuH,width:innerWidth,height:Math.max(240,dockTop-8-menuH),ox:0,oy:menuH};}
 function dxSnapRect(side,a){const hw=Math.floor(a.width/2),hh=Math.floor(a.height/2);
  if(side==='max')return[0,0,a.width,a.height]; if(side==='left')return[0,0,hw,a.height];
  if(side==='right')return[a.width-hw,0,hw,a.height]; if(side==='tl')return[0,0,hw,hh];
@@ -2121,10 +2121,16 @@ function dxSaveRestoreGeom(el){if(el.dataset.snap)return;el.dataset.rl=el.offset
 function dxSnapApply(el,side){if(!el||innerWidth<768)return false;dxSnapGhostHide();dxSaveRestoreGeom(el);const a=dxSnapArea(el);const r=dxSnapRect(side,a);if(!r)return false;
  el.style.left=(a.ox+r[0])+'px';el.style.top=(a.oy+r[1])+'px';
  el.style.width=r[2]+'px';el.style.height=r[3]+'px';el.dataset.snap=side;el.dataset.max=side==='max'?'1':'0';
- if(el.classList.contains('run-window'))dxFocusRun(el);else{pcFocus(el);dxWinPersist();}return true;}
-function dxSnapRestore(el){if(!el||!el.dataset.snap)return false;el.style.left=(el.dataset.rl||8)+'px';el.style.top=(el.dataset.rt||8)+'px';
- if(el.dataset.rw)el.style.width=el.dataset.rw+'px';if(el.dataset.rh)el.style.height=el.dataset.rh+'px';
- delete el.dataset.snap;el.dataset.max='0';const ic=el.querySelector('.pc-win-max i');if(ic)ic.className='fas fa-square';if(el.classList.contains('pc-window'))dxWinPersist();return true;}
+ if(el.classList.contains('run-window'))dxFocusRun(el);else pcFocus(el);dxWinPersist();return true;}
+function dxClampWin(el,st){const a=dxSnapArea(el);const w=Math.max(320,Math.min(a.width,+st.w||el.offsetWidth||760));
+ const h=Math.max(220,Math.min(a.height,+st.h||el.offsetHeight||520));
+ const l=Math.max(a.ox,Math.min(a.ox+a.width-Math.min(w,120),+st.l||a.ox));
+ const t=Math.max(a.oy,Math.min(a.oy+a.height-44,+st.t||a.oy));
+ el.style.left=l+'px';el.style.top=t+'px';el.style.width=w+'px';el.style.height=h+'px';return{l,t,w,h};}
+function dxSnapRestore(el){if(!el||!el.dataset.snap)return false;
+ dxClampWin(el,{l:el.dataset.rl,t:el.dataset.rt,w:el.dataset.rw,h:el.dataset.rh});
+ delete el.dataset.snap;el.dataset.max='0';const ic=el.querySelector('.pc-win-max i,.run-win-title [data-a=max] i');
+ if(ic)ic.className='fas fa-square';dxWinPersist();return true;}
 function pcFocus(w) {
     if (!w) return;
     document.querySelectorAll('.pc-window.focused,.run-window.focused').forEach(x => x.classList.remove('focused'));
@@ -2133,6 +2139,7 @@ function pcFocus(w) {
     w.style.zIndex = dxNextWinZ();
     const b = document.getElementById('task-' + w.id.replace('win-', ''));
     if (b) b.classList.add('active');
+    if(typeof dxWinPersist==='function')dxWinPersist();
 }
 function pcSaveGeom(id, w) {
     if (w.dataset.max !== '1'&&!w.dataset.snap) {
@@ -2141,33 +2148,68 @@ function pcSaveGeom(id, w) {
     dxWinPersist();
 }
 let dxWinRestoring=false;
+function dxWinKey(w){return w.classList.contains('run-window')?('run:'+w.dataset.kind+':'+w.dataset.file):('pc:'+w.id.replace('win-',''));}
 function dxWinPersist(){
     if(dxWinRestoring||window.parent!==window)return;
     try{
-      const wins=[...document.querySelectorAll('.pc-window')].map(w=>({id:w.id.replace('win-',''),
-        l:w.offsetLeft,t:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight,
-        snap:w.dataset.snap||'',min:w.style.display==='none',
+      const els=[...document.querySelectorAll('.pc-window,.run-window')];
+      const wins=els.map(w=>({key:dxWinKey(w),id:w.id.replace('win-',''),file:w.dataset.file||'',kind:w.dataset.kind||'',
+        l:w.offsetLeft||parseFloat(w.style.left)||0,t:w.offsetTop||parseFloat(w.style.top)||0,
+        w:w.offsetWidth||parseFloat(w.style.width)||0,h:w.offsetHeight||parseFloat(w.style.height)||0,z:+w.style.zIndex||1000,
+        focused:w.classList.contains('focused'),snap:w.dataset.snap||'',max:w.dataset.max||'0',
+        min:w.style.display==='none'||!!w.dataset.dxMinimizing,
         rl:w.dataset.rl||'',rt:w.dataset.rt||'',rw:w.dataset.rw||'',rh:w.dataset.rh||''}))
-        .filter(x=>PC_APPS[x.id]);
-      localStorage.setItem('dxWinStateV1',JSON.stringify(wins));
+        .filter(x=>x.key.startsWith('run:')||PC_APPS[x.id]).slice(0,12);
+      const foc=els.find(w=>w.classList.contains('focused'));
+      localStorage.setItem('dxWinStateV2',JSON.stringify({v:2,focus:foc?dxWinKey(foc):'',wins}));
+      localStorage.removeItem('dxWinStateV1');
     }catch(e){}
+}
+window.dxWinPersist=dxWinPersist;
+function dxClearWinState(){try{localStorage.removeItem('dxWinStateV2');localStorage.removeItem('dxWinStateV1');
+ Object.keys(localStorage).filter(k=>k.startsWith('pcGeom-')).forEach(k=>localStorage.removeItem(k));}catch(e){}}
+function dxSignOut(){dxClearWinState();location.href='/logout';}
+window.dxSignOut=dxSignOut;
+function dxApplyWinState(w,st){
+  if(!w)return;
+  if(st.rl)w.dataset.rl=st.rl;if(st.rt)w.dataset.rt=st.rt;if(st.rw)w.dataset.rw=st.rw;if(st.rh)w.dataset.rh=st.rh;
+  if(st.snap){w.dataset.snap=st.snap;w.dataset.max=st.snap==='max'?'1':'0';
+    const a=dxSnapArea(w),r=dxSnapRect(st.snap,a);
+    if(r){w.style.left=(a.ox+r[0])+'px';w.style.top=(a.oy+r[1])+'px';w.style.width=r[2]+'px';w.style.height=r[3]+'px';}}
+  else dxClampWin(w,st);
+  const ic=w.querySelector('.pc-win-max i,.run-win-title [data-a=max] i');
+  if(ic)ic.className=w.dataset.max==='1'?'fas fa-window-restore':'fas fa-square';
+  w.style.zIndex=Math.max(1000,Math.min(7999,+st.z||1000));
+  w.style.display=st.min?'none':'flex';
 }
 function dxWinRestore(){
     if(window.parent!==window||new URLSearchParams(location.search).get('view'))return;
-    let wins=[]; try{wins=JSON.parse(localStorage.getItem('dxWinStateV1')||'[]');}catch(e){}
-    if(!Array.isArray(wins)||!wins.length||innerWidth<768)return;
+    let data=null;try{data=JSON.parse(localStorage.getItem('dxWinStateV2')||'null');}catch(e){}
+    let wins=data&&Array.isArray(data.wins)?data.wins:[];
+    if(!wins.length){try{wins=(JSON.parse(localStorage.getItem('dxWinStateV1')||'[]')||[]).map(x=>({...x,key:'pc:'+x.id}));}catch(e){}}
+    if(!wins.length)return;
     dxWinRestoring=true;
-    wins.slice(0,6).forEach(st=>{ if(!PC_APPS[st.id])return; openApp(st.id);
-      const w=document.getElementById('win-'+st.id); if(!w)return;
-      if(st.rl)w.dataset.rl=st.rl; if(st.rt)w.dataset.rt=st.rt;
-      if(st.rw)w.dataset.rw=st.rw; if(st.rh)w.dataset.rh=st.rh;
-      if(st.snap){dxSnapApply(w,st.snap);}
-      else if(st.w){w.style.left=Math.max(0,st.l||8)+'px';w.style.top=Math.max(0,st.t||8)+'px';
-        w.style.width=st.w+'px';w.style.height=st.h+'px';}
-      if(st.min)w.style.display='none';
+    const restored=[];
+    wins.slice(0,12).sort((a,b)=>(+a.z||0)-(+b.z||0)).forEach(st=>{
+      let w=null;
+      if(st.key&&st.key.startsWith('run:')&&st.file){
+        if(st.kind==='browser'&&typeof openAutomationWindow==='function')openAutomationWindow(st.file);
+        else if(typeof openLogs==='function')openLogs(st.file);
+        w=[...document.querySelectorAll('.run-window')].find(x=>dxWinKey(x)===st.key);
+        if(w&&st.kind!=='browser')w.dataset.dxRestoredLog='1';
+      }else if(PC_APPS[st.id]){openApp(st.id);w=document.getElementById('win-'+st.id);}
+      if(w){dxApplyWinState(w,st);restored.push([w,st]);}
     });
-    dxWinRestoring=false; dxWinPersist();
+    dxWinRestoring=false;
+    let foc=restored.find(([w,st])=>st.key===(data&&data.focus)&&w.style.display!=='none');
+    if(!foc)foc=restored.filter(([w])=>w.style.display!=='none').sort((a,b)=>(+b[0].style.zIndex||0)-(+a[0].style.zIndex||0))[0];
+    if(foc&&foc[0].style.display!=='none'){
+      if(foc[0].classList.contains('run-window'))dxFocusRun(foc[0]);else pcFocus(foc[0]);
+      foc[0].tabIndex=-1;try{foc[0].focus({preventScroll:true});}catch(e){}
+    }
+    dxWinPersist();
 }
+window.dxWinRestore=dxWinRestore;
 function openApp(id) {
     const app = PC_APPS[id];
     if (!app) return;
@@ -3239,6 +3281,7 @@ function dxFocusRun(el) {
     document.querySelectorAll('.pc-task-btn.active').forEach(x => x.classList.remove('active'));
     el.classList.add('focused'); el.style.zIndex = dxNextWinZ();
     document.querySelectorAll('#runDock button').forEach(b => b.classList.toggle('active', b.dataset.win === el.id));
+    if(typeof dxWinPersist==='function')dxWinPersist();
 }
 function dxMakeWindow(file, kind) {
     const isBrowser = kind === 'browser';
@@ -3270,10 +3313,10 @@ function dxMakeWindow(file, kind) {
     dockBtn.dataset.win = el.id;
     dockBtn.innerHTML = '<i class="' + icon + '"></i> ' + escapeHtml(file.split('/').pop()) + (isBrowser ? ' · Browser' : ' · Logs');
     dockBtn.title = title;
-    dockBtn.onclick = () => { if (el.style.display === 'none' || !el.classList.contains('focused')) { el.style.display = 'flex'; dxFocusRun(el); } else { el.style.display = 'none'; dxFocusNextVisible(el); } };
+    dockBtn.onclick = () => { if (el.style.display === 'none' || !el.classList.contains('focused')) { el.style.display = 'flex'; dxFocusRun(el); } else { el.style.display = 'none'; dxFocusNextVisible(el); dxWinPersist(); } };
     dockBtn.oncontextmenu = e => { e.preventDefault(); dxCtxMenu(e.clientX, e.clientY, [
         ['focus','fa-window-restore','Restore / Focus', () => { el.style.display='flex'; dxFocusRun(el); }],
-        ['min','fa-minus','Minimize', () => { el.style.display='none'; dxFocusNextVisible(el); }],
+        ['min','fa-minus','Minimize', () => { el.style.display='none'; dxFocusNextVisible(el); dxWinPersist(); }],
         ['close','fa-xmark','Close window (bot cholbe)', () => dxCloseOne(file, kind)],
         ['stop','fa-stop','Stop bot + close', () => stopFile(file)],
     ]); };
@@ -3285,7 +3328,7 @@ function dxMakeWindow(file, kind) {
         e.stopPropagation();
         const a = b.dataset.a;
         if (a === 'close') dxCloseOne(file, kind);
-        else if (a === 'min') { el.style.display = 'none'; dxFocusNextVisible(el); }
+        else if (a === 'min') { el.style.display = 'none'; dxFocusNextVisible(el); dxWinPersist(); }
         else if (a === 'max') dxMaxRun(el);
         else if (a === 'snapl') dxSnapRun(el, 'left');
         else if (a === 'snapr') dxSnapRun(el, 'right');
@@ -3309,10 +3352,10 @@ function dxMakeWindow(file, kind) {
     });
     const endDrag = e => {
         if (!drag) return; drag = false; document.body.classList.remove('dx-dragging-window');
-        const side=dxSnapSide(e); dxSnapGhostHide(); if(side)dxSnapApply(el,side);
+        const side=dxSnapSide(e); dxSnapGhostHide(); if(side)dxSnapApply(el,side); else dxWinPersist();
     };
     titleEl.addEventListener('pointerup', endDrag);
-    titleEl.addEventListener('pointercancel', () => {drag=false;document.body.classList.remove('dx-dragging-window');dxSnapGhostHide();});
+    titleEl.addEventListener('pointercancel', () => {drag=false;document.body.classList.remove('dx-dragging-window');dxSnapGhostHide();dxWinPersist();});
     // resize 8 directions
     el.querySelectorAll('.pc-rz').forEach(rz => {
         let rd=false, rx=0, ry=0, sl=0, st=0, sw=0, sh=0; const dir = rz.dataset.dir;
@@ -3336,8 +3379,8 @@ function dxMakeWindow(file, kind) {
             el.style.left = Math.max(0,l)+'px'; el.style.top = Math.max(0,t)+'px';
             el.style.width = w+'px'; el.style.height = h+'px'; el.dataset.max='0'; delete el.dataset.snap;
         });
-        rz.addEventListener('pointerup', () => rd=false);
-        rz.addEventListener('pointercancel', () => rd=false);
+        rz.addEventListener('pointerup', () => {rd=false;dxWinPersist();});
+        rz.addEventListener('pointercancel', () => {rd=false;dxWinPersist();});
     });
     dxFocusRun(el);
     return el;
@@ -3355,6 +3398,7 @@ function dxCloseOne(file, kind) {
     if (e[kind].el._dockBtn) e[kind].el._dockBtn.remove();
     e[kind].el.remove(); delete e[kind];
     if (!e.log && !e.browser) runWins.delete(file);
+    if(typeof dxWinPersist==='function')dxWinPersist();
 }
 function closeRunWindows(file) {
     const top = dxTopWin(); if (top) { top.__dxCloseRunWindows(file); return; }
@@ -3408,7 +3452,8 @@ function openLogs(file, fresh) {
     body.addEventListener('click', () => { if (!inp.disabled) inp.focus(); });
     setTimeout(() => { if (!inp.disabled) inp.focus(); }, 60);
     const tick = () => { if (document.hidden || el.style.display === 'none') return; const cap = (typeof DXS !== 'undefined' && DXS.lowRam) ? 200 : (typeof DXS !== 'undefined' ? +DXS.logLines : 500); return dxSingleFlight('logs:' + file, () => fetch('/logs/' + encodeURI(file) + '?chars=' + (cap * 120)).then(r => r.json()).then(d => {
-        const lines = stripHtml(d.logs || '').split('\n'); const text = lines.slice(-cap).join('\n');
+        const lines = stripHtml(d.logs || '').split('\n'); let text = lines.slice(-cap).join('\n');
+        if(el.dataset.dxRestoredLog)text='[History restored after refresh · last '+cap+' lines cap]\n'+lines.slice(-Math.max(1,cap-1)).join('\n');
         const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
         body.textContent = text || 'Waiting for logs…';
         if (nearBottom) body.scrollTop = body.scrollHeight;
@@ -3763,7 +3808,7 @@ function pcStartMenu() {
         if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
-        else if(a==='logout')location.href='/logout';
+        else if(a==='logout')dxSignOut();
         else if(a==='classic')document.body.classList.remove('pc-mode');
     });
     setTimeout(()=>{const i=document.getElementById('dxStartSearch'); if(i)i.focus();},30);
@@ -4473,15 +4518,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r31"></script>
-<script src="/static/mobile.js?v=20261228r31"></script>
+<script src="/static/macos.js?v=20261228r33"></script>
+<script src="/static/mobile.js?v=20261228r33"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r31';
+  s.src = '/static/tunnel.js?v=20261228r33';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

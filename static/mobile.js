@@ -4,7 +4,13 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const params=new URLSearchParams(location.search);
 const inFrame=window.parent!==window;
-/* Files iframe-eo big upload/download bar */
+/* Files upload/download bar: Android/mobile only.
+   Windows/desktop-e drag-drop-i enough, tai boro button dekhano hobe na —
+   narrow desktop window holeo na (fine pointer / hover diye gate). */
+function isMobileDevice(){
+  if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))return true;
+  return matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0&&innerWidth<=1024;
+}
 function fileBar(){
   const view=$('#viewFiles'); if(!view||$('#dxFileMobileBar'))return;
   const bar=document.createElement('div'); bar.id='dxFileMobileBar';
@@ -18,7 +24,7 @@ function fileBar(){
     if(!rel){ if(window.Toast)Toast.fire({icon:'info',title:'Age ekta file select koro, tarpor Download'}); return; }
     location.href='/download/'+encodeURI(rel);
   };
-  const sync=()=>document.body.classList.toggle('dx-file-mobile',innerWidth<=1024&&!view.classList.contains('hidden'));
+  const sync=()=>document.body.classList.toggle('dx-file-mobile',isMobileDevice()&&!view.classList.contains('hidden'));
   new MutationObserver(sync).observe(view,{attributes:true,attributeFilter:['class']});
   addEventListener('resize',sync,{passive:true}); sync();
 }
