@@ -410,6 +410,8 @@
         .path-icon-btn:hover{background:rgba(59,130,246,.18);color:#fff}
         #dxCtxMenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:12px;color:#d1d5db;cursor:pointer;background:none;border:none}
         #dxCtxMenu button:hover,#dxCtxMenu button:focus{background:rgba(59,130,246,.22);color:#fff;outline:1px solid rgba(96,165,250,.7)}
+        #dxShowDesktopCorner{position:fixed;right:0;bottom:0;width:14px;height:52px;z-index:9400;background:transparent;border:0;border-left:1px solid rgba(255,255,255,.18);cursor:pointer;padding:0}#dxShowDesktopCorner:hover,#dxShowDesktopCorner:focus-visible{background:rgba(56,189,248,.45);outline:none}
+        #dxCtxMenu button:disabled{opacity:.38;cursor:default}
         #dxSnapGhost{position:fixed;z-index:8990;border:2px solid rgba(56,189,248,.95);background:rgba(56,189,248,.16);border-radius:12px;pointer-events:none;box-sizing:border-box}
         body.dx-dragging-window iframe{pointer-events:none!important}
         #dxFlyout{position:fixed;right:12px;bottom:58px;z-index:95;width:300px;background:rgba(14,17,26,.97);border:1px solid #2a3242;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:14px;color:#e2e8f0}
@@ -653,9 +655,9 @@
                 <div id="pcTaskbar">
                     <button id="pcStartBtn" onclick="pcStartMenu()" title="Start Menu"><i class="fas fa-th-large"></i></button>
                     <div id="pcTaskApps"></div>
-                    <div id="pcClock" onclick="dxClockFlyout()" title="Clock / Calendar" style="cursor:pointer"></div><button class="pc-task-btn" title="Show desktop" onclick="dxShowDesktop()"><i class="fas fa-desktop"></i></button>
+                    <div id="pcClock" onclick="dxClockFlyout()" title="Clock / Calendar" style="cursor:pointer"></div>
                 </div>
-            </div>
+            </div><button id="dxShowDesktopCorner" title="Show desktop (click again to restore)" aria-label="Show desktop" onclick="dxShowDesktop()"></button>
 
             <!-- ─────── VIEW: VIRTUAL PC (browser-in-browser) ─────── -->
             <div id="viewVpc" class="hidden">
@@ -1522,7 +1524,8 @@ function showFileMenu(x, y, rel, isDir) {
     items.push(['properties', 'fa-circle-info', 'Properties']);
     items.push(['copy', 'fa-copy', 'Copy path']);
     items.push(['rename', 'fa-i-cursor', 'Rename']);
-    items.push(['delete', 'fa-trash', 'Delete']);
+    if (rel.startsWith('.recycle_bin/')) items.unshift(['restore', 'fa-trash-arrow-up', 'Restore']);
+    items.push(['delete', 'fa-trash', rel.startsWith('.recycle_bin/') ? 'Delete forever' : 'Delete']);
     const menu = document.getElementById('fileCtxMenu');
     menu.innerHTML = '<div class="ctx-head">' + escapeHtml(rel) + '</div>' + items.map(it =>
         '<button data-act="' + it[0] + '" class="' + (it[0]==='delete'?'danger':'') + '"><i class="fas ' + it[1] + ' w-4"></i>' + it[2] + '</button>').join('');
@@ -1551,6 +1554,7 @@ function showFileMenu(x, y, rel, isDir) {
         else if (act === 'terminalhere') openTerminalHere(rel, isDir);
         else if (act === 'properties') showProperties(rel, isDir);
         else if (act === 'rename') renameFile(rel);
+        else if (act === 'restore') restoreFromBin(rel);
         else if (act === 'delete') deleteFile(rel);
     });
 }
@@ -1788,19 +1792,27 @@ const PC_APPS = { vpc: ['Browser', 'fa-chrome'], console: ['Terminal', 'fa-termi
 function dxLowRamOn(){return document.body.classList.contains('mac-low-ram')||document.body.classList.contains('dx-low-ram')||localStorage.getItem('dxLowRam')!=='0';}
 function dxSnapArea(el){if(el.classList.contains('pc-window')){const d=document.getElementById('pcDesktop');const r=d.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height,ox:0,oy:0};}
  return{left:0,top:0,width:innerWidth,height:Math.max(240,innerHeight-64),ox:0,oy:0};}
-function dxSnapGhost(side,el){dxSnapGhostHide();if(!side||innerWidth<768||dxLowRamOn())return;const a=dxSnapArea(el);const g=document.createElement('div');g.id='dxSnapGhost';
- const w=side==='max'?a.width:Math.floor(a.width/2);g.style.left=(a.left+(side==='right'?a.width-w:0)+4)+'px';g.style.top=(a.top+4)+'px';
- g.style.width=(w-8)+'px';g.style.height=(a.height-8)+'px';document.body.appendChild(g);}
+function dxSnapRect(side,a){const hw=Math.floor(a.width/2),hh=Math.floor(a.height/2);
+ if(side==='max')return[0,0,a.width,a.height]; if(side==='left')return[0,0,hw,a.height];
+ if(side==='right')return[a.width-hw,0,hw,a.height]; if(side==='tl')return[0,0,hw,hh];
+ if(side==='tr')return[a.width-hw,0,hw,hh]; if(side==='bl')return[0,a.height-hh,hw,hh];
+ if(side==='br')return[a.width-hw,a.height-hh,hw,hh]; return null;}
+function dxSnapGhost(side,el){dxSnapGhostHide();if(!side||innerWidth<768||dxLowRamOn())return;const a=dxSnapArea(el);const r=dxSnapRect(side,a);if(!r)return;const g=document.createElement('div');g.id='dxSnapGhost';
+ g.style.left=(a.left+r[0]+4)+'px';g.style.top=(a.top+r[1]+4)+'px';
+ g.style.width=(r[2]-8)+'px';g.style.height=(r[3]-8)+'px';document.body.appendChild(g);}
 function dxSnapGhostHide(){const g=document.getElementById('dxSnapGhost');if(g)g.remove();}
-function dxSnapSide(e){if(innerWidth<768)return null;if(e.clientY<=10)return'max';if(e.clientX<=8)return'left';if(e.clientX>=innerWidth-8)return'right';return null;}
+function dxSnapSide(e){if(innerWidth<768)return null;const L=e.clientX<=8,R=e.clientX>=innerWidth-8;
+ if((L||R)&&e.clientY<=150)return L?'tl':'tr';
+ if((L||R)&&e.clientY>=innerHeight-150)return L?'bl':'br';
+ if(e.clientY<=10)return'max';if(L)return'left';if(R)return'right';return null;}
 function dxSaveRestoreGeom(el){if(el.dataset.snap)return;el.dataset.rl=el.offsetLeft;el.dataset.rt=el.offsetTop;el.dataset.rw=el.offsetWidth;el.dataset.rh=el.offsetHeight;}
-function dxSnapApply(el,side){if(!el||innerWidth<768)return false;dxSnapGhostHide();dxSaveRestoreGeom(el);const a=dxSnapArea(el);
- const w=side==='max'?a.width:Math.floor(a.width/2);el.style.left=(a.ox+(side==='right'?a.width-w:0))+'px';el.style.top=a.oy+'px';
- el.style.width=w+'px';el.style.height=a.height+'px';el.dataset.snap=side;el.dataset.max=side==='max'?'1':'0';
- if(el.classList.contains('run-window'))dxFocusRun(el);else pcFocus(el);return true;}
+function dxSnapApply(el,side){if(!el||innerWidth<768)return false;dxSnapGhostHide();dxSaveRestoreGeom(el);const a=dxSnapArea(el);const r=dxSnapRect(side,a);if(!r)return false;
+ el.style.left=(a.ox+r[0])+'px';el.style.top=(a.oy+r[1])+'px';
+ el.style.width=r[2]+'px';el.style.height=r[3]+'px';el.dataset.snap=side;el.dataset.max=side==='max'?'1':'0';
+ if(el.classList.contains('run-window'))dxFocusRun(el);else{pcFocus(el);dxWinPersist();}return true;}
 function dxSnapRestore(el){if(!el||!el.dataset.snap)return false;el.style.left=(el.dataset.rl||8)+'px';el.style.top=(el.dataset.rt||8)+'px';
  if(el.dataset.rw)el.style.width=el.dataset.rw+'px';if(el.dataset.rh)el.style.height=el.dataset.rh+'px';
- delete el.dataset.snap;el.dataset.max='0';const ic=el.querySelector('.pc-win-max i');if(ic)ic.className='fas fa-square';return true;}
+ delete el.dataset.snap;el.dataset.max='0';const ic=el.querySelector('.pc-win-max i');if(ic)ic.className='fas fa-square';if(el.classList.contains('pc-window'))dxWinPersist();return true;}
 function pcFocus(w) {
     if (!w) return;
     document.querySelectorAll('.pc-window.focused').forEach(x => x.classList.remove('focused'));
@@ -1811,14 +1823,44 @@ function pcFocus(w) {
     if (b) b.classList.add('active');
 }
 function pcSaveGeom(id, w) {
-    if (w.dataset.max === '1'||w.dataset.snap) return;
-    try { sessionStorage.setItem('pcGeom-' + id, JSON.stringify({l:w.offsetLeft,t:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight})); } catch(e) {}
+    if (w.dataset.max !== '1'&&!w.dataset.snap) {
+      try { localStorage.setItem('pcGeom-' + id, JSON.stringify({l:w.offsetLeft,t:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight})); } catch(e) {}
+    }
+    dxWinPersist();
+}
+let dxWinRestoring=false;
+function dxWinPersist(){
+    if(dxWinRestoring||window.parent!==window)return;
+    try{
+      const wins=[...document.querySelectorAll('.pc-window')].map(w=>({id:w.id.replace('win-',''),
+        l:w.offsetLeft,t:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight,
+        snap:w.dataset.snap||'',min:w.style.display==='none',
+        rl:w.dataset.rl||'',rt:w.dataset.rt||'',rw:w.dataset.rw||'',rh:w.dataset.rh||''}))
+        .filter(x=>PC_APPS[x.id]);
+      localStorage.setItem('dxWinStateV1',JSON.stringify(wins));
+    }catch(e){}
+}
+function dxWinRestore(){
+    if(window.parent!==window||new URLSearchParams(location.search).get('view'))return;
+    let wins=[]; try{wins=JSON.parse(localStorage.getItem('dxWinStateV1')||'[]');}catch(e){}
+    if(!Array.isArray(wins)||!wins.length||innerWidth<768)return;
+    dxWinRestoring=true;
+    wins.slice(0,6).forEach(st=>{ if(!PC_APPS[st.id])return; openApp(st.id);
+      const w=document.getElementById('win-'+st.id); if(!w)return;
+      if(st.rl)w.dataset.rl=st.rl; if(st.rt)w.dataset.rt=st.rt;
+      if(st.rw)w.dataset.rw=st.rw; if(st.rh)w.dataset.rh=st.rh;
+      if(st.snap){dxSnapApply(w,st.snap);}
+      else if(st.w){w.style.left=Math.max(0,st.l||8)+'px';w.style.top=Math.max(0,st.t||8)+'px';
+        w.style.width=st.w+'px';w.style.height=st.h+'px';}
+      if(st.min)w.style.display='none';
+    });
+    dxWinRestoring=false; dxWinPersist();
 }
 function openApp(id) {
     const app = PC_APPS[id];
     if (!app) return;
     const existing = document.getElementById('win-' + id);
-    if (existing) { existing.style.display = 'flex'; pcFocus(existing); return; }
+    if (existing) { existing.style.display = 'flex'; pcFocus(existing); dxWinPersist(); return; }
     const isM = window.innerWidth < 768;
     const desk = document.getElementById('pcDesktop');
     const dw = desk ? desk.clientWidth : window.innerWidth;
@@ -1828,7 +1870,7 @@ function openApp(id) {
     w.id = 'win-' + id;
     if (!isM) {
         let g = null;
-        try { g = JSON.parse(sessionStorage.getItem('pcGeom-' + id) || 'null'); } catch(e) {}
+        try { g = JSON.parse(localStorage.getItem('pcGeom-' + id) || sessionStorage.getItem('pcGeom-' + id) || 'null'); } catch(e) {}
         const cascade = (document.querySelectorAll('.pc-window').length % 5) * 28;
         const width = Math.min(g && g.w ? g.w : 760, Math.max(320, dw - 24));
         const height = Math.min(g && g.h ? g.h : 520, Math.max(240, dh - 24));
@@ -1908,9 +1950,9 @@ function openApp(id) {
         });
     }
     addTaskBtn(id, app[0], app[1]);
-    pcFocus(w);
+    pcFocus(w); dxWinPersist();
 }
-function minWin(id) { const w = document.getElementById('win-' + id); if (w) w.style.display = 'none'; }
+function minWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'none'; dxWinPersist(); } }
 function maxWin(id) {
     const w=document.getElementById('win-'+id); if(!w)return;
     if(w.dataset.snap==='max'){dxSnapRestore(w);}
@@ -1918,10 +1960,11 @@ function maxWin(id) {
     const ic=w.querySelector('.pc-win-max i'); if(ic)ic.className=w.dataset.max==='1'?'fas fa-window-restore':'fas fa-square';
     pcFocus(w);
 }
-function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; pcFocus(w); } }
+function focusWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'flex'; pcFocus(w); dxWinPersist(); } }
 function closeWin(id) {
     const w = document.getElementById('win-' + id); if (w) w.remove();
     const b = document.getElementById('task-' + id); if (b) b.remove();
+    dxWinPersist();
 }
 function addTaskBtn(id, name, ico) {
     const bar = document.getElementById('pcTaskApps');
@@ -3112,9 +3155,12 @@ function deleteFile(name) {
     });
 }
 function restoreFromBin(rel) {
+    const paths=selectedPaths(rel).filter(x=>x.startsWith('.recycle_bin/'));
     fetch('/api/copy-move',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({paths:[rel],dest:'',mode:'cut'})})
-      .then(r=>r.json()).then(d=>{Toast.fire({icon:d.status==='success'?'success':'error',title:d.msg});loadFiles(curPath);});
+        body:JSON.stringify({paths:paths.length?paths:[rel],dest:'',mode:'cut'})})
+      .then(r=>r.json()).then(d=>{Toast.fire({icon:d.status==='success'?'success':'error',
+        title:d.status==='success'?'Restored ✓':(d.msg||'Restore fail')});
+        multiSelected.clear();loadFiles(curPath);});
 }
 function emptyRecycleBin() {
     Swal.fire({title:'Empty Recycle Bin?',icon:'warning',background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonColor:'#e53e3e'})
@@ -3123,8 +3169,13 @@ function emptyRecycleBin() {
 
 /* ── Desktop / taskbar / start / flyouts ── */
 function pcIconClick(ev, app) {
-    document.querySelectorAll('.pc-icon.selected').forEach(x=>x.classList.remove('selected'));
-    ev.currentTarget.classList.add('selected');
+    const ic=ev.currentTarget;
+    if (ev.ctrlKey||ev.metaKey) { ic.classList.toggle('selected'); }
+    else if (!(ic.classList.contains('selected') &&
+        document.querySelectorAll('.pc-icon.selected').length>1)) {
+        document.querySelectorAll('.pc-icon.selected').forEach(x=>x.classList.remove('selected'));
+        ic.classList.add('selected');
+    }
     if (ev.detail === 0) openApp(app); // keyboard
 }
 function dxCtxMenu(x, y, items) {
@@ -3152,8 +3203,71 @@ function dxCtxMenu(x, y, items) {
     setTimeout(()=>{if(!done){document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',keys,true);btns[0]&&btns[0].focus();}},0);
     return m;
 }
+function dxWinMoveMode(el,mode){
+    if(!el)return; el.style.display='flex';
+    if(el.classList.contains('pc-window'))pcFocus(el); else dxFocusRun(el);
+    const step=ev=>ev.shiftKey?40:12;
+    const keys=ev=>{
+      if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();document.removeEventListener('keydown',keys,true);
+        if(el.classList.contains('pc-window'))pcSaveGeom(el.id.replace('win-',''),el); return;}
+      const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+      if(!d)return; ev.preventDefault(); ev.stopPropagation();
+      delete el.dataset.snap; el.dataset.max='0'; const s=step(ev);
+      if(mode==='move'){el.style.left=Math.max(0,el.offsetLeft+d[0]*s)+'px';
+        el.style.top=Math.max(0,el.offsetTop+d[1]*s)+'px';}
+      else{el.style.width=Math.max(320,el.offsetWidth+d[0]*s)+'px';
+        el.style.height=Math.max(220,el.offsetHeight+d[1]*s)+'px';}
+    };
+    document.addEventListener('keydown',keys,true);
+    if(window.Toast)Toast.fire({icon:'info',title:(mode==='move'?'Move':'Size')+': arrow key, Enter sesh'});
+}
+function dxTitlebarMenu(el,x,y){
+    const isPc=el.classList.contains('pc-window'), id=isPc?el.id.replace('win-',''):'';
+    const snapped=!!el.dataset.snap, maxed=el.dataset.max==='1';
+    const items=[
+      ['restore','fa-window-restore','Restore',()=>{el.style.display='flex';
+        if(snapped)dxSnapRestore(el); if(isPc)focusWin(id); else dxFocusRun(el);}],
+      ['move','fa-arrows-up-down-left-right','Move',()=>dxWinMoveMode(el,'move')],
+      ['size','fa-expand','Size',()=>dxWinMoveMode(el,'size')],
+      ['min','fa-minus','Minimize',()=>{if(isPc)minWin(id);else el.style.display='none';}],
+      ['max','fa-square',maxed?'Restore Down':'Maximize',()=>{
+        if(isPc)maxWin(id); else dxMaxRun(el);}],
+      ['sep'],
+      ['tl','fa-arrow-up-left','Snap Top-Left',()=>dxSnapApply(el,'tl')],
+      ['tr','fa-arrow-up-right','Snap Top-Right',()=>dxSnapApply(el,'tr')],
+      ['bl','fa-arrow-down-left','Snap Bottom-Left',()=>dxSnapApply(el,'bl')],
+      ['br','fa-arrow-down-right','Snap Bottom-Right',()=>dxSnapApply(el,'br')],
+      ['sep'],
+      ['close','fa-xmark','Close',()=>{if(isPc)closeWin(id);
+        else dxCloseOne(el.dataset.file,el.dataset.kind);}],
+    ];
+    const m=dxCtxMenu(x,y,items);
+    const dis=(act,off)=>{const i=items.findIndex(it=>it[0]===act);
+      const b=m&&m.querySelector('[data-i="'+i+'"]'); if(b)b.disabled=off;};
+    dis('restore',!snapped&&el.style.display!=='none');
+    dis('move',maxed); dis('size',maxed);
+    return m;
+}
+document.addEventListener('contextmenu',ev=>{
+    const t=ev.target.closest('.pc-win-title,.run-win-title'); if(!t)return;
+    const el=t.closest('.pc-window,.run-window'); if(!el)return;
+    ev.preventDefault(); ev.stopPropagation(); dxTitlebarMenu(el,ev.clientX,ev.clientY);
+},true);
+let dxShownDesktop=null;
 function dxShowDesktop() {
-    document.querySelectorAll('.pc-window,.run-window').forEach(w=>w.style.display='none');
+    if(dxShownDesktop){
+      const back=dxShownDesktop; dxShownDesktop=null;
+      back.forEach(w=>{if(document.contains(w)&&w.style.display==='none')w.style.display='flex';});
+      const top=[...back].filter(w=>document.contains(w)).pop();
+      if(top){if(top.classList.contains('pc-window'))pcFocus(top);else dxFocusRun(top);}
+      dxWinPersist(); return;
+    }
+    const vis=[...document.querySelectorAll('.pc-window,.run-window')]
+      .filter(w=>w.style.display!=='none');
+    if(!vis.length)return;
+    dxShownDesktop=vis;
+    vis.forEach(w=>w.style.display='none');
+    dxWinPersist();
 }
 function dxClockFlyout() {
     let f=document.getElementById('dxFlyout'); if(f){f.remove();return;}
@@ -3376,16 +3490,29 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('DOMContentLoaded', () => {
     dxApplyWallpaper(); /* wallpaper picker lazy: Settings khulle render */
     if (localStorage.getItem('dxFileView')==='grid') { const v=document.getElementById('viewFiles'); if(v)v.classList.add('files-grid'); }
+    setTimeout(()=>{try{dxWinRestore();}catch(e){}},450); /* reload-e window fire ashe */
     /* desktop wallpaper menu: macos.js exact Claude round3 */
     const bar=document.getElementById('pcTaskApps');
     if (bar) bar.addEventListener('contextmenu', ev => {
         const b=ev.target.closest('.pc-task-btn'); if(!b)return;
         ev.preventDefault();
         const id=b.id.replace('task-','');
+        const pins=(()=>{try{return JSON.parse(localStorage.getItem('dxDockPinsV2')||'[]');}catch(e){return[];}})();
+        const pinned=pins.includes(id);
         dxCtxMenu(ev.clientX, ev.clientY, [
             ['focus','fa-window-restore','Restore / Focus',()=>focusWin(id)],
             ['min','fa-minus','Minimize',()=>minWin(id)],
             ['max','fa-square','Maximize / Restore',()=>maxWin(id)],
+            ['sep'],
+            ['tl','fa-arrow-up-left','Snap Top-Left',()=>{const w=document.getElementById('win-'+id);if(w)dxSnapApply(w,'tl');}],
+            ['tr','fa-arrow-up-right','Snap Top-Right',()=>{const w=document.getElementById('win-'+id);if(w)dxSnapApply(w,'tr');}],
+            ['bl','fa-arrow-down-left','Snap Bottom-Left',()=>{const w=document.getElementById('win-'+id);if(w)dxSnapApply(w,'bl');}],
+            ['br','fa-arrow-down-right','Snap Bottom-Right',()=>{const w=document.getElementById('win-'+id);if(w)dxSnapApply(w,'br');}],
+            ['sep'],
+            [pinned?'unpin':'pin','fa-thumbtack',pinned?'Unpin from Dock':'Pin to Dock',()=>{
+              let v=pins; v=pinned?v.filter(x=>x!==id):[...v,id];
+              localStorage.setItem('dxDockPinsV2',JSON.stringify(v));
+              if(window.__macDockRender)window.__macDockRender();}],
             ['close','fa-xmark','Close window',()=>closeWin(id)],
         ]);
     });
@@ -3414,7 +3541,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ['refresh','fa-rotate','Refresh (F5)',()=>loadFiles(curPath)],
             ['bin','fa-trash','Recycle Bin',()=>loadFiles('.recycle_bin')],
         ];
-        if (curPath==='.recycle_bin') items.push(['empty','fa-trash-can','Empty Recycle Bin',()=>emptyRecycleBin()]);
+        if (curPath==='.recycle_bin'){items.push(['restoreall','fa-trash-arrow-up','Restore All',()=>{
+            const rels=fileList.map(f=>f.rel_path).filter(x=>x.startsWith('.recycle_bin/'));
+            if(!rels.length)return; multiSelected=new Set(rels); restoreFromBin(rels[0]);}]);
+          items.push(['empty','fa-trash-can','Empty Recycle Bin',()=>emptyRecycleBin()]);}
         dxCtxMenu(ev.clientX, ev.clientY, items);
     });
 });

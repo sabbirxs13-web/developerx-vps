@@ -6,7 +6,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const APPS=[
  ['files','Files','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
  ['vpc','Browser','fa-globe','dock-browser'],['processes','Processes','fa-microchip','dock-processes'],
- ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc']];
+ ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc'],['trash','Trash','fa-trash','dock-trash']];
 const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
 let activeApp='DeveloperX', batteryTxt='';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -75,7 +75,12 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
      const items=[['open','fa-arrow-up-right-from-square','Open',()=>b.click()],
        ['show','fa-window-restore','Show Windows',()=>{if(w)focusWin(id);else b.click();}],
        [pinned?'unpin':'pin','fa-thumbtack',pinned?'Unpin from Dock':'Pin to Dock',()=>{let v=dockPins();v=pinned?v.filter(x=>x!==id):[...v,id];savePins(v);render();toast((pinned?'Unpinned: ':'Pinned: ')+b.dataset.label);}],
-       ['sep'],['quit','fa-xmark','Quit',()=>{if(w)closeWin(id);setTimeout(render,60);} ]];
+       ['sep'],
+       ['tl','fa-arrow-up-left','Snap Top-Left',()=>{if(w&&window.dxSnapApply)dxSnapApply(w,'tl');}],
+       ['tr','fa-arrow-up-right','Snap Top-Right',()=>{if(w&&window.dxSnapApply)dxSnapApply(w,'tr');}],
+       ['bl','fa-arrow-down-left','Snap Bottom-Left',()=>{if(w&&window.dxSnapApply)dxSnapApply(w,'bl');}],
+       ['br','fa-arrow-down-right','Snap Bottom-Right',()=>{if(w&&window.dxSnapApply)dxSnapApply(w,'br');}],
+       ['sep'],['close','fa-xmark','Close',()=>{if(w)closeWin(id);setTimeout(render,60);} ]];
      if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);};});
   const tr=pin.querySelector('[data-trash]'); if(tr)tr.onclick=()=>{openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);};
   updateProcBadge();
@@ -94,7 +99,7 @@ function transformWindow(w){ if(w.dataset.macDone)return; const title=w.querySel
 }
 function genieMinimize(w,appId){ if(!w||w.style.display==='none'||w.dataset.dxMinimizing)return;
  const target=document.querySelector('#macDockPinned [data-app="'+appId+'"]')||$('#pcStartBtn');
- const finish=()=>{w.style.display='none';delete w.dataset.dxMinimizing;};
+ const finish=()=>{w.style.display='none';delete w.dataset.dxMinimizing;if(window.dxWinPersist)dxWinPersist();};
  if(!target||!w.animate||localStorage.getItem('dxReduceMotion')==='1'){finish();return;}
  w.dataset.dxMinimizing='1'; const r=w.getBoundingClientRect(),t=target.getBoundingClientRect();
  const dx=(t.left+t.width/2)-(r.left+r.width/2), dy=(t.top+t.height/2)-(r.top+r.height/2);
@@ -274,6 +279,10 @@ function desktopIcons(){
    group.forEach(x=>x.classList.remove('dx-dragging'));
    if(moved){ if(snapOn())group.forEach(x=>{x.style.left=Math.round(x.offsetLeft/GW)*GW+8+'px';
       x.style.top=TOP+Math.round((x.offsetTop-TOP)/GH)*GH+'px';});
+    if(group.length===1){const x=group[0],o=orig[0];
+     const hit=icons().find(y=>y!==x&&Math.abs(y.offsetLeft-x.offsetLeft)<GW/2&&
+       Math.abs(y.offsetTop-x.offsetTop)<GH/2);
+     if(hit){hit.style.left=o[1]+'px';hit.style.top=o[2]+'px';}}
     persist(); desk.dataset.dxSuppressClick='1'; setTimeout(()=>delete desk.dataset.dxSuppressClick,250);} };
   addEventListener('pointermove',mv); addEventListener('pointerup',up);
  });
@@ -293,6 +302,23 @@ function desktopIcons(){
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
    if(band)band.remove(); else icons().forEach(i=>i.classList.remove('selected'));};
   addEventListener('pointermove',mv); addEventListener('pointerup',up);
+ });
+ // Rail icon right-click: Open / Pin-Unpin Dock / Close
+ wrap.addEventListener('contextmenu',e=>{
+  const ic=e.target.closest('.pc-icon'); if(!ic)return;
+  e.preventDefault(); e.stopPropagation();
+  const id=ic.dataset.app, label=(ic.querySelector('span')||{}).textContent||id;
+  const pinned=dockPins().includes(id), w=document.getElementById('win-'+id);
+  const items=[
+   ['open','fa-arrow-up-right-from-square','Open '+label,()=>openMacApp(id)],
+   [pinned?'unpin':'pin','fa-thumbtack',pinned?'Unpin from Dock':'Pin to Dock',()=>{
+     let v=dockPins(); v=pinned?v.filter(x=>x!==id):[...v,id];
+     savePins(v); if(window.__macDockRender)window.__macDockRender();
+     toast((pinned?'Unpinned: ':'Pinned: ')+label);}],
+   ['sep'],
+   ['close','fa-xmark','Close',()=>{if(w)closeWin(id);
+     if(window.__macDockRender)setTimeout(window.__macDockRender,60);} ]];
+  if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);
  });
  // Desktop wallpaper menu exact; native context menu everywhere else
  function desktopMenu(x,y){
