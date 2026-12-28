@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r18">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r19">
 </head>
 <body class="min-h-screen">
 
@@ -1614,7 +1614,15 @@ let previewZoom = 1;
 let dxModalReturnFocus = null; /* Round16: dialog close-e focus opener-e fire */
 function dxModalRestoreFocus(){ const t=dxModalReturnFocus; dxModalReturnFocus=null;
     if(t&&document.contains(t)&&t.offsetParent!==null){try{t.focus({preventScroll:true});}catch(e){}} }
+function dxReleasePreviewMedia() { /* Round19: switch/close-e decode buffer chere dao */
+    const m = document.getElementById('previewMedia'); if (!m) return;
+    try { m.pause(); } catch(e){}
+    if (document.pictureInPictureElement === m) document.exitPictureInPicture().catch(()=>{});
+    m.removeAttribute('src'); try { m.load(); } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const m = dxMediaEl(); if (m && !m.paused) m.pause(); } });
 function previewFile(rel) {
+    dxReleasePreviewMedia();
     dxModalReturnFocus = document.activeElement;
     const e = extOf(rel);
     const url = '/preview/' + encodeURI(rel);
@@ -1628,7 +1636,7 @@ function previewFile(rel) {
         body.innerHTML = '<iframe src="' + url + '" style="width:100%;height:74vh;border:0;background:#fff"></iframe>';
     } else if (MEDIA_EXT[e] === 'audio' || MEDIA_EXT[e] === 'video') {
         const tag = MEDIA_EXT[e];
-        body.innerHTML = '<div style="width:min(760px,100%)"><' + tag + ' id="previewMedia" controls autoplay playsinline preload="metadata" src="' + url + '" style="width:100%;max-height:70vh"></' + tag + '>' +
+        body.innerHTML = '<div style="width:min(760px,100%)"><' + tag + ' id="previewMedia" controls playsinline preload="metadata" src="' + url + '" style="width:100%;max-height:70vh"></' + tag + '>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;padding:8px 0 2px">' +
           '<button class="icon-btn" title="Back 10 seconds" aria-label="Back 10 seconds" onclick="dxMediaSeek(-10)"><i class="fas fa-rotate-left"></i> 10s</button>' +
           '<button class="icon-btn" title="Forward 10 seconds" aria-label="Forward 10 seconds" onclick="dxMediaSeek(10)">10s <i class="fas fa-rotate-right"></i></button>' +
@@ -1657,6 +1665,7 @@ function closePreview() {
     const m=document.getElementById('previewModal');
     if(m.classList.contains('hidden')) return;
     m.classList.add('hidden');
+    dxReleasePreviewMedia();
     document.getElementById('previewBody').innerHTML = '';
     dxModalRestoreFocus();
 }
@@ -1875,6 +1884,10 @@ function setEditorDirty() {
     return dirty;
 }
 function editFile(name) {
+    const _modal = document.getElementById('editModal');
+    if (!_modal.classList.contains('hidden') && editingFileName && editingFileName !== name && setEditorDirty()
+        && !confirm('Unsaved changes ache. Onno file khulle hariye jabe — sure?')) return;
+    clearTimeout(window.dxEditorSaveT);
     dxModalReturnFocus = document.activeElement;
     editingFileName = name;
     document.getElementById('editTitle').innerText = 'Editing: ' + name;
@@ -1886,12 +1899,15 @@ function editFile(name) {
         const e = document.getElementById('editor');
         e.value = data.content; editorOriginal = data.content; editorFindIdx = -1;
         document.getElementById('editor-find').value = '';
-        document.getElementById('editor-status').innerText = '';
+        document.getElementById('editor-status').innerText = data.content.length > 60000 ? 'Large file — plain text mode (low RAM)' : '';
         document.getElementById('editModal').classList.remove('hidden');
         setTimeout(() => { syncEditor(); e.scrollTop = 0; e.scrollLeft = 0; syncScroll(); e.focus(); }, 60);
     }).catch(err => Toast.fire({ icon: 'error', title: String(err.message || err) }));
 }
+let dxEditorSaving = false;
 function saveFile() {
+    if (dxEditorSaving) return; /* ekbare ekta save — autosave double-fire na */
+    dxEditorSaving = true;
     const btn = document.getElementById('editor-save-btn');
     const status = document.getElementById('editor-status');
     btn.disabled = true; status.innerText = 'Saving…'; status.className = 'text-cyan-300';
@@ -1907,10 +1923,16 @@ function saveFile() {
                 if (typeof loadFiles === 'function') loadFiles(curPath || '');
             } else { status.innerText = 'Save failed'; status.className = 'text-red-400'; Toast.fire({ icon: 'error', title: stripHtml(d.msg || 'Error') }); }
         }).catch(() => { status.innerText = 'Save failed'; status.className = 'text-red-400'; Toast.fire({ icon: 'error', title: 'Network error — save hoyni' }); })
-        .finally(() => { btn.disabled = false; });
+        .finally(() => { btn.disabled = false; dxEditorSaving = false;
+            if (typeof DXS !== 'undefined' && DXS.editorAutosave && editingFileName
+                && !document.getElementById('editModal').classList.contains('hidden') && setEditorDirty()) {
+                clearTimeout(window.dxEditorSaveT);
+                window.dxEditorSaveT = setTimeout(() => { if (setEditorDirty()) saveFile(); }, 1200);
+            } });
 }
 function closeEdit() {
     if (setEditorDirty() && !confirm('Unsaved changes ache. Close korle hariye jabe — sure?')) return;
+    clearTimeout(window.dxEditorSaveT); clearTimeout(window.dxCountT); /* discard kora change autosave pore save korbe na */
     document.getElementById('editModal').classList.add('hidden');
     dxModalRestoreFocus();
 }
@@ -1924,9 +1946,13 @@ function syncEditor() {
     if (!e || !c) return;
     let code = e.value; c.textContent = code + (code.endsWith('\n') ? ' ' : '');
     const info = editorLang(editingFileName);
-    c.className = 'language-' + info.lang;
-    if (window.Prism && info.lang !== 'none' && Prism.languages[info.lang]) Prism.highlightElement(c);
-    if (g) { const n = code.split('\n').length; g.textContent = Array.from({length:n}, (_,i) => i+1).join('\n'); }
+    const large = code.length > 60000; /* Round19: boro file-e Prism na — plain text, 1 DOM node */
+    c.className = large ? '' : 'language-' + info.lang;
+    clearTimeout(window.dxHlT);
+    if (!large && window.Prism && info.lang !== 'none' && Prism.languages[info.lang])
+        window.dxHlT = setTimeout(() => { try { Prism.highlightElement(c); } catch(err){} }, 250); /* prottek keystroke-e full highlight na */
+    if (g) { const n = code.split('\n').length;
+        if (g._dxLines !== n) { g._dxLines = n; g.textContent = Array.from({length:n}, (_,i) => i+1).join('\n'); } }
     setEditorDirty(); syncScroll(); dxEditorCount();
     if (typeof DXS !== 'undefined' && DXS.editorAutosave && editingFileName) {
         clearTimeout(window.dxEditorSaveT);
@@ -1994,7 +2020,8 @@ function editorReplace(all) {
     if (all) {
         const n = e.value.split(q).length - 1;
         if (!n) { status.innerText = 'Not found'; status.className = 'text-red-400'; return; }
-        e.value = e.value.split(q).join(r); editorFindIdx = -1; syncEditor();
+        e.focus(); e.select(); document.execCommand('insertText', false, e.value.split(q).join(r)); /* native undo thake */
+        editorFindIdx = -1; syncEditor();
         status.innerText = n + ' replaced'; status.className = 'text-emerald-400'; e.focus(); return;
     }
     const sel = e.value.slice(e.selectionStart, e.selectionEnd);
@@ -3300,7 +3327,7 @@ function dxEntry(file) { if (!runWins.has(file)) runWins.set(file, {}); return r
 function dxCloseOne(file, kind) {
     const top = dxTopWin(); if (top) { top.__dxCloseOne(file, kind); return; }
     const e = runWins.get(file); if (!e || !e[kind]) return;
-    clearInterval(e[kind].timer);
+    clearTimeout(e[kind].timer); clearInterval(e[kind].timer);
     if (e[kind].el._dockBtn) e[kind].el._dockBtn.remove();
     e[kind].el.remove(); delete e[kind];
     if (!e.log && !e.browser) runWins.delete(file);
@@ -3719,7 +3746,7 @@ function dxCalculator() {
           renderHist(); expr=out;
         }catch(err){ expr='Error'; }
       }
-      else expr=(expr==='Error'?'':expr)+k;
+      else if (expr.length < 200) expr=(expr==='Error'?'':expr)+k;
       disp.textContent=expr||'0'; disp.scrollLeft=disp.scrollWidth;
     };
     wrap.querySelectorAll('.calc-grid button').forEach(b=>b.onclick=()=>{press(b.dataset.k);disp.focus();});
@@ -3757,8 +3784,9 @@ function dxClock() {
     let tmRun=false,tmLeft=5*60000,tmEnd=0;
     const swNow=()=>swBase+(swRun?Date.now()-swStart:0);
     const tmNow=()=>tmRun?tmEnd-Date.now():tmLeft;
-    function beep(){ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.7);}catch(err){} }
+    function beep(){ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ctx.destination);o.onended=()=>{try{ctx.close();}catch(e){}};o.start();o.stop(ctx.currentTime+.7);}catch(err){} }
     function tick(){
+      if (!el.isConnected) return; /* close hoye gele chain ekhanei sesh */
       const now=new Date();
       if(el.style.display!=='none'&&!document.hidden){
         $('dxClockNow').textContent=now.toLocaleTimeString([],{hour12:false});
@@ -4526,14 +4554,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r18"></script>
+<script src="/static/macos.js?v=20261228r19"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r18';
+  s.src = '/static/tunnel.js?v=20261228r19';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

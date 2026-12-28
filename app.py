@@ -2847,6 +2847,8 @@ def web_edit_file(name):
     if request.method == 'POST':
         log_activity("file:edit", f"Updated file content: {name}")
         content = request.json.get('content')
+        if content is None or len(content.encode('utf-8', 'replace')) > 256 * 1024:
+            return jsonify({"status": "error", "msg": "File onek boro (256KB+) — editor-e save hobe na, Download use koro"}), 413
         try:
             with open(path, 'w', encoding='utf-8') as f: 
                 f.write(content)
@@ -2863,8 +2865,8 @@ def web_edit_file(name):
     
     if not os.path.isfile(path):
         return jsonify({"status": "error", "msg": "File not found"}), 404
-    if os.path.getsize(path) > 2 * 1024 * 1024:
-        return jsonify({"status": "error", "msg": "File onek boro (2MB+) — editor-e khola jabe na, Download/Preview use koro"}), 413
+    if os.path.getsize(path) > 256 * 1024:  # Round19: textarea layout boro file-e freeze kore (1MB ~37s)
+        return jsonify({"status": "error", "msg": "File onek boro (256KB+) — editor-e khola jabe na, Download/Preview use koro"}), 413
     with open(path, 'rb') as f:
         raw = f.read()
     if b'\x00' in raw[:8192]:
