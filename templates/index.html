@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r15">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r16">
 </head>
 <body class="min-h-screen">
 
@@ -1599,7 +1599,11 @@ function openFileEntry(rel, isDir) {
     Toast.fire({ icon: 'info', title: 'Preview nai — Download koro: ' + rel.split('/').pop() });
 }
 let previewZoom = 1;
+let dxModalReturnFocus = null; /* Round16: dialog close-e focus opener-e fire */
+function dxModalRestoreFocus(){ const t=dxModalReturnFocus; dxModalReturnFocus=null;
+    if(t&&document.contains(t)&&t.offsetParent!==null){try{t.focus({preventScroll:true});}catch(e){}} }
 function previewFile(rel) {
+    dxModalReturnFocus = document.activeElement;
     const e = extOf(rel);
     const url = '/preview/' + encodeURI(rel);
     document.getElementById('previewTitle').textContent = rel;
@@ -1618,6 +1622,8 @@ function previewFile(rel) {
         body.innerHTML = '<p class="text-gray-400 text-xs">Preview support nai — Download koro.</p>';
     }
     document.getElementById('previewModal').classList.remove('hidden');
+    const cb=document.querySelector('#previewModal button[onclick="closePreview()"]');
+    if(cb){cb.setAttribute('aria-label','Close preview'); try{cb.focus({preventScroll:true});}catch(e){}}
 }
 function zoomPreview(d) {
     previewZoom = d === 0 ? 1 : Math.min(4, Math.max(0.25, previewZoom + d * 0.25));
@@ -1625,8 +1631,11 @@ function zoomPreview(d) {
     if (img) img.style.transform = 'scale(' + previewZoom + ')';
 }
 function closePreview() {
-    document.getElementById('previewModal').classList.add('hidden');
+    const m=document.getElementById('previewModal');
+    if(m.classList.contains('hidden')) return;
+    m.classList.add('hidden');
     document.getElementById('previewBody').innerHTML = '';
+    dxModalRestoreFocus();
 }
 function sortFiles(key) {
     if (fileSort.key === key) fileSort.dir *= -1;
@@ -1843,6 +1852,7 @@ function setEditorDirty() {
     return dirty;
 }
 function editFile(name) {
+    dxModalReturnFocus = document.activeElement;
     editingFileName = name;
     document.getElementById('editTitle').innerText = 'Editing: ' + name;
     const info = editorLang(name);
@@ -1879,6 +1889,7 @@ function saveFile() {
 function closeEdit() {
     if (setEditorDirty() && !confirm('Unsaved changes ache. Close korle hariye jabe — sure?')) return;
     document.getElementById('editModal').classList.add('hidden');
+    dxModalRestoreFocus();
 }
 function syncScroll() {
     const e = document.getElementById('editor'), h = document.getElementById('highlight-layer'), g = document.getElementById('editor-gutter');
@@ -2176,8 +2187,15 @@ function dxFocusNextVisible(exclude){
       .sort((a,b)=>(+b.style.zIndex||0)-(+a.style.zIndex||0));
     document.querySelectorAll('.pc-window.focused,.run-window.focused').forEach(x=>x.classList.remove('focused'));
     document.querySelectorAll('.pc-task-btn.active').forEach(x=>x.classList.remove('active'));
-    const next=vis[0]; if(!next)return;
+    const next=vis[0];
+    if(!next){ /* sesh window bondho — focus dock-e, body-te na (keyboard hariye jay) */
+        const d=document.querySelector('#pcTaskApps button:not([disabled]),.mac-dock button:not([disabled])');
+        if(d){try{d.focus({preventScroll:true});}catch(e){}} return; }
     if(next.classList.contains('run-window'))dxFocusRun(next); else pcFocus(next);
+    /* Round16: DOM focus-o porer window-te — close/min button remove/hide hole
+       focus body-te pore keyboard user hariye jeto. Window nijei focus ney
+       (tabindex=-1), tai Enter-e bhul kore close button press hoy na. */
+    next.tabIndex=-1; try{next.focus({preventScroll:true});}catch(e){}
 }
 window.dxFocusNextVisible=dxFocusNextVisible;
 function minWin(id) { const w = document.getElementById('win-' + id); if (w) { w.style.display = 'none'; dxFocusNextVisible(w); dxWinPersist(); } }
@@ -2747,11 +2765,11 @@ function createTerminalTab(id, name, mode) {
     tab.term.attachCustomKeyEventHandler(e => {
         if (e.type === 'keydown' && e.key === 'Enter' && (e.isComposing || e.keyCode === 229 || tab.composing)) return false;
         if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-            if (tab.term.hasSelection()) {
+            if (e.shiftKey || tab.term.hasSelection()) { /* Ctrl+Shift+C copy; Ctrl+C selection thakle copy, na thakle SIGINT */
                 // text selected + Ctrl+C = COPY (program kill হবে না)
                 e.preventDefault();
                 const sel = tab.term.getSelection();
-                navigator.clipboard.writeText(sel).then(() => { tab.term.clearSelection(); }).catch(() => {});
+                if (sel) navigator.clipboard.writeText(sel).then(() => { tab.term.clearSelection(); }).catch(() => {});
                 return false;
             }
             return true;  // selection নেই → ^C যায় → program kill
@@ -2855,8 +2873,9 @@ function termSearchRun(step) {
     const inp = document.getElementById('termSearchInput'), cnt = document.getElementById('termSearchCount');
     const tab = termTabs[activeTermIdx]; if (!inp || !tab || !tab.term) return;
     const q = inp.value.trim(), hits = termSearchMatches(q);
-    if (!q) { cnt.textContent = ''; dxTermSearchIdx = -1; return; }
-    if (!hits.length) { cnt.textContent = '0 match'; dxTermSearchIdx = -1; return; }
+    if (!q) { cnt.textContent = ''; inp.removeAttribute('aria-invalid'); dxTermSearchIdx = -1; return; }
+    if (!hits.length) { cnt.textContent = '0 match'; inp.setAttribute('aria-invalid','true'); dxTermSearchIdx = -1; return; }
+    inp.removeAttribute('aria-invalid');
     dxTermSearchIdx = step === 0 ? Math.min(Math.max(dxTermSearchIdx, 0), hits.length - 1)
         : (dxTermSearchIdx + step + hits.length) % hits.length;
     const h = hits[dxTermSearchIdx];
@@ -2866,6 +2885,8 @@ function termSearchRun(step) {
 function termSearchKey(ev) {
     if (ev.key === 'Escape') { ev.preventDefault(); termSearchToggle(false); }
     else if (ev.key === 'Enter') { ev.preventDefault(); termSearchRun(ev.shiftKey ? -1 : 1); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); termSearchRun(1); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); termSearchRun(-1); }
 }
 function clearTerminal() {
     const tab = termTabs[activeTermIdx];
@@ -4363,7 +4384,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r15"></script>
+<script src="/static/macos.js?v=20261228r16"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
