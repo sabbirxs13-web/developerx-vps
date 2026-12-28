@@ -220,3 +220,4 @@ body.mac-reduce-motion *,body.mac-reduce-motion *::before,body.mac-reduce-motion
 body :focus-visible{outline:3px solid #fff!important;outline-offset:2px!important;box-shadow:0 0 0 6px #0284c7!important}
 #macMenuBar button:focus-visible{outline-offset:-1px!important}
 .mac-overlay input:focus-visible,.dx-start-box>input:focus-visible{outline-offset:0!important}
+.dock-camera{background:#2563EB!important}.pc-icon[data-app=camera] .pc-ico,#pcIcons .pc-icon[data-app=camera] .pc-ico{background:#2563EB!important}
