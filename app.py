@@ -455,7 +455,7 @@ def get_user_path():
         elif _seed_name in ('WinClean.bat', 'winclean.py') and os.path.exists(_seed) and os.path.exists(_dest):
             try:
                 with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
-                if 'dx-seed-winclean-v1' not in _old:
+                if 'dx-seed-winclean-v2' not in _old:
                     shutil.copyfile(_seed, _dest)
             except Exception: pass
         elif _seed_name == 'automation_buy.py' and os.path.exists(_seed) and os.path.exists(_dest):
@@ -1763,7 +1763,7 @@ _DX_SETTINGS_LOCK = threading.Lock()
 _DX_SETTINGS_DEFAULTS = {
     'lowRam': True, 'statsInterval': 15000, 'filePollInterval': 15000,
     'processPollInterval': 20000, 'notifPollInterval': 60000,
-    'vpcQuality': 60, 'vpcTabCap': 3, 'vpcBlockAds': True,
+    'vpcQuality': 50, 'vpcTabCap': 2, 'vpcBlockAds': True,
     'botAutoRestart': True, 'logLines': 200,
 }
 def _dx_settings_path(user_dir=None):
@@ -1807,8 +1807,8 @@ def api_settings():
         data = request.get_json(silent=True) or {}
         saved = _dx_save_settings(data.get('settings', data))
         try:
-            VPC_STATE['quality'] = max(30, min(92, int(saved.get('vpcQuality', 60))))
-            VPC_STATE['tab_cap'] = max(1, min(6, int(saved.get('vpcTabCap', 3))))
+            VPC_STATE['quality'] = max(30, min(50, int(saved.get('vpcQuality', 50))))
+            VPC_STATE['tab_cap'] = max(1, min(2, int(saved.get('vpcTabCap', 2))))
             VPC_STATE['block_ads'] = bool(saved.get('vpcBlockAds', True))
         except Exception:
             pass
@@ -1921,7 +1921,7 @@ def stats():
         _sig = os.path.join(get_user_path(), '.winclean_signal')
         if os.path.exists(_sig):
             os.remove(_sig)
-            try: VPC_CMD_Q.put(VPC_STOP)
+            try: _vpc_stop()
             except Exception: pass
             VPC_STATE['ready'] = False; VPC_STATE['tabs'] = 0
             import gc as _gc; _gc.collect()
@@ -2212,6 +2212,45 @@ def terminal():
     cwd = get_term_cwd(user, term_id)
     cwd_disp = rel_cwd(cwd, user_dir)
 
+    # PowerShell-like aliases (lightweight translation, no pwsh process) +
+    # simulated sudo/root: allowlisted coding commands run as normal user.
+    _ps_alias = {
+        'get-childitem': 'ls', 'gci': 'ls', 'get-content': 'cat', 'gc': 'cat',
+        'remove-item': 'rm', 'ri': 'rm', 'copy-item': 'cp', 'cpi': 'cp',
+        'move-item': 'mv', 'mi': 'mv', 'rename-item': 'mv', 'set-location': 'cd',
+        'sl': 'cd', 'get-location': 'pwd', 'gl': 'pwd', 'clear-host': 'clear',
+        'write-host': 'echo', 'write-output': 'echo', 'get-command': 'which',
+        'gcm': 'which', 'get-process': 'ps', 'gps': 'ps', 'stop-process': 'kill',
+        'new-item': 'touch',
+    }
+    _sudo_allow = {'ls','cat','echo','mkdir','touch','cp','mv','rm','pwd','whoami','id','df','du','ps','kill','python','python3','pip','pip3','node','npm','npx','git','which','dir','type','del','copy','move','ren','get-childitem','get-content','remove-item','copy-item','move-item'}
+    _sudo_note = ''
+    _m_sudo = re.match(r'^(?:sudo|root)\s+(.+)$', cmd, re.I)
+    if _m_sudo:
+        _inner = _m_sudo.group(1).strip()
+        _inner_base = (_split_cmd(_inner)[0] if _split_cmd(_inner) else '').lower()
+        if _inner_base not in _sudo_allow:
+            console_logs[log_key] += '<span style="color:#fbbf24;">sudo/root simulated: real root nai Render container-e. Allowlist coding command cholbe (ls/cat/mkdir/cp/mv/rm/python/pip/node/npm/git/ps/kill); system/apt/chmod/chown cholbe na.</span>\n'
+            return jsonify({"status": "success", "cwd": cwd_disp})
+        cmd = _inner
+        _sudo_note = '<span style="color:#38bdf8;">[sudo simulated — real root na, normal user hisebe cholche]</span>\n'
+        console_logs[log_key] += _sudo_note
+    _first = cmd.split(None, 1)[0].lower() if cmd.split() else ''
+    if _first in _ps_alias:
+        _rest = cmd[len(cmd.split(None,1)[0]):].strip()
+        if _first == 'new-item' and re.search(r'-ItemType\s+Directory', _rest, re.I):
+            _rest = re.sub(r'-ItemType\s+Directory', '', _rest, flags=re.I).strip()
+            _rest = re.sub(r'-(?:Path|Name)\s+', '', _rest, flags=re.I).strip()
+            cmd = 'mkdir ' + _rest
+        else:
+            _rest = re.sub(r'-(?:Path|LiteralPath)\s+', '', _rest, flags=re.I)
+            _rest = re.sub(r'-Recurse\b', '-r', _rest, flags=re.I)
+            _rest = re.sub(r'-Force\b', '-f', _rest, flags=re.I)
+            cmd = _ps_alias[_first] + ((' ' + _rest) if _rest else '')
+    elif re.match(r'^[A-Za-z]+-[A-Za-z]+(?:\s|$)', cmd):
+        console_logs[log_key] += '<span style="color:#fbbf24;">PowerShell alias bujhlam na: Get-ChildItem, Get-Content, Remove-Item, Copy-Item, Move-Item, New-Item, Set-Location, Get-Location, Clear-Host, Write-Host, Get-Process, Stop-Process cholbe.</span>\n'
+        return jsonify({"status": "success", "cwd": cwd_disp})
+
     # Linux server terminal: support normal shell syntax (&&, ;, |, redirects).
     # A leading cd updates this terminal tab's persistent cwd.
     if os.name != 'nt' and (any(op in cmd for op in ('&&', '||', ';', '|', '>', '<'))
@@ -2387,7 +2426,9 @@ def terminal():
 
     if base == 'help':
         console_logs[log_key] += (
-            'Built-in commands: cd · pwd · ls · cat · echo · mkdir · touch · rm · cp · mv · whoami · date · clear · help\n'
+            'Built-in: cd · pwd · ls/dir · cat/type · echo · mkdir · touch · rm/del · cp/copy · mv/move · whoami · date · clear/cls · help\n'
+            '  PowerShell alias: Get-ChildItem · Get-Content · Remove-Item · Copy-Item · Move-Item · New-Item · Set-Location · Get-Location · Clear-Host · Write-Host · Get-Process\n'
+            '  sudo <coding command> → simulated (real root nai)\n'
             '  pip install <pkg>      → install into your lib_env\n'
             '  pip uninstall <pkg>    → remove package\n'
             '  python3 <file> [args]  → run a python script\n'
@@ -2712,11 +2753,14 @@ def terminal():
         _start_term_thread(run_process, args=(target_cmd,), daemon=True)
         return jsonify({"status":"success", "msg":"Executing pip... 🛠️", "cwd": cwd_disp})
 
-    elif cmd.startswith(('powershell ', 'pwsh ')) or cmd.startswith('$') or re.match(r'^[A-Za-z]+-[A-Za-z]+(?:\s|$)', cmd):
+    elif cmd.startswith(('powershell ', 'pwsh ')) or cmd.startswith('$'):
         # PowerShell কমান্ড (Get-Process, Set-Location, Remove-Item...) — UTF-8 আউটপুট ফিক্স সহ
         if cmd.startswith('powershell '): ps_cmd = cmd[11:].strip()
         elif cmd.startswith('pwsh '): ps_cmd = cmd[5:].strip()
         else: ps_cmd = cmd
+        if os.name != 'nt':
+            console_logs[log_key] += '<span style="color:#38bdf8;">PowerShell-like mode: real pwsh na (RAM bachate), alias command cholbe — Get-ChildItem / Get-Content / Remove-Item / Set-Location / Write-Host.</span>\n'
+            return jsonify({"status":"success", "msg":"PowerShell-like alias mode", "cwd": cwd_disp})
         target_cmd = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
                       '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' + ps_cmd]
         _start_term_thread(run_process, args=(target_cmd,), daemon=True)
@@ -3089,11 +3133,19 @@ VPC_RESP_Q = _vpcq.Queue()
 VPC_STOP = '__VPC_STOP__'
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 PROXY_FILE = os.path.join(APP_DIR, 'proxies.txt')
-VPC_WORK = {'fp_seq': 0, 'last_act': 0.0, 'last_ip': 0.0, 'last_shot_dir': ''}
+VPC_WORK = {'fp_seq': 0, 'last_act': 0.0, 'last_viewer': 0.0, 'last_ip': 0.0, 'last_shot_dir': '', 'running': False}
+
+def _vpc_stop():
+    # Duplicate WinClean/idle signals must not leave a stale STOP that kills
+    # the next browser worker.
+    if VPC_WORK.get('running'):
+        VPC_WORK['running'] = False
+        VPC_CMD_Q.put(VPC_STOP)
+    VPC_STATE.update({'ready': False, 'shot_path': '', 'tabs': 0, 'tab_info': []})
 VPC_STATE = {
     'ready': False, 'shot_path': '', 'err': '',
     'tabs': 0, 'active': 0, 'tab_info': [],
-    'vw': 1152, 'vh': 720,
+    'vw': 1024, 'vh': 640, 'quality': 50, 'tab_cap': 2,
     'fp_id': 0, 'ua': '', 'ua_short': '', 'tz': '', 'locale': '',
     'ip': None, 'ip_ok': False, 'proxy': None, 'proxy_count': 0,
     'rotate_every': 30, 'rotate_on': False,
@@ -3251,6 +3303,7 @@ def fp_script(i):
 
 
 def vpc_worker():
+    VPC_WORK['running'] = True
     lib_env = os.path.join(APP_DIR, 'users', 'admin', 'lib_env')
     if lib_env not in sys.path:
         sys.path.insert(0, lib_env)
@@ -3259,11 +3312,13 @@ def vpc_worker():
         from playwright.sync_api import sync_playwright
     except Exception as e:
         VPC_STATE['err'] = 'Playwright installed nei: pip install playwright && playwright install chromium (%s)' % e
+        VPC_WORK['running'] = False
         return
     try:
         pw = sync_playwright().start()
     except Exception as e:
         VPC_STATE['err'] = 'Playwright start failed: %s' % e
+        VPC_WORK['running'] = False
         return
     # Prefer Playwright's bundled Chromium (known-good flags/version). Only use
     # a system Chrome when CHROME_PATH is explicitly configured, or on Windows
@@ -3284,8 +3339,8 @@ def vpc_worker():
         '--disable-default-apps', '--disable-extensions', '--disable-plugins',
         '--metrics-recording-only', '--mute-audio', '--disable-translate',
         '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
-        '--window-size=1152,720', '--renderer-process-limit=1',
-        '--js-flags=--max-old-space-size=256', '--autoplay-policy=document-user-activation-required',
+        '--window-size=1024,640', '--renderer-process-limit=1', '--disk-cache-size=52428800', '--media-cache-size=8388608',
+        '--js-flags=--max-old-space-size=128', '--autoplay-policy=document-user-activation-required',
         '--disable-features=Translate,OptimizationHints,MediaRouter,InterestFeedContentSuggestions',
         '--disable-background-timer-throttling', '--force-prefers-reduced-motion',
     ]}
@@ -3295,6 +3350,7 @@ def vpc_worker():
         browser = pw.chromium.launch(**launch)
     except Exception as e:
         VPC_STATE['err'] = 'chromium launch: %s' % e
+        VPC_WORK['running'] = False
         try:
             pw.stop()
         except Exception:
@@ -3322,7 +3378,7 @@ def vpc_worker():
             return
         try:
             path = os.path.join(d, 'vpc_screen.jpg')
-            _q=max(30,min(92,int(VPC_STATE.get('quality',60)))); pages[active[0]].screenshot(path=path, type='jpeg', quality=_q, animations='disabled')
+            _q=max(30,min(50,int(VPC_STATE.get('quality',50)))); pages[active[0]].screenshot(path=path, type='jpeg', quality=_q, animations='disabled')
             VPC_STATE['shot_path'] = path
             VPC_STATE['seq'] = VPC_STATE.get('seq', 0) + 1
             VPC_WORK['last_shot'] = _tm.time()
@@ -3350,7 +3406,7 @@ def vpc_worker():
         proxies = load_proxies()
         proxy = _pick(proxies) if proxies else None
         kw = {
-            'viewport': {'width': 1152, 'height': 720}, 'device_scale_factor': 1, 'reduced_motion': 'reduce',
+            'viewport': {'width': 1024, 'height': 640}, 'device_scale_factor': 1, 'reduced_motion': 'reduce',
             'user_agent': ident['ua'],
             'locale': ident['locale'],
             'timezone_id': ident['tz'],
@@ -3409,7 +3465,7 @@ def vpc_worker():
             'ua_short': ident['short'], 'tz': ident['tz'],
             'locale': ident['locale'], 'proxy': proxy,
             'proxy_count': len(proxies), 'ip': None, 'ip_ok': False,
-            'vw': 1152, 'vh': 720,
+            'vw': 1024, 'vh': 640, 'quality': 50, 'tab_cap': 2,
         })
         if old is not None:
             try:
@@ -3427,6 +3483,7 @@ def vpc_worker():
     try:
         # about:blank => worker ready in ~1s (was: up to 30s waiting on google.com)
         spawn('about:blank', 8000)
+        VPC_WORK['last_act'] = _tm.time(); VPC_WORK['last_viewer'] = _tm.time()
         VPC_STATE['ready'] = True
     except Exception as e:
         VPC_STATE['err'] = 'spawn: %s' % e
@@ -3444,6 +3501,10 @@ def vpc_worker():
             cmd = None
         if cmd is None:
             now = _tm.time()
+            # Lightweight: no viewer heartbeat => no screenshots/IP work.
+            # No user action for 60s => close Chromium entirely and free RAM.
+            if VPC_STATE.get('ready') and VPC_WORK.get('last_act') and (now - VPC_WORK['last_act']) > 60:
+                break
             try:
                 if not pages:
                     try:
@@ -3452,6 +3513,8 @@ def vpc_worker():
                         do_shot()
                     except Exception as e:
                         VPC_STATE['err'] = 'spawn: %s' % e
+                elif (now - VPC_WORK.get('last_viewer', 0)) > 15:
+                    pass  # zero viewer: polling/screenshot/IP sob bondho
                 elif rotate_due():
                     last_rotate[0] = now
                     VPC_WORK['last_act'] = now
@@ -3500,7 +3563,7 @@ def vpc_worker():
                     pass  # partial load still gets a tab + screenshot
                 np.wait_for_timeout(80)
                 pages.append(np)
-                while len(pages) > max(1,min(6,int(VPC_STATE.get('tab_cap',3)))):  # free RAM: cap tabs
+                while len(pages) > max(1,min(2,int(VPC_STATE.get('tab_cap',2)))):  # free RAM: cap tabs
                     _old = 0 if active[0] != 0 else 1
                     try:
                         pages[_old].close()
@@ -3533,7 +3596,7 @@ def vpc_worker():
                 # Wheel only scrolls the element under the cursor; the cursor
                 # starts at 0,0, so move into the page first.
                 try:
-                    page.mouse.move(int(cmd.get('x', 640)), int(cmd.get('y', 400)))
+                    page.mouse.move(int(cmd.get('x', 512)), int(cmd.get('y', 320)))
                 except Exception:
                     pass
                 page.mouse.wheel(int(cmd.get('dx', 0)), int(cmd.get('dy', 0)))
@@ -3617,8 +3680,31 @@ def vpc_worker():
             resp = {'status': 'error', 'msg': str(e)}
         VPC_RESP_Q.put(resp)
     try:
+        if holder['ctx'] is not None and pages:
+            try:
+                _cdp = holder['ctx'].new_cdp_session(pages[active[0]])
+                _cdp.send('Network.clearBrowserCache')
+                _cdp.detach()
+            except Exception:
+                pass
+    except Exception:
+        pass
+    try:
         if holder['ctx'] is not None:
             holder['ctx'].close()
+    except Exception:
+        pass
+    try:
+        _shot = VPC_STATE.get('shot_path', '')
+        if _shot and os.path.exists(_shot):
+            os.remove(_shot)
+    except Exception:
+        pass
+    VPC_WORK['running'] = False
+    VPC_STATE.update({'ready': False, 'shot_path': '', 'tabs': 0, 'tab_info': []})
+    try:
+        import gc as _gc; _gc.collect()
+        import ctypes as _ct; _ct.CDLL('libc.so.6').malloc_trim(0)
     except Exception:
         pass
     try:
@@ -3709,6 +3795,7 @@ def vpc_open():
 def vpc_screen():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
+    VPC_WORK['last_viewer'] = _tm.time()
     shot = VPC_STATE.get('shot_path', '')
     if not shot or not os.path.exists(shot):
         return jsonify({"status": "error", "msg": "browser open kora hoyni - URL din"}), 404
@@ -3723,6 +3810,7 @@ def vpc_screen():
 def vpc_seq():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
+    VPC_WORK['last_viewer'] = _tm.time()
     return jsonify({
         "status": "success",
         "seq": VPC_STATE.get('seq', 0),
@@ -3796,7 +3884,7 @@ def vpc_close():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
     try:
-        VPC_CMD_Q.put(VPC_STOP)
+        _vpc_stop()
     except Exception:
         pass
     VPC_STATE['ready'] = False
@@ -3805,6 +3893,27 @@ def vpc_close():
     VPC_STATE['tab_info'] = []
     return jsonify({"status": "success"})
 
+
+def _winclean_signal_watcher():
+    while True:
+        try:
+            _tm.sleep(2)
+            for _u in os.listdir(USERS_ROOT) if os.path.isdir(USERS_ROOT) else []:
+                _sig = os.path.join(USERS_ROOT, _u, '.winclean_signal')
+                if os.path.exists(_sig):
+                    try: os.remove(_sig)
+                    except Exception: pass
+                    try: _vpc_stop()
+                    except Exception: pass
+                    VPC_STATE.update({'ready': False, 'shot_path': '', 'tabs': 0, 'tab_info': []})
+                    try:
+                        import gc as _gc; _gc.collect()
+                        import ctypes as _ct; _ct.CDLL('libc.so.6').malloc_trim(0)
+                    except Exception: pass
+        except Exception:
+            pass
+
+threading.Thread(target=_winclean_signal_watcher, daemon=True).start()
 
 @app.route('/vpc/rotate', methods=['POST'])
 def vpc_rotate():
@@ -3885,8 +3994,8 @@ def vpc_scroll():
     try:
         return jsonify(vpc_call('scroll', dx=int((request.json or {}).get('dx', 0)),
                                 dy=int((request.json or {}).get('dy', 0)),
-                                x=int((request.json or {}).get('x', 640)),
-                                y=int((request.json or {}).get('y', 400)), shot_dir=get_user_path()))
+                                x=int((request.json or {}).get('x', 512)),
+                                y=int((request.json or {}).get('y', 320)), shot_dir=get_user_path()))
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)}), 500
 
@@ -3906,6 +4015,7 @@ def vpc_hover():
 def vpc_status():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
+    VPC_WORK['last_viewer'] = _tm.time()
     return jsonify({
         "status": "success",
         "tabs": VPC_STATE.get('tabs', 0),
@@ -3913,8 +4023,8 @@ def vpc_status():
         "ready": VPC_STATE.get('ready', False),
         "shot": bool(VPC_STATE.get('shot_path')) and os.path.exists(VPC_STATE.get('shot_path', '')),
         "tab_info": VPC_STATE.get('tab_info', []),
-        "vw": VPC_STATE.get('vw', 1152),
-        "vh": VPC_STATE.get('vh', 720),
+        "vw": VPC_STATE.get('vw', 1024),
+        "vh": VPC_STATE.get('vh', 640),
         "anon": _anon_snapshot(),
     })
 

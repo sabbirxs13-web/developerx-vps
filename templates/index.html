@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r27">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r28">
 </head>
 <body class="min-h-screen">
 
@@ -678,15 +678,6 @@
                         <div class="pc-icon" data-app="agent" onclick="pcIconClick(event,'agent')" ondblclick="openApp('agent')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#a855f7] to-[#d946ef]"><i class="fas fa-robot"></i></div><span>Agent</span></div>
                         <div class="pc-icon" data-app="tunnel" onclick="pcIconClick(event,'tunnel')" ondblclick="dxTunnel()" title="Double-click to open Tunnel"><div class="pc-ico"><i class="fas fa-globe"></i></div><span>Tunnel</span></div>
                         <div class="pc-icon" data-app="profile" onclick="pcIconClick(event,'profile')" ondblclick="openApp('profile')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-gear"></i></div><span>Settings</span></div>
-                        <div class="pc-icon" data-app="calc" onclick="pcIconClick(event,'calc')" ondblclick="dxCalculator()" title="Double-click to open Calculator"><div class="pc-ico"><i class="fas fa-calculator"></i></div><span>Calculator</span></div>
-                        <div class="pc-icon" data-app="clock" onclick="pcIconClick(event,'clock')" ondblclick="dxClock()" title="Double-click to open Clock"><div class="pc-ico"><i class="fas fa-clock"></i></div><span>Clock</span></div>
-                        <div class="pc-icon" data-app="paint" onclick="pcIconClick(event,'paint')" ondblclick="dxPaint()" title="Double-click to open Paint"><div class="pc-ico"><i class="fas fa-palette"></i></div><span>Paint</span></div>
-                        <div class="pc-icon" data-app="notepad" onclick="pcIconClick(event,'notepad')" ondblclick="dxNotepad()" title="Double-click to open Notepad"><div class="pc-ico"><i class="fas fa-note-sticky"></i></div><span>Notepad</span></div>
-                        <div class="pc-icon" data-app="charmap" onclick="pcIconClick(event,'charmap')" ondblclick="dxCharMap()" title="Double-click to open Character Map"><div class="pc-ico"><i class="fas fa-font"></i></div><span>Char Map</span></div>
-                        <div class="pc-icon" data-app="sticky" onclick="pcIconClick(event,'sticky')" ondblclick="dxStickyNotes()" title="Double-click to open Sticky Notes"><div class="pc-ico"><i class="fas fa-sticky-note"></i></div><span>Sticky Notes</span></div>
-                        <div class="pc-icon" data-app="calendar" onclick="pcIconClick(event,'calendar')" ondblclick="dxCalendar()" title="Double-click to open Calendar"><div class="pc-ico"><i class="fas fa-calendar-days"></i></div><span>Calendar</span></div>
-                        <div class="pc-icon" data-app="recorder" onclick="pcIconClick(event,'recorder')" ondblclick="dxVoiceRecorder()" title="Double-click to open Voice Recorder"><div class="pc-ico"><i class="fas fa-microphone"></i></div><span>Voice Recorder</span></div>
-                        <div class="pc-icon" data-app="camera" onclick="pcIconClick(event,'camera')" ondblclick="dxCamera()" title="Double-click to open Camera"><div class="pc-ico"><i class="fas fa-camera"></i></div><span>Camera</span></div>
                         <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -896,7 +887,7 @@
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                         <div><div class="flex justify-between mb-1"><span class="text-gray-500">CPU</span><b class="text-blue-400" id="ps-cpu">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-cpu-bar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-cpu-sub">—</p></div>
                         <div><div class="flex justify-between mb-1"><span class="text-gray-500">RAM</span><b class="text-cyan-400" id="ps-ram">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-ram-bar" class="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-ram-sub">—</p></div>
-                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">Host filesystem</span><b class="text-emerald-400" id="ps-disk">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-disk-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-disk-sub">—</p></div>
+                        <div><div class="flex justify-between mb-1"><span class="text-gray-500">Workspace storage</span><b class="text-emerald-400" id="ps-disk">—</b></div><div class="h-1.5 bg-[#1b2030] rounded-full overflow-hidden"><div id="ps-disk-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all" style="width:0%"></div></div><p class="text-[9px] text-gray-600 mt-1" id="ps-disk-sub">—</p></div>
                         <div class="space-y-1 text-[11px]"><p class="flex justify-between"><span class="text-gray-500">Load 1/5/15</span><b class="text-gray-200" id="ps-load">—</b></p><p class="flex justify-between"><span class="text-gray-500">Net ↓/↑</span><b class="text-gray-200" id="ps-net">—</b></p><p class="flex justify-between"><span class="text-gray-500">Panel uptime</span><b class="text-gray-200" id="ps-uptime">—</b></p></div>
                     </div>
                 </div>
@@ -2349,21 +2340,24 @@ function pcStartMenu() {
 
 /* ═══════════ VIRTUAL PC (anonymous browser-in-browser) ═══════════ */
 let vpcTimer = null;
-let VPC_W = 1152, VPC_H = 720;
+let VPC_W = 1024, VPC_H = 640;
 function refreshVpcScreen() { const img = document.getElementById('vpcImg'); if (img) img.src = '/vpc/screen?t=' + Date.now(); }
 let vpcBusy = false;
 let vpcSeqTimer = null;
 let vpcLastSeq = -1;
 /* smart screen refresh: ছোট JSON (seq) check → শুধু বদল হলে ছবি fetch (ট্রাফিক/ফ্লিকার কম) */
 let vpcSeqBusy = false;
+let vpcWasReady = false;
 function vpcSeqTick() {
     if (vpcSeqBusy || !dxViewVisible('viewVpc')) return; vpcSeqBusy = true;
     fetch('/vpc/seq').then(r => r.json()).then(d => {
         if (!d || d.status !== 'success') return;
         if (d.ready) {
+            vpcWasReady = true;
             if (d.seq !== vpcLastSeq) { vpcLastSeq = d.seq; refreshVpcScreen(); }
         } else {
             vpcLastSeq = -1;
+            if (vpcWasReady) { vpcWasReady = false; stopVpcRefresh(); const h=document.getElementById('vpcHint'); if(h){h.style.display='';h.textContent='Browser idle 60s-e RAM free korte bondho — address diye Enter chaplei abar khulbe';} }
         }
     }).catch(() => {}).finally(() => { vpcSeqBusy = false; });
 }
@@ -2442,6 +2436,10 @@ function stopVpcRefresh() {
     if (vpcSeqTimer) { clearInterval(vpcSeqTimer); vpcSeqTimer = null; }
     if (vpcAnonTimer) { clearInterval(vpcAnonTimer); vpcAnonTimer = null; }
 }
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopVpcRefresh();
+    else if (dxViewVisible('viewVpc')) startVpcRefresh();
+});
 function vpcGo() {
     const u = document.getElementById('vpcUrl').value.trim();
     if (!u || vpcBusy) return;
@@ -3079,7 +3077,10 @@ function updateStats() {
         /* Processes real panel */
         set('ps-cpu', d.cpu); set('ps-cpu-sub', cpuSub); bar('ps-cpu-bar', c);
         set('ps-ram', d.ram); set('ps-ram-sub', ramSub + (R.ram_source?' · '+R.ram_source:'')); bar('ps-ram-bar', r);
-        set('ps-disk', d.disk); set('ps-disk-sub', 'host total, not your quota · ' + (R.disk_percent===null||R.disk_percent===undefined?'—':R.disk_percent+'% used') + ' · folder ' + (R.user_folder_mb!==undefined?R.user_folder_mb+'MB':'—') + ' / quota ' + (R.user_quota_mb||'—') + 'MB'); bar('ps-disk-bar', R.disk_percent);
+        const wsUsed=(R.user_folder_mb===undefined?null:Number(R.user_folder_mb)), wsQuota=Number(R.user_quota_mb||1024);
+        set('ps-disk', wsUsed===null?'—':(wsUsed.toFixed(2)+'MB / '+wsQuota+'MB'));
+        set('ps-disk-sub', wsUsed===null?'workspace quota':'workspace quota · free '+Math.max(0,wsQuota-wsUsed).toFixed(2)+'MB · host disk tomar quota na');
+        bar('ps-disk-bar', wsUsed===null?null:(wsUsed/wsQuota*100));
         set('ps-load', '—'); const _lr=document.getElementById('ps-load'); if(_lr&&_lr.parentElement)_lr.parentElement.style.display='none';
         set('ps-net', '↓' + d.net_in + ' ↑' + d.net_out);
         set('ps-uptime', fmtDurJS(R.panel_uptime_sec));
@@ -3709,817 +3710,16 @@ function dxLock() {
     l.addEventListener('click',unlock);l.focus();
 }
 function dxRunDialog() {
-    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / sticky / calendar / recorder / camera / calculator / https://…',
+    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / powershell / browser / processes / settings / tunnel / https://…',
       background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonText:'Run',confirmButtonColor:'#1a4fcc'})
     .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
       const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
-      if (v==='calculator'||v==='calc') return dxCalculator();
-      if (v==='clock'||v==='timer'||v==='stopwatch') return dxClock();
-      if (v==='paint'||v==='mspaint') return dxPaint();
-      if (v==='notepad'||v==='note') return dxNotepad();
-      if (v==='charmap'||v==='charmap.exe'||v==='emoji'||v==='symbols'||v==='character map') return dxCharMap();
-      if (v==='sticky'||v==='sticky notes'||v==='stickynotes'||v==='notes') return dxStickyNotes();
-      if (v==='calendar'||v==='cal'||v==='events') return dxCalendar();
-      if (v==='recorder'||v==='voice recorder'||v==='voice'||v==='mic'||v==='sound recorder') return dxVoiceRecorder();
-      if (v==='camera'||v==='cam'||v==='photo'||v==='webcam') return dxCamera();
       if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
       if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
       if (RUN_EXT.includes(extOf(v))) { runFile(res.value.trim()); return; }
       Toast.fire({icon:'warning',title:'Bujhlam na: '+res.value});
     });
 }
-function dxCalculator() {
-    const file='Calculator'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); const d=e.log.el.querySelector('#calcDisp'); if(d)d.focus(); return; }
-    const el=dxMakeWindow(file,'log'); el.style.width='340px'; el.style.height='560px'; el.style.top='64px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-calculator mr-1"></i>Calculator';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-calculator"></i> Calculator';
-    const wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0';
-    wrap.innerHTML='<div id="calcHist" aria-label="Calculator history" style="max-height:92px;overflow:auto;padding:8px 14px 0;font-size:12px;color:#94a3b8;text-align:right;font-family:monospace"></div>'+
-      '<div id="calcDisp" tabindex="0" aria-label="Calculator display. Type numbers and operators, Enter equals, Escape clear" style="padding:10px 16px;font-size:26px;font-weight:800;text-align:right;font-family:monospace;color:#fff;overflow-x:auto;white-space:nowrap;outline:none">0</div>'+
-      '<div class="calc-grid">'+['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','%','0','.','⌫','='].map(k=>'<button data-k="'+k+'" aria-label="'+(k==='⌫'?'Backspace':k==='C'?'Clear':k==='='?'Equals':k)+'">'+k+'</button>').join('')+'</div>'+
-      '<button id="calcHistClear" style="margin:0 12px 12px;padding:6px;border-radius:8px;background:transparent;border:1px solid #262c36;color:#94a3b8;cursor:pointer">History clear</button>';
-    el.appendChild(wrap);
-    let expr=''; const disp=wrap.querySelector('#calcDisp'), histEl=wrap.querySelector('#calcHist');
-    let hist=[]; try{hist=JSON.parse(localStorage.getItem('dxCalcHist')||'[]');if(!Array.isArray(hist))hist=[];}catch(err){}
-    const renderHist=()=>{ histEl.innerHTML=hist.slice(-8).map(h=>'<div>'+escapeHtml(h)+'</div>').join(''); histEl.scrollTop=histEl.scrollHeight; };
-    renderHist();
-    wrap.querySelector('#calcHistClear').onclick=()=>{hist=[];try{localStorage.removeItem('dxCalcHist');}catch(err){}renderHist();disp.focus();};
-    const press=k=>{
-      if(k==='C')expr='';
-      else if(k==='⌫')expr=expr.slice(0,-1);
-      else if(k==='='){
-        if(!expr||expr==='Error')return;
-        try{
-          if(!/^[0-9+\-*/(). %]+$/.test(expr)) throw 0;
-          const val=Function('return ('+expr.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)')+')')();
-          if(typeof val!=='number'||!isFinite(val)) throw 0;
-          const out=String(Math.round(val*1e12)/1e12);
-          hist.push(expr+' = '+out); hist=hist.slice(-20);
-          try{localStorage.setItem('dxCalcHist',JSON.stringify(hist));}catch(err){}
-          renderHist(); expr=out;
-        }catch(err){ expr='Error'; }
-      }
-      else if (expr.length < 200) expr=(expr==='Error'?'':expr)+k;
-      disp.textContent=expr||'0'; disp.scrollLeft=disp.scrollWidth;
-    };
-    wrap.querySelectorAll('.calc-grid button').forEach(b=>b.onclick=()=>{press(b.dataset.k);disp.focus();});
-    wrap.addEventListener('keydown',ev=>{
-      if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
-      const map={Enter:'=', '=':'=',Escape:'C',Backspace:'⌫',Delete:'C'};
-      const k=map[ev.key]||(/^[0-9+\-*/().%]$/.test(ev.key)?ev.key:null);
-      if(k){ev.preventDefault();ev.stopPropagation();press(k);}
-    });
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    setTimeout(()=>disp.focus(),60);
-}
-function dxClock() {
-    const file='Clock'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); return; }
-    const el=dxMakeWindow(file,'log'); el.style.width='360px'; el.style.height='520px'; el.style.top='64px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-clock mr-1"></i>Clock';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-clock"></i> Clock';
-    const wrap=document.createElement('div');
-    wrap.style.cssText='padding:16px;color:#e2e8f0;display:flex;flex-direction:column;gap:14px;overflow:auto';
-    const btn='padding:8px 12px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer';
-    wrap.innerHTML=
-      '<div style="text-align:center"><div id="dxClockNow" style="font-size:34px;font-weight:800;font-family:monospace;color:#fff">--:--:--</div><div id="dxClockDate" style="color:#94a3b8;font-size:12px"></div></div>'+
-      '<div><div style="font-weight:800;margin-bottom:6px">Stopwatch</div><div id="dxSwDisp" style="font-size:26px;font-family:monospace;text-align:center;color:#fff">00:00.0</div>'+
-      '<div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button id="dxSwToggle" style="'+btn+'">Start</button><button id="dxSwLap" style="'+btn+'">Lap</button><button id="dxSwReset" style="'+btn+'">Reset</button></div>'+
-      '<div id="dxSwLaps" style="max-height:84px;overflow:auto;font-family:monospace;font-size:12px;color:#94a3b8;margin-top:8px;text-align:center"></div></div>'+
-      '<div><div style="font-weight:800;margin-bottom:6px">Timer</div><div id="dxTmDisp" style="font-size:26px;font-family:monospace;text-align:center;color:#fff">05:00</div>'+
-      '<div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px"><input id="dxTmMin" type="number" min="0" max="999" value="5" aria-label="Timer minutes" style="width:70px;padding:8px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff"> min'+
-      '<button id="dxTmToggle" style="'+btn+'">Start</button><button id="dxTmReset" style="'+btn+'">Reset</button></div></div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const fmt=ms=>{ms=Math.max(0,ms);const t=Math.floor(ms/100),m=Math.floor(t/600),sec=Math.floor(t/10)%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'.'+(t%10);};
-    const fmtTm=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-    let swRun=false,swBase=0,swStart=0,laps=[];
-    let tmRun=false,tmLeft=5*60000,tmEnd=0;
-    const swNow=()=>swBase+(swRun?Date.now()-swStart:0);
-    const tmNow=()=>tmRun?tmEnd-Date.now():tmLeft;
-    function beep(){ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ctx.destination);o.onended=()=>{try{ctx.close();}catch(e){}};o.start();o.stop(ctx.currentTime+.7);}catch(err){} }
-    function tick(){
-      if (!el.isConnected) return; /* close hoye gele chain ekhanei sesh */
-      const now=new Date();
-      if(el.style.display!=='none'&&!document.hidden){
-        $('dxClockNow').textContent=now.toLocaleTimeString([],{hour12:false});
-        $('dxClockDate').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-        $('dxSwDisp').textContent=fmt(swNow());
-        $('dxTmDisp').textContent=fmtTm(tmNow());
-      }
-      if(tmRun&&tmNow()<=0){ tmRun=false;tmLeft=0;$('dxTmToggle').textContent='Start';$('dxTmDisp').textContent='00:00';beep();Toast.fire({icon:'success',title:'Timer sesh! ⏰'}); }
-      /* Low RAM: kichu na cholle 1s (clock), cholle 250ms; window bondho hole interval-i nai */
-      e.log.timer=setTimeout(tick,(swRun||tmRun)?250:1000);
-    }
-    $('dxSwToggle').onclick=()=>{ if(swRun){swBase=swNow();swRun=false;$('dxSwToggle').textContent='Start';}else{swStart=Date.now();swRun=true;$('dxSwToggle').textContent='Pause';} };
-    $('dxSwLap').onclick=()=>{ if(!swNow())return; laps.push(fmt(swNow())); laps=laps.slice(-20);
-      $('dxSwLaps').innerHTML=laps.map((l,i)=>'<div>Lap '+(i+1)+' — '+l+'</div>').join(''); };
-    $('dxSwReset').onclick=()=>{swRun=false;swBase=0;laps=[];$('dxSwToggle').textContent='Start';$('dxSwDisp').textContent='00:00.0';$('dxSwLaps').innerHTML='';};
-    $('dxTmToggle').onclick=()=>{
-      if(tmRun){tmLeft=Math.max(0,tmNow());tmRun=false;$('dxTmToggle').textContent='Start';return;}
-      if(tmLeft<=0)tmLeft=Math.max(0,(+$('dxTmMin').value||0))*60000;
-      if(tmLeft<=0){Toast.fire({icon:'warning',title:'Age minute dao'});return;}
-      tmEnd=Date.now()+tmLeft;tmRun=true;$('dxTmToggle').textContent='Pause';
-    };
-    $('dxTmReset').onclick=()=>{tmRun=false;tmLeft=Math.max(0,(+$('dxTmMin').value||0))*60000;$('dxTmToggle').textContent='Start';$('dxTmDisp').textContent=fmtTm(tmLeft);};
-    $('dxTmMin').addEventListener('change',()=>{ if(!tmRun){tmLeft=Math.max(0,(+$('dxTmMin').value||0))*60000;$('dxTmDisp').textContent=fmtTm(tmLeft);} });
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    tick();
-}
-function dxPaint() {
-    const file='Paint'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); const c=e.log.el.querySelector('#dxPaintCanvas'); if(c)c.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const PW=Math.min(760,innerWidth-24),PH=Math.min(560,innerHeight-110);
-    el.style.width=PW+'px'; el.style.height=PH+'px';
-    el.style.left=Math.max(8,(innerWidth-PW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-PH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-palette mr-1"></i>Paint';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-palette"></i> Paint';
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:7px 11px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
-    const sw=['#111827','#ef4444','#f59e0b','#22c55e','#0284c7','#7c3aed','#db2777','#ffffff'];
-    wrap.innerHTML=
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
-      '<button id="dxPaintBrush" style="'+btn+'" aria-pressed="true"><i class="fas fa-paintbrush"></i> Brush</button>'+
-      '<button id="dxPaintEraser" style="'+btn+'" aria-pressed="false"><i class="fas fa-eraser"></i> Eraser</button>'+
-      sw.map(c=>'<button class="dxPaintSw" data-c="'+c+'" aria-label="Color '+c+'" style="width:24px;height:24px;border-radius:50%;background:'+c+';border:2px solid #334155;cursor:pointer"></button>').join('')+
-      '<input id="dxPaintColor" type="color" value="#0284c7" aria-label="Custom color" style="width:34px;height:28px;border:none;background:none;cursor:pointer">'+
-      '<label style="color:#94a3b8;font-size:12px">Size <input id="dxPaintSize" type="range" min="1" max="40" value="6" aria-label="Brush size" style="vertical-align:middle;width:90px"></label>'+
-      '<span id="dxPaintSizeVal" style="color:#e2e8f0;font-size:12px;min-width:18px">6</span>'+
-      '<span style="flex:1"></span>'+
-      '<button id="dxPaintUndo" style="'+btn+'"><i class="fas fa-rotate-left"></i> Undo</button>'+
-      '<button id="dxPaintClear" style="'+btn+'">Clear</button>'+
-      '<button id="dxPaintDownload" style="'+btn+'" title="Browser Downloads-e PNG"><i class="fas fa-download"></i></button>'+
-      '<button id="dxPaintSave" style="'+btn+';background:#1a4fcc;border-color:#1a4fcc"><i class="fas fa-floppy-disk"></i> Save</button></div>'+
-      '<div style="flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:12px">'+
-      '<canvas id="dxPaintCanvas" width="960" height="600" tabindex="0" aria-label="Paint canvas. Mouse ba touch diye akao, Ctrl+Z undo" style="background:#fff;border-radius:8px;max-width:100%;height:auto;touch-action:none;cursor:crosshair;box-shadow:0 8px 30px rgba(0,0,0,.45)"></canvas></div>'+
-      '<div id="dxPaintStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Save dile PNG Downloads folder-e jabe</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const cv=$('dxPaintCanvas'), ctx=cv.getContext('2d');
-    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
-    ctx.lineCap='round'; ctx.lineJoin='round';
-    let tool='brush', drawing=false, last=null;
-    const undoStack=[]; /* Low RAM: max 10 snapshot, server-e kichu na */
-    const pushUndo=()=>{ try{undoStack.push(cv.toDataURL('image/png')); if(undoStack.length>10)undoStack.shift();}catch(err){} };
-    const setTool=t=>{ tool=t;
-      $('dxPaintBrush').setAttribute('aria-pressed',t==='brush'); $('dxPaintEraser').setAttribute('aria-pressed',t==='eraser');
-      $('dxPaintBrush').style.background=t==='brush'?'#1a4fcc':'#161b22';
-      $('dxPaintEraser').style.background=t==='eraser'?'#1a4fcc':'#161b22';
-      cv.style.cursor=t==='eraser'?'cell':'crosshair'; };
-    setTool('brush');
-    $('dxPaintBrush').onclick=()=>setTool('brush');
-    $('dxPaintEraser').onclick=()=>setTool('eraser');
-    wrap.querySelectorAll('.dxPaintSw').forEach(b=>b.onclick=()=>{$('dxPaintColor').value=b.dataset.c;setTool('brush');});
-    $('dxPaintSize').addEventListener('input',ev=>{$('dxPaintSizeVal').textContent=ev.target.value;});
-    const pos=ev=>{ const r=cv.getBoundingClientRect();
-      return {x:(ev.clientX-r.left)*cv.width/r.width, y:(ev.clientY-r.top)*cv.height/r.height}; };
-    cv.addEventListener('pointerdown',ev=>{ ev.preventDefault(); pushUndo(); drawing=true; last=pos(ev);
-      try{cv.setPointerCapture(ev.pointerId);}catch(err){}
-      ctx.strokeStyle=tool==='eraser'?'#ffffff':$('dxPaintColor').value;
-      ctx.lineWidth=+$('dxPaintSize').value*(tool==='eraser'?2:1);
-      ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(last.x+.01,last.y+.01); ctx.stroke(); });
-    cv.addEventListener('pointermove',ev=>{ if(!drawing)return; const p=pos(ev);
-      ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; });
-    const stop=()=>{drawing=false;last=null;};
-    cv.addEventListener('pointerup',stop); cv.addEventListener('pointercancel',stop);
-    const doUndo=()=>{ const prev=undoStack.pop(); if(!prev){$('dxPaintStatus').textContent='Undo korar moto kichu nai';return;}
-      const img=new Image(); img.onload=()=>{ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0);}; img.src=prev; };
-    $('dxPaintUndo').onclick=doUndo;
-    wrap.addEventListener('keydown',ev=>{ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();doUndo();} });
-    $('dxPaintClear').onclick=()=>{ pushUndo(); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
-      $('dxPaintStatus').textContent='Canvas clear (Undo diye ferot ana jabe)'; };
-    const fname=()=>{ const d=new Date(),p=n=>String(n).padStart(2,'0');
-      return 'paint-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png'; };
-    $('dxPaintDownload').onclick=()=>{ cv.toBlob(b=>{ if(!b)return;
-      const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fname(); a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      $('dxPaintStatus').textContent='Browser Downloads-e PNG gelo'; },'image/png'); };
-    $('dxPaintSave').onclick=()=>{ const name=fname(); $('dxPaintStatus').textContent='Save hocche…';
-      cv.toBlob(async b=>{ if(!b){$('dxPaintStatus').textContent='Save fail — canvas khali?';return;}
-        try{ const fd=new FormData(); fd.append('file',new File([b],name,{type:'image/png'})); fd.append('path','Downloads');
-          const r=await fetch('/upload',{method:'POST',body:fd}); const d=await r.json().catch(()=>null);
-          if(d&&d.status==='success'){ $('dxPaintStatus').textContent='Saved: Downloads/'+name;
-            Toast.fire({icon:'success',title:'Paint saved: Downloads/'+name}); }
-          else $('dxPaintStatus').textContent='Save fail: '+((d&&d.msg)||('HTTP '+r.status));
-        }catch(err){ $('dxPaintStatus').textContent='Save fail: network error'; }
-      },'image/png'); };
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    setTimeout(()=>cv.focus(),60);
-}
-function dxNotepad() {
-    const file='Notepad'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); const t=e.log.el.querySelector('#dxNoteText'); if(t)t.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const NW=Math.min(680,innerWidth-24),NH=Math.min(520,innerHeight-110);
-    el.style.width=NW+'px'; el.style.height=NH+'px';
-    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-note-sticky mr-1"></i>Notepad';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-note-sticky"></i> Notepad';
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:7px 11px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
-    const d0=new Date(),p0=n=>String(n).padStart(2,'0');
-    const defName='note-'+d0.getFullYear()+p0(d0.getMonth()+1)+p0(d0.getDate())+'-'+p0(d0.getHours())+p0(d0.getMinutes())+'.txt';
-    wrap.innerHTML=
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
-      '<input id="dxNoteName" value="'+defName+'" aria-label="File name" spellcheck="false" style="flex:1;min-width:130px;padding:7px 10px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:12px;outline:none">'+
-      '<button id="dxNoteNew" style="'+btn+'">New</button>'+
-      '<button id="dxNoteOpen" style="'+btn+'" title="Existing file Editor-e kholo">Open…</button>'+
-      '<button id="dxNoteWrap" style="'+btn+'" aria-pressed="true" title="Word wrap on/off">Wrap</button>'+
-      '<label style="color:#94a3b8;font-size:12px">Font <select id="dxNoteFont" aria-label="Font size" style="padding:6px;border-radius:8px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-size:12px">'+
-      [12,14,16,18,20,24].map(n=>'<option value="'+n+'"'+(n===14?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-      '<button id="dxNoteEditor" style="'+btn+'" title="Save kore Code Editor-e kholo"><i class="fas fa-code"></i> Editor</button>'+
-      '<button id="dxNoteSave" style="'+btn+';background:#1a4fcc;border-color:#1a4fcc"><i class="fas fa-floppy-disk"></i> Save</button></div>'+
-      '<textarea id="dxNoteText" maxlength="256000" spellcheck="false" aria-label="Notepad text. Ctrl+S save" placeholder="Ekhane lekho…" style="flex:1;min-height:0;resize:none;border:none;outline:none;background:#0c0e14;color:#e2e8f0;padding:14px 16px;font-family:Consolas,monospace;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word"></textarea>'+
-      '<div id="dxNoteStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Save dile .txt Downloads folder-e jabe · Ctrl+S</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const ta=$('dxNoteText'); let savedPath='', savedContent=null;
-    /* Draft + prefs localStorage-e — window bondho/reload-e lekha harabe na, server RAM 0 */
-    try{ ta.value=localStorage.getItem('dxNotepadDraft')||'';
-      const wOn=localStorage.getItem('dxNotepadWrap')!=='0'; ta.style.whiteSpace=wOn?'pre-wrap':'pre';
-      $('dxNoteWrap').setAttribute('aria-pressed',wOn); $('dxNoteWrap').style.background=wOn?'#1a4fcc':'#161b22';
-      const fs=localStorage.getItem('dxNotepadFont'); if(fs){$('dxNoteFont').value=fs;ta.style.fontSize=fs+'px';}
-    }catch(err){}
-    const status=msg=>{ const words=(ta.value.match(/\S+/g)||[]).length;
-      $('dxNoteStatus').textContent=(msg?msg+' · ':'')+words+' words · '+ta.value.length+' chars'+(savedContent!==null&&ta.value!==savedContent?' · ● unsaved':''); };
-    let draftT=null;
-    ta.addEventListener('input',()=>{ status(); clearTimeout(draftT);
-      draftT=setTimeout(()=>{try{localStorage.setItem('dxNotepadDraft',ta.value);}catch(err){}},400); });
-    $('dxNoteWrap').onclick=()=>{ const on=ta.style.whiteSpace!=='pre-wrap';
-      ta.style.whiteSpace=on?'pre-wrap':'pre'; $('dxNoteWrap').setAttribute('aria-pressed',on);
-      $('dxNoteWrap').style.background=on?'#1a4fcc':'#161b22';
-      try{localStorage.setItem('dxNotepadWrap',on?'1':'0');}catch(err){} ta.focus(); };
-    $('dxNoteFont').onchange=ev=>{ ta.style.fontSize=ev.target.value+'px';
-      try{localStorage.setItem('dxNotepadFont',ev.target.value);}catch(err){} ta.focus(); };
-    $('dxNoteNew').onclick=()=>{ if(ta.value&&ta.value!==savedContent&&!confirm('Unsaved lekha ache. New korle muche jabe — sure?'))return;
-      ta.value=''; savedPath=''; savedContent=null; $('dxNoteName').value=defName;
-      try{localStorage.removeItem('dxNotepadDraft');}catch(err){} status('Notun note'); ta.focus(); };
-    const cleanName=()=>{ let n=($('dxNoteName').value||'').trim().split(/[\\/]/).pop().replace(/[^\w.\- ]+/g,'_');
-      if(!n)n=defName; if(!/\.txt$/i.test(n))n+='.txt'; $('dxNoteName').value=n; return n; };
-    const doSave=async()=>{ const name=cleanName(), content=ta.value; status('Save hocche…');
-      try{ const fd=new FormData(); fd.append('file',new File([content],name,{type:'text/plain'})); fd.append('path','Downloads');
-        const r=await fetch('/upload',{method:'POST',body:fd}); const d=await r.json().catch(()=>null);
-        if(d&&d.status==='success'){ savedPath='Downloads/'+(d.name||name); savedContent=content;
-          status('Saved: '+savedPath); Toast.fire({icon:'success',title:'Notepad saved: '+savedPath}); return true; }
-        status('Save fail: '+((d&&d.msg)||('HTTP '+r.status))); return false;
-      }catch(err){ status('Save fail: network error'); return false; } };
-    $('dxNoteSave').onclick=doSave;
-    $('dxNoteEditor').onclick=async()=>{ if(!savedPath||ta.value!==savedContent){ if(!await doSave())return; }
-      editFile(savedPath); };
-    $('dxNoteOpen').onclick=()=>{ Swal.fire({title:'Open in Editor',input:'text',inputValue:savedPath||('Downloads/'+cleanName()),
-        inputPlaceholder:'Downloads/note.txt',background:'#12141c',color:'#fff',showCancelButton:true,
-        confirmButtonText:'Open',confirmButtonColor:'#1a4fcc'})
-      .then(res=>{ if(res.value&&res.value.trim()) editFile(res.value.trim()); }); };
-    wrap.addEventListener('keydown',ev=>{ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();doSave();} });
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    status(); setTimeout(()=>ta.focus(),60);
-}
-function dxCharMap() {
-    const file='Character Map'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); const s=e.log.el.querySelector('#dxCharSearch'); if(s)s.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const NW=Math.min(640,innerWidth-24),NH=Math.min(560,innerHeight-110);
-    el.style.width=NW+'px'; el.style.height=NH+'px';
-    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-font mr-1"></i>Character Map';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-font"></i> Char Map';
-    /* [char, name] — search name + char diye hoy; sob client-side, server RAM 0 */
-    const CATS=[
-     ['Smileys','😀 grinning,😁 beaming,😂 joy tears,🤣 rolling laugh,😊 smiling,😍 heart eyes,😘 kiss,😎 cool sunglasses,🤔 thinking,😐 neutral,😴 sleepy,😭 crying,😱 scream,🥳 party,🤯 mind blown,😇 angel,🙃 upside down,😉 wink,😋 yummy,🤗 hug,🤫 shush,🫡 salute,🥹 holding tears,😤 triumph,🙄 eye roll,😬 grimace,🤠 cowboy,🥸 disguise,😈 devil,👻 ghost,💀 skull,🤖 robot,👽 alien,🎃 pumpkin,😺 cat smile,🙈 see no evil,🙉 hear no evil,🙊 speak no evil'],
-     ['Gestures','👍 thumbs up,👎 thumbs down,👌 ok hand,✌️ victory peace,🤞 crossed fingers,🤟 love you,🤘 rock horns,👏 clap,🙏 pray thanks,💪 muscle strong,🤝 handshake,👋 wave hello,✋ raised hand,🖐️ hand fingers,👉 point right,👈 point left,👆 point up,👇 point down,☝️ point one,✊ fist,👊 punch,🫶 heart hands,🤲 palms up,👐 open hands,👀 eyes look,🧠 brain,❤️ red heart,🧡 orange heart,💛 yellow heart,💚 green heart,💙 blue heart,💜 purple heart,🖤 black heart,🤍 white heart,💔 broken heart,💯 hundred,💢 anger,💤 sleep zzz,🔥 fire,✨ sparkles,⭐ star,🌟 glowing star,💫 dizzy star,🎉 party popper,🎊 confetti'],
-     ['Nature','🌸 sakura blossom,🌹 rose,🌻 sunflower,🌷 tulip,🌿 herb leaf,🍀 four leaf clover,🌳 tree,🌴 palm tree,🌵 cactus,🍎 apple,🍌 banana,🍇 grapes,🍓 strawberry,🍉 watermelon,🥭 mango,🍍 pineapple,🥥 coconut,🍋 lemon,🍊 orange,🐶 dog,🐱 cat,🐰 rabbit,🦁 lion,🐯 tiger,🐼 panda,🦊 fox,🐸 frog,🐵 monkey,🦄 unicorn,🐝 bee,🦋 butterfly,🐢 turtle,🐠 fish,🦜 parrot,🌙 moon,☀️ sun,🌈 rainbow,⛈️ thunderstorm,❄️ snowflake,🌊 wave ocean,🌍 earth globe,⚡ lightning bolt'],
-     ['Food','🍔 burger,🍕 pizza,🍟 fries,🌭 hot dog,🍗 chicken leg,🍖 meat,🥚 egg,🍳 fried egg,🍞 bread,🧀 cheese,🍚 rice,🍜 noodles ramen,🍝 spaghetti,🍣 sushi,🌮 taco,🥗 salad,🍦 ice cream,🍩 donut,🍰 cake slice,🎂 birthday cake,🍫 chocolate,🍬 candy,🍪 cookie,☕ coffee,🍵 tea,🥤 soda cup,🧃 juice box,🍺 beer,🥛 milk,🍯 honey'],
-     ['Objects','💻 laptop computer,🖥️ desktop monitor,⌨️ keyboard,🖱️ mouse,📱 phone mobile,📷 camera,🎥 video camera,🎧 headphones,🎤 microphone,🔋 battery,🔌 plug,💡 light bulb,🔦 flashlight,📚 books,📖 open book,✏️ pencil,🖊️ pen,📝 memo note,📌 pushpin,📎 paperclip,✂️ scissors,🔑 key,🔒 lock,🔓 unlock,🔨 hammer,⚙️ gear settings,🧲 magnet,💰 money bag,💵 dollar banknote,💳 credit card,🎁 gift,🏆 trophy,🥇 gold medal,⚽ soccer football,🏏 cricket,🎮 game controller,🎲 dice,🎸 guitar,🎵 music note,🎶 music notes,🚀 rocket,✈️ airplane,🚗 car,🏠 house home,⏰ alarm clock,⌛ hourglass,📅 calendar,🧭 compass,🗺️ map'],
-     ['Symbols','© copyright,® registered,™ trademark,° degree,± plus minus,× multiply,÷ divide,≠ not equal,≈ approximately,≤ less equal,≥ greater equal,∞ infinity,π pi,√ square root,∑ sum sigma,∆ delta,Ω omega,α alpha,β beta,λ lambda,µ micro,§ section,¶ paragraph,† dagger,• bullet,· middle dot,… ellipsis,— em dash,– en dash,« left quote,» right quote,“ open quote,” close quote,‘ single open,’ single close,← left arrow,→ right arrow,↑ up arrow,↓ down arrow,↔ left right arrow,⇒ double arrow,✓ check tick,✔ heavy check,✗ cross,✘ heavy cross,★ black star,☆ white star,♥ heart suit,♦ diamond suit,♣ club suit,♠ spade suit,⚠ warning,♻ recycle,☑ ballot check,☐ ballot box,☀ sun symbol,☁ cloud,☂ umbrella,☃ snowman,♞ chess knight,♟ chess pawn,⚖ scales justice,⚓ anchor,⌘ command,⌥ option,⇧ shift,⏎ return enter,⌫ backspace delete'],
-     ['Bangla','অ a,আ aa,ই i,ঈ ii,উ u,ঊ uu,ঋ ri,এ e,ঐ oi,ও o,ঔ ou,ক ka,খ kha,গ ga,ঘ gha,ঙ nga,চ cha,ছ chha,জ ja,ঝ jha,ঞ nya,ট tta,ঠ ttha,ড dda,ঢ ddha,ণ nna,ত ta,থ tha,দ da,ধ dha,ন na,প pa,ফ pha,ব ba,ভ bha,ম ma,য ya,র ra,ল la,শ sha,ষ ssha,স sa,হ ha,ড় rra,ঢ় rrha,য় ya,ৎ khanda ta,ং anusvara,ঃ visarga,ঁ chandrabindu,া aa kar,ি i kar,ী ii kar,ু u kar,ূ uu kar,ৃ ri kar,ে e kar,ৈ oi kar,ো o kar,ৌ ou kar,্ hasanta virama,০ zero,১ one,২ two,৩ three,৪ four,৫ five,৬ six,৭ seven,৮ eight,৯ nine,৳ taka sign,। dari danda'],
-     ['Currency','৳ taka bdt,₹ rupee inr,$ dollar usd,€ euro eur,£ pound gbp,¥ yen yuan,₽ ruble,₩ won krw,₺ lira try,₴ hryvnia,₦ naira,₱ peso,฿ baht,₫ dong,₪ shekel,₨ rupee old,¢ cent,¤ currency sign']
-    ].map(([cat,s])=>[cat,s.split(',').map(p=>{const i=p.indexOf(' ');return [p.slice(0,i),p.slice(i+1)];})]);
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:7px 11px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
-    wrap.innerHTML=
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
-      '<input id="dxCharSearch" placeholder="Search: heart, fire, taka, arrow…" aria-label="Search emoji and symbols" spellcheck="false" autocomplete="off" style="flex:1;min-width:150px;padding:8px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none">'+
-      '<button id="dxCharRecentBtn" style="'+btn+'" aria-pressed="false" title="Recent used">Recent</button></div>'+
-      '<div id="dxCharCats" role="tablist" aria-label="Categories" style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0"></div>'+
-      '<div id="dxCharGrid" style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;padding:12px;align-content:start"></div>'+
-      '<div style="display:flex;gap:6px;align-items:center;padding:10px 12px;border-top:1px solid #262c36">'+
-      '<input id="dxCharPicked" readonly aria-label="Picked characters" placeholder="Click korle ekhane jog hobe…" style="flex:1;min-width:0;padding:8px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:16px;outline:none">'+
-      '<button id="dxCharCopyPicked" style="'+btn+';background:#1a4fcc;border-color:#1a4fcc"><i class="fas fa-copy"></i> Copy</button>'+
-      '<button id="dxCharClear" style="'+btn+'">Clear</button></div>'+
-      '<div id="dxCharStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Character-e click = copy + picked-e jog</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const grid=$('dxCharGrid'), status=m=>{$('dxCharStatus').textContent=m;};
-    let curCat=0, showRecent=false;
-    const getRecent=()=>{try{const r=JSON.parse(localStorage.getItem('dxCharRecent')||'[]');return Array.isArray(r)?r.slice(0,48):[];}catch(err){return[];}};
-    const pushRecent=ch=>{try{const r=[ch,...getRecent().filter(x=>x!==ch)].slice(0,48);
-      localStorage.setItem('dxCharRecent',JSON.stringify(r));}catch(err){}};
-    const cell=([ch,name])=>'<button class="dxCharCell" data-ch="'+escapeHtml(ch)+'" title="'+escapeHtml(name)+'" aria-label="'+escapeHtml(name)+' '+escapeHtml(ch)+'" '+
-      'style="height:52px;border-radius:11px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1">'+escapeHtml(ch)+'</button>';
-    const render=()=>{
-      const q=$('dxCharSearch').value.trim().toLowerCase();
-      let items;
-      if(q){ items=CATS.flatMap(c=>c[1]).filter(([ch,name])=>name.includes(q)||ch===q);
-        const seen=new Set(); items=items.filter(([ch])=>!seen.has(ch)&&seen.add(ch)); }
-      else if(showRecent){ const names={}; CATS.forEach(c=>c[1].forEach(([ch,n])=>names[ch]=n));
-        items=getRecent().map(ch=>[ch,names[ch]||'recent']); }
-      else items=CATS[curCat][1];
-      grid.innerHTML=items.length?items.map(cell).join(''):
-        '<div style="grid-column:1/-1;color:#94a3b8;font-size:13px;padding:18px;text-align:center">'+
-        (showRecent&&!q?'Recent ekhono khali — character click korle ekhane asbe':'Kichu pai ni: '+escapeHtml(q))+'</div>';
-      grid.querySelectorAll('.dxCharCell').forEach(b=>b.onclick=()=>{
-        const ch=b.dataset.ch, picked=$('dxCharPicked');
-        picked.value=(picked.value+ch).slice(0,500); pushRecent(ch);
-        copyTextFallback(ch,'Copied'); status('Copied: '+ch+' · picked-e '+[...picked.value].length+' character');
-        b.style.borderColor='#1a4fcc'; setTimeout(()=>{b.style.borderColor='#262c36';},350);
-      });
-      status((q?'Search "'+q+'"':showRecent?'Recent':CATS[curCat][0])+' · '+items.length+' character · click = copy');
-    };
-    const catsEl=$('dxCharCats');
-    catsEl.innerHTML=CATS.map(([cat],i)=>'<button data-cat="'+i+'" role="tab" aria-selected="'+(i===0)+'" style="'+btn+(i===0?';background:#1a4fcc;border-color:#1a4fcc':'')+'">'+cat+'</button>').join('');
-    catsEl.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{
-      curCat=+b.dataset.cat; showRecent=false; $('dxCharRecentBtn').setAttribute('aria-pressed','false');
-      $('dxCharRecentBtn').style.background='#161b22'; $('dxCharSearch').value='';
-      catsEl.querySelectorAll('[data-cat]').forEach(x=>{const on=+x.dataset.cat===curCat;
-        x.setAttribute('aria-selected',on); x.style.background=on?'#1a4fcc':'#161b22'; x.style.borderColor=on?'#1a4fcc':'#262c36';});
-      render(); });
-    let searchT=null;
-    $('dxCharSearch').addEventListener('input',()=>{clearTimeout(searchT);searchT=setTimeout(render,120);});
-    $('dxCharRecentBtn').onclick=()=>{ showRecent=!showRecent;
-      $('dxCharRecentBtn').setAttribute('aria-pressed',showRecent);
-      $('dxCharRecentBtn').style.background=showRecent?'#1a4fcc':'#161b22'; render(); };
-    $('dxCharCopyPicked').onclick=()=>{ const v=$('dxCharPicked').value;
-      if(!v){status('Picked khali — age character click koro');return;}
-      copyTextFallback(v,'Copied'); status('Copied picked: '+v); };
-    $('dxCharClear').onclick=()=>{$('dxCharPicked').value='';status('Picked clear');$('dxCharSearch').focus();};
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    render(); setTimeout(()=>$('dxCharSearch').focus(),60);
-}
-
-function dxStickyNotes() {
-    const file='Sticky Notes'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
-      const t=e.log.el.querySelector('.dxStickyText'); if(t)t.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const NW=Math.min(740,innerWidth-24),NH=Math.min(580,innerHeight-110);
-    el.style.width=NW+'px'; el.style.height=NH+'px';
-    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-sticky-note mr-1"></i>Sticky Notes';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-sticky-note"></i> Sticky Notes';
-    /* Sob client-side localStorage-e — server RAM 0. Cap: 50 note, proti note 5000 char. */
-    const COLORS={yellow:['#fef08a','#713f12','Yellow'],pink:['#fbcfe8','#831843','Pink'],
-      green:['#bbf7d0','#14532d','Green'],blue:['#bfdbfe','#1e3a8a','Blue'],
-      purple:['#ddd6fe','#4c1d95','Purple'],orange:['#fed7aa','#7c2d12','Orange']};
-    const KEYS=Object.keys(COLORS), MAXN=50, MAXC=5000;
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:7px 12px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
-    wrap.innerHTML=
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
-      '<button id="dxStickyAdd" style="'+btn+';background:#ca8a04;border-color:#ca8a04;color:#fff"><i class="fas fa-plus"></i> New Note</button>'+
-      '<input id="dxStickySearch" placeholder="Note khujo…" aria-label="Search sticky notes" spellcheck="false" autocomplete="off" style="flex:1;min-width:130px;padding:8px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none"></div>'+
-      '<div id="dxStickyGrid" style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;padding:14px;align-content:start"></div>'+
-      '<div id="dxStickyStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Note auto-save hoy browser-e (localStorage)</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const grid=$('dxStickyGrid');
-    const status=m=>{$('dxStickyStatus').textContent=m;};
-    const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-    let notes=null;
-    try{ const raw=localStorage.getItem('dxStickyNotes');
-      if(raw!==null){ const arr=JSON.parse(raw);
-        if(Array.isArray(arr)) notes=arr.slice(0,MAXN).map(n=>({
-          id:String((n&&n.id)||newId()),
-          text:String((n&&n.text)||'').slice(0,MAXC),
-          color:COLORS[n&&n.color]?n.color:'yellow',
-          updated:+((n&&n.updated)||0)||0 })); }
-    }catch(err){}
-    if(notes===null) notes=[{id:newId(),color:'yellow',updated:Date.now(),
-      text:'Welcome to Sticky Notes 📌\n\nEkhane chhoto note likhe rakho — auto-save hobe.\nUporer + New Note diye notun note, niche color bodlano jay.'}];
-    let saveT=null;
-    const save=()=>{ clearTimeout(saveT);
-      saveT=setTimeout(()=>{ try{ localStorage.setItem('dxStickyNotes',JSON.stringify(notes));
-          status(notes.length+' note · saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
-        }catch(err){ status('Save fail: browser storage full hote pare'); } },300); };
-    const fmtTime=t=>t?new Date(t).toLocaleDateString([],{day:'numeric',month:'short'})+' '+
-      new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
-    const render=focusId=>{
-      const q=$('dxStickySearch').value.trim().toLowerCase();
-      const shown=notes.filter(n=>!q||n.text.toLowerCase().includes(q));
-      if(!shown.length){ grid.innerHTML='<div style="grid-column:1/-1;color:#94a3b8;font-size:13px;padding:26px;text-align:center">'+
-        (notes.length?'Search-e kichu pai ni: '+escapeHtml(q):'Kono note nai — + New Note chap dao')+'</div>'; return; }
-      grid.innerHTML=shown.map(n=>{ const c=COLORS[n.color];
-        return '<div class="dxStickyCard" data-id="'+escapeHtml(n.id)+'" style="background:'+c[0]+';color:'+c[1]+
-        ';border-radius:6px 6px 14px 6px;padding:10px 10px 8px;box-shadow:0 8px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;min-height:178px">'+
-        '<textarea class="dxStickyText" maxlength="'+MAXC+'" aria-label="Sticky note text" placeholder="Note lekho…" spellcheck="false" '+
-        'style="flex:1;min-height:104px;resize:none;border:none;outline:none;background:transparent;color:'+c[1]+
-        ';font:inherit;font-size:14px;line-height:1.55;padding:2px"></textarea>'+
-        '<div style="display:flex;align-items:center;gap:5px;margin-top:8px">'+
-        KEYS.map(k=>'<button class="dxStickyColor" data-color="'+k+'" aria-label="Note color '+COLORS[k][2]+'" aria-pressed="'+(k===n.color)+'" title="'+COLORS[k][2]+'" '+
-          'style="width:19px;height:19px;border-radius:50%;background:'+COLORS[k][0]+';border:2px solid '+(k===n.color?c[1]:'rgba(0,0,0,.22)')+';cursor:pointer;padding:0"></button>').join('')+
-        '<span style="flex:1"></span><small style="opacity:.65;font-size:10px">'+escapeHtml(fmtTime(n.updated))+'</small>'+
-        '<button class="dxStickyDel" aria-label="Delete this note" title="Delete note" style="background:transparent;border:none;color:'+c[1]+';cursor:pointer;font-size:14px;padding:3px 5px"><i class="fas fa-trash"></i></button>'+
-        '</div></div>'; }).join('');
-      grid.querySelectorAll('.dxStickyCard').forEach(card=>{
-        const note=notes.find(n=>n.id===card.dataset.id); if(!note)return;
-        const ta=card.querySelector('.dxStickyText'); ta.value=note.text;
-        ta.addEventListener('input',()=>{ note.text=ta.value.slice(0,MAXC); note.updated=Date.now(); save(); });
-        card.querySelectorAll('.dxStickyColor').forEach(b=>b.onclick=()=>{
-          note.color=b.dataset.color; note.updated=Date.now(); save(); render(note.id); });
-        card.querySelector('.dxStickyDel').onclick=()=>{
-          if(note.text.trim()&&!confirm('Ei note delete korba?'))return;
-          notes=notes.filter(n=>n.id!==note.id); save(); render();
-          status(notes.length+' note · ekta delete holo'); };
-      });
-      if(focusId){ const card=grid.querySelector('.dxStickyCard[data-id="'+focusId+'"] .dxStickyText');
-        if(card){ card.focus(); card.setSelectionRange(card.value.length,card.value.length); } }
-    };
-    $('dxStickyAdd').onclick=()=>{
-      if(notes.length>=MAXN){ status('Max '+MAXN+' note — age kichu delete koro'); return; }
-      const note={id:newId(),text:'',color:KEYS[notes.length%KEYS.length],updated:Date.now()};
-      notes.unshift(note); $('dxStickySearch').value=''; save(); render(note.id); };
-    let searchT=null;
-    $('dxStickySearch').addEventListener('input',()=>{clearTimeout(searchT);searchT=setTimeout(()=>render(),120);});
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    render(); save();
-    setTimeout(()=>{ const t=grid.querySelector('.dxStickyText'); if(t)t.focus(); },60);
-}
-
-
-function dxCalendar() {
-    const file='Calendar'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
-      const t=e.log.el.querySelector('#dxCalTitle'); if(t)t.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const NW=Math.min(780,innerWidth-24),NH=Math.min(600,innerHeight-110);
-    el.style.width=NW+'px'; el.style.height=NH+'px';
-    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-calendar-days mr-1"></i>Calendar';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-calendar-days"></i> Calendar';
-    /* Sob client-side localStorage-e — server RAM 0. Cap: 500 event. */
-    const MAXE=500, MAXT=120;
-    const pad=n=>String(n).padStart(2,'0');
-    const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-    const todayKey=keyOf(new Date());
-    let view=new Date(); view.setDate(1);
-    let selected=todayKey;
-    let events=[];
-    try{ const raw=localStorage.getItem('dxCalendarEvents');
-      if(raw!==null){ const arr=JSON.parse(raw);
-        if(Array.isArray(arr)) events=arr.slice(0,MAXE).map(ev=>({
-          id:String((ev&&ev.id)||Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
-          date:/^\d{4}-\d{2}-\d{2}$/.test(ev&&ev.date)?ev.date:todayKey,
-          time:/^\d{2}:\d{2}$/.test(ev&&ev.time)?ev.time:'',
-          title:String((ev&&ev.title)||'').slice(0,MAXT) })).filter(ev=>ev.title.trim()); }
-    }catch(err){}
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:7px 12px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:12px';
-    const inp='padding:8px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none;color-scheme:dark';
-    wrap.innerHTML=
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #262c36">'+
-      '<button id="dxCalPrev" aria-label="Previous month" style="'+btn+'"><i class="fas fa-chevron-left"></i></button>'+
-      '<div id="dxCalMonth" style="font-weight:800;color:#fff;font-size:16px;min-width:150px;text-align:center"></div>'+
-      '<button id="dxCalNext" aria-label="Next month" style="'+btn+'"><i class="fas fa-chevron-right"></i></button>'+
-      '<button id="dxCalToday" style="'+btn+';background:#dc2626;border-color:#dc2626;color:#fff">Today</button>'+
-      '<span style="flex:1"></span><span id="dxCalTodayTxt" style="color:#94a3b8;font-size:12px"></span></div>'+
-      '<div style="flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start">'+
-      '<div style="flex:2 1 340px;min-width:290px;padding:12px">'+
-      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;color:#64748b;font-size:11px;font-weight:800;text-align:center;margin-bottom:4px">'+
-      ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<div>'+d+'</div>').join('')+'</div>'+
-      '<div id="dxCalGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"></div></div>'+
-      '<div style="flex:1 1 240px;min-width:230px;padding:12px;border-left:1px solid #262c36">'+
-      '<div id="dxCalSel" style="font-weight:800;color:#fff;font-size:14px;margin-bottom:8px"></div>'+
-      '<div id="dxCalList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>'+
-      '<input id="dxCalTitle" maxlength="'+MAXT+'" placeholder="Event title lekho…" aria-label="Event title" spellcheck="false" autocomplete="off" style="'+inp+';width:100%;box-sizing:border-box;margin-bottom:6px">'+
-      '<div style="display:flex;gap:6px"><input id="dxCalTime" type="time" aria-label="Event time" style="'+inp+';flex:1;min-width:0">'+
-      '<button id="dxCalAdd" style="'+btn+';background:#dc2626;border-color:#dc2626;color:#fff"><i class="fas fa-plus"></i> Add Event</button></div>'+
-      '<div id="dxCalUpcoming" style="margin-top:14px"></div></div></div>'+
-      '<div id="dxCalStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Event auto-save hoy browser-e (localStorage)</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const status=m=>{$('dxCalStatus').textContent=m;};
-    const save=()=>{ try{ localStorage.setItem('dxCalendarEvents',JSON.stringify(events));
-        status(events.length+' event · saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
-      }catch(err){ status('Save fail: browser storage full hote pare'); } };
-    const fmtDate=k=>{ const p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2])
-      .toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'}); };
-    const byDate=k=>events.filter(ev=>ev.date===k)
-      .sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
-    const render=()=>{
-      $('dxCalMonth').textContent=view.toLocaleDateString([],{month:'long',year:'numeric'});
-      $('dxCalTodayTxt').textContent='Aj: '+fmtDate(todayKey);
-      const y=view.getFullYear(), mo=view.getMonth();
-      const first=(new Date(y,mo,1).getDay()+6)%7; /* Mon-first */
-      const days=new Date(y,mo+1,0).getDate();
-      let html='';
-      for(let i=0;i<first;i++) html+='<div></div>';
-      for(let d=1;d<=days;d++){ const k=y+'-'+pad(mo+1)+'-'+pad(d);
-        const n=byDate(k).length, isToday=k===todayKey, isSel=k===selected;
-        html+='<button class="dxCalDay" data-date="'+k+'" aria-label="'+escapeHtml(fmtDate(k))+(n?', '+n+' event':'')+'" aria-pressed="'+isSel+'" '+
-          'style="min-height:52px;border-radius:10px;cursor:pointer;padding:5px 4px;font:inherit;'+
-          'background:'+(isSel?'#dc2626':isToday?'rgba(220,38,38,.16)':'#12161f')+';'+
-          'border:1px solid '+(isToday?'#dc2626':'#232a36')+';color:'+(isSel?'#fff':'#e2e8f0')+'">'+
-          '<div style="font-weight:'+(isToday||isSel?'800':'600')+';font-size:14px">'+d+'</div>'+
-          (n?'<div style="font-size:10px;opacity:.9">'+'●'.repeat(Math.min(n,3))+(n>3?' +'+(n-3):'')+'</div>':'')+'</button>'; }
-      $('dxCalGrid').innerHTML=html;
-      $('dxCalGrid').querySelectorAll('.dxCalDay').forEach(b=>b.onclick=()=>{ selected=b.dataset.date; render(); });
-      $('dxCalSel').textContent=fmtDate(selected)+(selected===todayKey?' · Today':'');
-      const list=byDate(selected);
-      $('dxCalList').innerHTML=list.length?list.map(ev=>
-        '<div style="display:flex;gap:8px;align-items:center;background:#12161f;border:1px solid #232a36;border-radius:10px;padding:8px 10px">'+
-        '<span style="color:#f87171;font-weight:800;font-size:12px;min-width:44px">'+escapeHtml(ev.time||'—')+'</span>'+
-        '<span style="flex:1;color:#e2e8f0;font-size:13px;word-break:break-word">'+escapeHtml(ev.title)+'</span>'+
-        '<button class="dxCalDel" data-id="'+escapeHtml(ev.id)+'" aria-label="Delete event '+escapeHtml(ev.title)+'" title="Delete event" '+
-        'style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:13px;padding:3px 5px"><i class="fas fa-trash"></i></button></div>').join('')
-        :'<div style="color:#94a3b8;font-size:13px;padding:8px 2px">Ei din-e kono event nai</div>';
-      $('dxCalList').querySelectorAll('.dxCalDel').forEach(b=>b.onclick=()=>{
-        events=events.filter(ev=>ev.id!==b.dataset.id); save(); render();
-        status(events.length+' event · ekta delete holo'); });
-      const up=events.filter(ev=>ev.date>=todayKey)
-        .sort((a,b)=>(a.date+(a.time||'99:99')).localeCompare(b.date+(b.time||'99:99'))).slice(0,5);
-      $('dxCalUpcoming').innerHTML='<div style="font-weight:800;color:#fff;font-size:13px;margin-bottom:6px">Upcoming</div>'+
-        (up.length?up.map(ev=>'<div style="color:#cbd5e1;font-size:12px;padding:3px 0">'+
-          '<span style="color:#f87171;font-weight:700">'+escapeHtml(fmtDate(ev.date).replace(/, \d{4}$/,''))+
-          (ev.time?' '+escapeHtml(ev.time):'')+'</span> · '+escapeHtml(ev.title)+'</div>').join('')
-          :'<div style="color:#94a3b8;font-size:12px">Samne kono event nai</div>');
-    };
-    const addEvent=()=>{
-      const title=$('dxCalTitle').value.trim();
-      if(!title){ status('Age event title lekho'); $('dxCalTitle').focus(); return; }
-      if(events.length>=MAXE){ status('Max '+MAXE+' event — age kichu delete koro'); return; }
-      events.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-        date:selected,time:$('dxCalTime').value||'',title:title.slice(0,MAXT)});
-      $('dxCalTitle').value=''; $('dxCalTime').value=''; save(); render();
-      status(events.length+' event · '+fmtDate(selected)+' add holo'); $('dxCalTitle').focus(); };
-    $('dxCalAdd').onclick=addEvent;
-    $('dxCalTitle').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ev.preventDefault();addEvent();} });
-    $('dxCalPrev').onclick=()=>{ view.setMonth(view.getMonth()-1); render(); };
-    $('dxCalNext').onclick=()=>{ view.setMonth(view.getMonth()+1); render(); };
-    $('dxCalToday').onclick=()=>{ const n=new Date(); view=new Date(n.getFullYear(),n.getMonth(),1);
-      selected=todayKey; render(); };
-    e.log={el,timer:null,ports:new Set(),baseline:true};
-    render();
-    setTimeout(()=>{ const t=$('dxCalTitle'); if(t)t.focus(); },60);
-}
-
-
-function dxVoiceRecorder() {
-    const file='Voice Recorder'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
-      const b=e.log.el.querySelector('#dxRecRecord'); if(b)b.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const NW=Math.min(560,innerWidth-24),NH=Math.min(560,innerHeight-110);
-    el.style.width=NW+'px'; el.style.height=NH+'px';
-    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-microphone mr-1"></i>Voice Recorder';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-microphone"></i> Voice Recorder';
-    /* Mic permission shudhu Record click-e chaowa hoy. Max 10 minute — RAM guard. */
-    const MAXSEC=600;
-    let stream=null, rec=null, chunks=[], blob=null, objUrl='', mime='', startedAt=0, elapsedBefore=0, tickT=null, saving=false;
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:9px 14px;border-radius:10px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:13px';
-    wrap.innerHTML=
-      '<div style="flex:1;min-height:0;overflow:auto;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:14px">'+
-      '<div id="dxRecDot" aria-hidden="true" style="width:92px;height:92px;border-radius:50%;background:#1a0f16;border:2px solid #3b1220;display:flex;align-items:center;justify-content:center;color:#fb7185;font-size:36px"><i class="fas fa-microphone"></i></div>'+
-      '<div id="dxRecTime" style="font-size:34px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums">00:00</div>'+
-      '<div id="dxRecState" aria-live="polite" style="color:#94a3b8;font-size:13px;text-align:center">Record chap dile browser mic permission chaibe</div>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
-      '<button id="dxRecRecord" style="'+btn+';background:#e11d48;border-color:#e11d48;color:#fff"><i class="fas fa-circle"></i> Record</button>'+
-      '<button id="dxRecPause" style="'+btn+'" disabled><i class="fas fa-pause"></i> Pause</button>'+
-      '<button id="dxRecStop" style="'+btn+'" disabled><i class="fas fa-stop"></i> Stop</button></div>'+
-      '<audio id="dxRecAudio" controls preload="metadata" style="width:100%;max-width:460px;display:none"></audio>'+
-      '<input id="dxRecName" maxlength="80" aria-label="Recording file name" spellcheck="false" autocomplete="off" '+
-      'style="width:100%;max-width:460px;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none;display:none">'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
-      '<button id="dxRecSave" style="'+btn+';background:#e11d48;border-color:#e11d48;color:#fff;display:none"><i class="fas fa-floppy-disk"></i> Save to Downloads</button>'+
-      '<button id="dxRecDownload" style="'+btn+';display:none"><i class="fas fa-download"></i> Download</button>'+
-      '<button id="dxRecDiscard" style="'+btn+';display:none"><i class="fas fa-trash"></i> Discard</button></div>'+
-      '<div style="color:#64748b;font-size:12px;text-align:center;max-width:460px">Max 10 minute. Save dile audio DeveloperX Downloads folder-e jabe; Download dile nijer device-e nambe.</div></div>'+
-      '<div id="dxRecStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Ready</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const status=m=>{$('dxRecStatus').textContent=m;};
-    const fmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-    const extFor=m=>/mp4|m4a/.test(m)?'m4a':/ogg/.test(m)?'ogg':/wav/.test(m)?'wav':'webm';
-    const defaultName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');
-      return 'voice-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+extFor(mime);};
-    const cleanName=()=>{let n=$('dxRecName').value.trim().replace(/[\\/:*?"<>|]/g,'-').replace(/^\.+/, '');
-      if(!n)n=defaultName(); const ext='.'+extFor(mime);
-      if(!n.toLowerCase().endsWith(ext))n=n.replace(/\.[a-z0-9]{2,5}$/i,'')+ext; return n;};
-    const setButtons=state=>{ /* idle|recording|paused|done */
-      $('dxRecRecord').disabled=state==='recording'||state==='paused';
-      $('dxRecPause').disabled=!(state==='recording'||state==='paused');
-      $('dxRecPause').innerHTML=state==='paused'?'<i class="fas fa-play"></i> Resume':'<i class="fas fa-pause"></i> Pause';
-      $('dxRecStop').disabled=!(state==='recording'||state==='paused');
-      const done=state==='done';
-      ['dxRecAudio','dxRecName','dxRecSave','dxRecDownload','dxRecDiscard'].forEach(id=>{$(id).style.display=done?'':'none';});
-      $('dxRecDot').style.borderColor=state==='recording'?'#e11d48':'#3b1220';
-      $('dxRecDot').style.boxShadow=state==='recording'?'0 0 0 8px rgba(225,29,72,.16)':'none';
-    };
-    const stopTracks=()=>{ if(stream){stream.getTracks().forEach(t=>{try{t.stop();}catch(err){}}); stream=null;} };
-    const clearTick=()=>{ if(tickT){clearInterval(tickT); tickT=null;} };
-    const releaseBlob=()=>{ if(objUrl){URL.revokeObjectURL(objUrl); objUrl='';} blob=null; chunks=[]; };
-    const elapsed=()=>elapsedBefore+(startedAt?(Date.now()-startedAt)/1000:0);
-    const tick=()=>{ const s=elapsed(); $('dxRecTime').textContent=fmt(s);
-      if(s>=MAXSEC) stopRec(); };
-    const finish=()=>{
-      clearTick(); stopTracks(); startedAt=0;
-      mime=(rec&&rec.mimeType)||mime||'audio/webm'; rec=null;
-      blob=new Blob(chunks,{type:mime}); chunks=[];
-      if(!blob.size){ releaseBlob(); setButtons('idle'); $('dxRecState').textContent='Recording khali — abar try koro'; status('Empty recording'); return; }
-      objUrl=URL.createObjectURL(blob);
-      const au=$('dxRecAudio'); au.src=objUrl;
-      $('dxRecName').value=defaultName();
-      setButtons('done');
-      $('dxRecState').textContent='Recording ready — play kore shuno, tarpor Save ba Download';
-      status('Ready · '+fmt(elapsedBefore)+' · '+(blob.size/1024).toFixed(1)+' KB · '+mime);
-      au.focus();
-    };
-    const stopRec=()=>{ if(rec&&rec.state!=='inactive'){ try{rec.stop();}catch(err){finish();} } };
-    $('dxRecRecord').onclick=async()=>{
-      if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
-        $('dxRecState').textContent='Ei browser-e mic recording support nai / HTTPS lagbe'; status('MediaRecorder unavailable'); return; }
-      releaseBlob(); elapsedBefore=0; $('dxRecTime').textContent='00:00';
-      $('dxRecRecord').disabled=true; $('dxRecState').textContent='Mic permission chaowa hocche…'; status('Waiting for mic permission…');
-      try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
-      catch(err){ setButtons('idle');
-        $('dxRecState').textContent='Mic permission paoa jayni — browser site settings theke microphone Allow koro';
-        status('Mic permission denied'); return; }
-      const candidates=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'];
-      mime=candidates.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(err){return false;}})||'';
-      try{ rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined); }
-      catch(err){ stopTracks(); setButtons('idle'); $('dxRecState').textContent='Recorder start holo na — abar try koro'; status('Recorder start failed'); return; }
-      mime=rec.mimeType||mime; chunks=[];
-      rec.ondataavailable=ev=>{ if(ev.data&&ev.data.size)chunks.push(ev.data); };
-      rec.onstop=finish;
-      rec.onerror=()=>{ status('Recording error'); stopRec(); };
-      rec.start(1000); startedAt=Date.now(); clearTick(); tickT=setInterval(tick,250); tick();
-      setButtons('recording'); $('dxRecState').textContent='Recording cholche…'; status('Recording · max 10:00');
-      $('dxRecStop').focus();
-    };
-    $('dxRecPause').onclick=()=>{
-      if(!rec)return;
-      if(rec.state==='recording'&&rec.pause){ rec.pause(); elapsedBefore=elapsed(); startedAt=0; clearTick();
-        setButtons('paused'); $('dxRecState').textContent='Paused'; status('Paused · '+fmt(elapsedBefore)); }
-      else if(rec.state==='paused'&&rec.resume){ rec.resume(); startedAt=Date.now();
-        clearTick(); tickT=setInterval(tick,250); setButtons('recording');
-        $('dxRecState').textContent='Recording cholche…'; status('Recording · max 10:00'); }
-    };
-    $('dxRecStop').onclick=stopRec;
-    $('dxRecDownload').onclick=()=>{ if(!blob||!objUrl)return;
-      const a=document.createElement('a'); a.href=objUrl; a.download=cleanName();
-      document.body.appendChild(a); a.click(); a.remove();
-      status('Browser Downloads-e gelo: '+cleanName()); };
-    $('dxRecSave').onclick=async()=>{ if(!blob||saving)return; saving=true;
-      const name=cleanName(); $('dxRecSave').disabled=true; status('Saving Downloads/'+name+' …');
-      try{ const fd=new FormData(); fd.append('file',new File([blob],name,{type:mime||blob.type})); fd.append('path','Downloads');
-        const r=await fetch('/upload',{method:'POST',body:fd}); const d=await r.json().catch(()=>null);
-        if(d&&d.status==='success'){ status('Saved: Downloads/'+(d.name||name));
-          Toast.fire({icon:'success',title:'Voice saved: Downloads/'+(d.name||name)}); }
-        else status('Save fail: '+((d&&d.msg)||('HTTP '+r.status)));
-      }catch(err){ status('Save fail — network/server check koro'); }
-      saving=false; $('dxRecSave').disabled=false; };
-    $('dxRecDiscard').onclick=()=>{ releaseBlob(); elapsedBefore=0; $('dxRecTime').textContent='00:00';
-      const au=$('dxRecAudio'); au.pause(); au.removeAttribute('src'); au.load();
-      setButtons('idle'); $('dxRecState').textContent='Record chap dile browser mic permission chaibe';
-      status('Discarded'); $('dxRecRecord').focus(); };
-    const cleanup=()=>{ clearTick();
-      if(rec&&rec.state!=='inactive'){ rec.onstop=null; try{rec.stop();}catch(err){} rec=null; }
-      stopTracks(); releaseBlob(); };
-    e.log={el,timer:null,ports:new Set(),baseline:true,cleanup};
-    setButtons('idle');
-    setTimeout(()=>$('dxRecRecord').focus(),60);
-}
-
-function dxCamera() {
-    const file='Camera'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
-      const b=e.log.el.querySelector('#dxCamStart'); if(b&&!b.disabled)b.focus(); return; }
-    const el=dxMakeWindow(file,'log'); const NW=Math.min(640,innerWidth-24),NH=Math.min(620,innerHeight-110);
-    el.style.width=NW+'px'; el.style.height=NH+'px';
-    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
-    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-camera mr-1"></i>Camera';
-    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-camera"></i> Camera';
-    /* Camera permission shudhu Start click-e chaowa hoy. 1280x720 cap — RAM guard, sob client-side. */
-    let stream=null, blob=null, objUrl='', facing='user', saving=false, starting=false;
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
-    const btn='padding:9px 14px;border-radius:10px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:13px';
-    wrap.innerHTML=
-      '<div style="flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px">'+
-      '<div style="position:relative;width:100%;max-width:560px;aspect-ratio:4/3;background:#05070c;border:1px solid #262c36;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center">'+
-      '<video id="dxCamVideo" autoplay playsinline muted aria-label="Camera preview" style="width:100%;height:100%;object-fit:cover;display:none"></video>'+
-      '<img id="dxCamPhoto" alt="Captured photo" style="width:100%;height:100%;object-fit:contain;display:none;background:#000">'+
-      '<div id="dxCamEmpty" style="color:#64748b;text-align:center;padding:20px"><div style="font-size:40px;color:#38bdf8;margin-bottom:8px"><i class="fas fa-camera"></i></div>'+
-      '<div style="font-size:13px">Start Camera chap dile browser camera permission chaibe</div></div></div>'+
-      '<div id="dxCamState" aria-live="polite" style="color:#94a3b8;font-size:13px;text-align:center">Camera off ache</div>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
-      '<button id="dxCamStart" style="'+btn+';background:#2563eb;border-color:#2563eb;color:#fff"><i class="fas fa-video"></i> Start Camera</button>'+
-      '<button id="dxCamShot" style="'+btn+';background:#2563eb;border-color:#2563eb;color:#fff;display:none"><i class="fas fa-camera"></i> Capture</button>'+
-      '<button id="dxCamSwitch" style="'+btn+';display:none"><i class="fas fa-camera-rotate"></i> Switch Camera</button>'+
-      '<button id="dxCamStop" style="'+btn+';display:none"><i class="fas fa-video-slash"></i> Stop</button></div>'+
-      '<input id="dxCamName" maxlength="80" aria-label="Photo file name" spellcheck="false" autocomplete="off" '+
-      'style="width:100%;max-width:460px;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none;display:none">'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
-      '<button id="dxCamSave" style="'+btn+';background:#2563eb;border-color:#2563eb;color:#fff;display:none"><i class="fas fa-floppy-disk"></i> Save to Downloads</button>'+
-      '<button id="dxCamDownload" style="'+btn+';display:none"><i class="fas fa-download"></i> Download</button>'+
-      '<button id="dxCamRetake" style="'+btn+';display:none"><i class="fas fa-rotate-left"></i> Retake</button></div>'+
-      '<div style="color:#64748b;font-size:12px;text-align:center;max-width:460px">Photo PNG hobe. Save dile DeveloperX Downloads folder-e jabe; Download dile nijer device-e nambe. Window bondho korle camera off hoye jabe.</div></div>'+
-      '<div id="dxCamStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Ready</div>';
-    el.appendChild(wrap);
-    const $=id=>wrap.querySelector('#'+id);
-    const status=m=>{$('dxCamStatus').textContent=m;};
-    const defaultName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');
-      return 'photo-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png';};
-    const cleanName=()=>{let n=$('dxCamName').value.trim().replace(/[\\/:*?"<>|]/g,'-').replace(/^\.+/,'');
-      if(!n)n=defaultName();
-      if(!n.toLowerCase().endsWith('.png'))n=n.replace(/\.[a-z0-9]{2,5}$/i,'')+'.png'; return n;};
-    const setButtons=state=>{ /* idle|live|photo */
-      $('dxCamStart').style.display=state==='idle'?'':'none';
-      $('dxCamShot').style.display=state==='live'?'':'none';
-      $('dxCamSwitch').style.display=state==='live'?'':'none';
-      $('dxCamStop').style.display=state==='live'?'':'none';
-      const photo=state==='photo';
-      ['dxCamName','dxCamSave','dxCamDownload','dxCamRetake'].forEach(id=>{$(id).style.display=photo?'':'none';});
-      $('dxCamVideo').style.display=state==='live'?'':'none';
-      $('dxCamPhoto').style.display=photo?'':'none';
-      $('dxCamEmpty').style.display=state==='idle'?'':'none';
-    };
-    const stopTracks=()=>{ if(stream){stream.getTracks().forEach(t=>{try{t.stop();}catch(err){}}); stream=null;}
-      const v=$('dxCamVideo'); if(v)v.srcObject=null; };
-    const releaseBlob=()=>{ if(objUrl){URL.revokeObjectURL(objUrl); objUrl='';} blob=null; };
-    const startCam=async()=>{
-      if(starting)return;
-      if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-        $('dxCamState').textContent='Ei browser-e camera support nai / HTTPS lagbe'; status('getUserMedia unavailable'); return; }
-      starting=true; $('dxCamStart').disabled=true;
-      $('dxCamState').textContent='Camera permission chaowa hocche…'; status('Waiting for camera permission…');
-      const want={video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false};
-      try{ stream=await navigator.mediaDevices.getUserMedia(want); }
-      catch(err){
-        if(err&&(err.name==='OverconstrainedError'||err.name==='NotFoundError')){
-          try{ stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false}); }
-          catch(err2){ stream=null; }
-        }
-        if(!stream){ starting=false; $('dxCamStart').disabled=false; setButtons('idle');
-          $('dxCamState').textContent='Camera permission paoa jayni — browser site settings theke camera Allow koro';
-          status('Camera permission denied'); return; }
-      }
-      const v=$('dxCamVideo'); v.srcObject=stream;
-      v.style.transform=facing==='user'?'scaleX(-1)':'';
-      try{ await v.play(); }catch(err){}
-      starting=false; $('dxCamStart').disabled=false;
-      setButtons('live');
-      $('dxCamState').textContent='Camera on — Capture chap dile photo uthbe';
-      status('Live · '+(facing==='user'?'front':'back')+' camera');
-      $('dxCamShot').focus();
-    };
-    $('dxCamStart').onclick=startCam;
-    $('dxCamSwitch').onclick=async()=>{ facing=facing==='user'?'environment':'user';
-      stopTracks(); setButtons('idle'); await startCam(); };
-    $('dxCamStop').onclick=()=>{ stopTracks(); setButtons('idle');
-      $('dxCamState').textContent='Camera off ache'; status('Camera stopped'); $('dxCamStart').focus(); };
-    $('dxCamShot').onclick=()=>{
-      const v=$('dxCamVideo'); if(!stream||!v.videoWidth){ status('Camera ready na — ektu wait koro'); return; }
-      const scale=Math.min(1,1600/v.videoWidth);
-      const c=document.createElement('canvas');
-      c.width=Math.round(v.videoWidth*scale); c.height=Math.round(v.videoHeight*scale);
-      const ctx=c.getContext('2d');
-      if(facing==='user'){ ctx.translate(c.width,0); ctx.scale(-1,1); }
-      ctx.drawImage(v,0,0,c.width,c.height);
-      c.toBlob(b=>{
-        if(!b){ status('Capture fail — abar try koro'); return; }
-        releaseBlob(); blob=b; objUrl=URL.createObjectURL(blob);
-        $('dxCamPhoto').src=objUrl; $('dxCamName').value=defaultName();
-        stopTracks(); setButtons('photo');
-        $('dxCamState').textContent='Photo ready — Save ba Download koro, na hole Retake';
-        status('Ready · '+c.width+'×'+c.height+' · '+(blob.size/1024).toFixed(1)+' KB · PNG');
-        $('dxCamSave').focus();
-      },'image/png');
-    };
-    $('dxCamRetake').onclick=async()=>{ releaseBlob();
-      const img=$('dxCamPhoto'); img.removeAttribute('src');
-      setButtons('idle'); await startCam(); };
-    $('dxCamDownload').onclick=()=>{ if(!blob||!objUrl)return;
-      const a=document.createElement('a'); a.href=objUrl; a.download=cleanName();
-      document.body.appendChild(a); a.click(); a.remove();
-      status('Browser Downloads-e gelo: '+cleanName()); };
-    $('dxCamSave').onclick=async()=>{ if(!blob||saving)return; saving=true;
-      const name=cleanName(); $('dxCamSave').disabled=true; status('Saving Downloads/'+name+' …');
-      try{ const fd=new FormData(); fd.append('file',new File([blob],name,{type:'image/png'})); fd.append('path','Downloads');
-        const r=await fetch('/upload',{method:'POST',body:fd}); const d=await r.json().catch(()=>null);
-        if(d&&d.status==='success'){ status('Saved: Downloads/'+(d.name||name));
-          Toast.fire({icon:'success',title:'Photo saved: Downloads/'+(d.name||name)}); }
-        else status('Save fail: '+((d&&d.msg)||('HTTP '+r.status)));
-      }catch(err){ status('Save fail — network/server check koro'); }
-      saving=false; $('dxCamSave').disabled=false; };
-    const cleanup=()=>{ stopTracks(); releaseBlob(); };
-    e.log={el,timer:null,ports:new Set(),baseline:true,cleanup};
-    setButtons('idle');
-    setTimeout(()=>$('dxCamStart').focus(),60);
-}
-
 /* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
 function pcStartMenu() {
     let m=document.getElementById('pcStartMenu'); if(m){m.remove();return;}
@@ -4530,15 +3730,6 @@ function pcStartMenu() {
       '<div style="font-size:10px;font-weight:800;color:#64748b;padding:4px 8px">PINNED</div><div id="dxStartApps"></div>'+
       (recent.length?'<div style="font-size:10px;font-weight:800;color:#64748b;padding:6px 8px 2px">RECENT</div>'+recent.map(r=>'<button data-recent="'+escapeHtml(r)+'"><i class="fas fa-clock-rotate-left"></i>'+escapeHtml(r)+'</button>').join(''):'')+
       '<div class="pc-start-sep"></div>'+
-      '<button data-act="calc"><i class="fas fa-calculator"></i>Calculator</button>'+
-      '<button data-act="clock"><i class="fas fa-clock"></i>Clock</button>'+
-      '<button data-act="paint"><i class="fas fa-palette"></i>Paint</button>'+
-      '<button data-act="notepad"><i class="fas fa-note-sticky"></i>Notepad</button>'+
-      '<button data-act="charmap"><i class="fas fa-font"></i>Character Map</button>'+
-      '<button data-act="sticky"><i class="fas fa-sticky-note"></i>Sticky Notes</button>'+
-      '<button data-act="calendar"><i class="fas fa-calendar-days"></i>Calendar</button>'+
-      '<button data-act="recorder"><i class="fas fa-microphone"></i>Voice Recorder</button>'+
-      '<button data-act="camera"><i class="fas fa-camera"></i>Camera</button>'+
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
@@ -4554,16 +3745,7 @@ function pcStartMenu() {
     m.querySelector('#dxStartSearch').addEventListener('input',e=>render(e.target.value.toLowerCase()));
     m.querySelectorAll('[data-recent]').forEach(b=>b.onclick=()=>{m.remove();runFile(b.dataset.recent);});
     m.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{ const a=b.dataset.act; m.remove();
-        if(a==='calc')dxCalculator();
-        else if(a==='clock')dxClock();
-        else if(a==='paint')dxPaint();
-        else if(a==='notepad')dxNotepad();
-        else if(a==='charmap')dxCharMap();
-        else if(a==='sticky')dxStickyNotes();
-        else if(a==='calendar')dxCalendar();
-        else if(a==='recorder')dxVoiceRecorder();
-        else if(a==='camera')dxCamera();
-        else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
+        if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
         else if(a==='logout')location.href='/logout';
@@ -4856,7 +4038,7 @@ const DXS_DEFAULTS = {
   termFont:13, termBlink:true, termScrollback:2000, termBell:false, termShell:'cmd',
   editorTheme:'dark', editorFont:13, editorTab:4, editorWrap:false, editorLines:true, editorAutosave:false,
   botAutoRestart:true, logLines:200, notifyFinish:true, notifyCrash:true, statsInterval:15000,
-  vpcQuality:60, vpcRefresh:650, vpcTabCap:3, vpcBlockAds:true, vpcIdleClose:10,
+  vpcQuality:50, vpcRefresh:650, vpcTabCap:2, vpcBlockAds:true, vpcIdleClose:1,
   toastOn:true, toastSound:false, toastPos:'bottom-end',
   lockTimeout:0, reduceMotion:false, highContrast:false, largerText:false,
   lowRam:true, filePollInterval:15000, processPollInterval:20000, notifPollInterval:60000
@@ -5071,11 +4253,11 @@ const DXS_ROWS = {
     ['statsInterval','Stats refresh','CPU/RAM update interval · Low RAM ON hole 30s', 'select', [[2000,'2s'],[4000,'4s'],[8000,'8s'],[15000,'15s']]]
   ],
   browser: [
-    ['vpcQuality','Screenshot quality','Kom = fast + kom RAM/bandwidth', 'range', [35,90,5]],
+    ['vpcQuality','Screenshot quality','Kom = fast + kom RAM/bandwidth (max 50)', 'range', [30,50,5]],
     ['vpcRefresh','Screen refresh','VPC screen check interval', 'select', [[450,'Fast 450ms'],[650,'Normal 650ms'],[1200,'Slow 1.2s'],[2500,'Very slow 2.5s']]],
-    ['vpcTabCap','Tab cap','Max VPC tab (RAM bachate)', 'select', [[1,'1'],[2,'2'],[3,'3'],[5,'5']]],
+    ['vpcTabCap','Tab cap','Max VPC tab (RAM bachate, max 2)', 'select', [[1,'1'],[2,'2']]],
     ['vpcBlockAds','Block ads/trackers','Ads, tracker, autoplay media block', 'toggle'],
-    ['vpcIdleClose','Idle auto-close (min)','VPC chere gele Chromium bondho — RAM mukto. 0=off', 'select', [[0,'Off'],[5,'5 min'],[10,'10 min'],[20,'20 min']]]
+    ['vpcIdleClose','Idle auto-close (min)','VPC chere gele Chromium bondho — RAM mukto. 0=off', 'select', [[1,'1 min'],[5,'5 min'],[10,'10 min']]]
   ],
   notifications: [
     ['toastOn','Toast notifications','Sob toast on/off', 'toggle'],
@@ -5088,7 +4270,7 @@ const DXS_ROWS = {
     ['processPollInterval','Process check interval','Bot running state check · Low RAM ON hole 30s', 'select', [[3000,'3s'],[5000,'5s'],[10000,'10s']]],
     ['notifPollInterval','Notification check','Announcement check interval', 'select', [[15000,'15s'],[30000,'30s'],[60000,'60s']]],
     ['windowAnim','Window animation','Off korle CPU/RAM kom', 'toggle'],
-    ['vpcQuality','VPC quality','Screenshot quality (browser section-eo ache)', 'range', [35,90,5]],
+    ['vpcQuality','VPC quality','Screenshot quality max 50 (browser section-eo ache)', 'range', [30,50,5]],
     ['logLines','Log limit','Log window line cap', 'select', [[200,'200'],[500,'500'],[1000,'1000']]]
   ],
   security: [
@@ -5275,14 +4457,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r27"></script>
+<script src="/static/macos.js?v=20261228r28"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r27';
+  s.src = '/static/tunnel.js?v=20261228r28';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

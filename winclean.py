@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# dx-seed-winclean-v1 — WinClean: temp/cache/Recycle Bin clean + RAM free (honest, Linux)
+# dx-seed-winclean-v2 — WinClean: temp/cache/Recycle Bin clean + RAM free (honest, Linux)
 # User file/project/finished download delete kore NA. Shudhu safe junk.
 import os, shutil, gc, time, sys
 
@@ -45,12 +45,19 @@ def fmt(mb): return f"{mb:.1f} MB" if mb is not None else "—"
 print("=" * 52)
 print("  WinClean — DeveloperX PC Cleaner")
 print("=" * 52)
+# Age idle Chromium/cache bondho signal, tarpor RAM measure — na hole
+# browser RAM shoho boro number dekhay.
+try:
+    with open(os.path.join(ROOT, '.winclean_signal'), 'w') as fh: fh.write(str(time.time()))
+    print("Idle Browser/Chromium bondho + cache clear signal pathano hoyeche, RAM free hote 3s wait...")
+    time.sleep(3)
+except Exception: pass
 before, limit, src = ram_mb()
 print(f"RAM before : {fmt(before)}" + (f" / {fmt(limit)}" if limit else "") + f"  ({src}, real)")
-try:
-    du = shutil.disk_usage(ROOT)
-    print(f"Disk free  : {du.free/1073741824:.2f} GB / {du.total/1073741824:.2f} GB")
-except Exception: pass
+_ws_used = size_of(ROOT) / 1048576
+_ws_quota = 1024
+print(f"Workspace  : {_ws_used:.2f} MB / {_ws_quota} MB quota · free {max(0,_ws_quota-_ws_used):.2f} MB")
+print("Host disk  : Render host-er disk, tomar quota na — WinClean host disk free korte pare na")
 print("\nCleaning (user file/project delete hobe na)...")
 
 # 1) Recycle Bin empty
@@ -89,13 +96,13 @@ for cache in (os.path.expanduser('~/.cache/pip'), os.path.expanduser('~/.npm/_ca
 # 4) RAM free: panel-ke signal — idle Virtual PC Chromium bondho + gc/malloc_trim
 try:
     with open(os.path.join(ROOT, '.winclean_signal'), 'w') as fh: fh.write(str(time.time()))
-    print("  Virtual PC idle Chromium bondho + panel RAM trim signal pathano hoyeche")
+    print("  Panel RAM trim signal abar pathano hoyeche")
 except Exception: pass
 gc.collect()
 try:
     import ctypes; ctypes.CDLL('libc.so.6').malloc_trim(0)
 except Exception: pass
-time.sleep(2)  # panel stats poll-e signal dhore Chromium bondho korar somoy
+time.sleep(2)  # signal watcher Chromium bondho + trim korar somoy
 
 after, limit2, _ = ram_mb()
 print("\n--- Summary ---")
@@ -104,6 +111,8 @@ for label, s in sorted(items, key=lambda x: -x[1])[:20]:
 if len(items) > 20: print(f"  ... aro {len(items)-20} item")
 print(f"Mot clean  : {len(items)} item, {freed/1048576:.2f} MB freed (real measured)")
 print(f"RAM after  : {fmt(after)}" + (f" / {fmt(limit2)}" if limit2 else ""))
+_ws_after = size_of(ROOT) / 1048576
+print(f"Workspace  : {_ws_after:.2f} MB / {_ws_quota} MB quota · free {max(0,_ws_quota-_ws_after):.2f} MB")
 if before is not None and after is not None:
     print(f"RAM change : {after-before:+.1f} MB (Chromium bondho hole aro kombe koyek second-e)")
 print("Note: Linux-e onno process-er RAM jor kore clear kora jay na —")
