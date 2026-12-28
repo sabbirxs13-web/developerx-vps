@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r25">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r26">
 </head>
 <body class="min-h-screen">
 
@@ -685,6 +685,7 @@
                         <div class="pc-icon" data-app="charmap" onclick="pcIconClick(event,'charmap')" ondblclick="dxCharMap()" title="Double-click to open Character Map"><div class="pc-ico"><i class="fas fa-font"></i></div><span>Char Map</span></div>
                         <div class="pc-icon" data-app="sticky" onclick="pcIconClick(event,'sticky')" ondblclick="dxStickyNotes()" title="Double-click to open Sticky Notes"><div class="pc-ico"><i class="fas fa-sticky-note"></i></div><span>Sticky Notes</span></div>
                         <div class="pc-icon" data-app="calendar" onclick="pcIconClick(event,'calendar')" ondblclick="dxCalendar()" title="Double-click to open Calendar"><div class="pc-ico"><i class="fas fa-calendar-days"></i></div><span>Calendar</span></div>
+                        <div class="pc-icon" data-app="recorder" onclick="pcIconClick(event,'recorder')" ondblclick="dxVoiceRecorder()" title="Double-click to open Voice Recorder"><div class="pc-ico"><i class="fas fa-microphone"></i></div><span>Voice Recorder</span></div>
                         <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -3333,6 +3334,7 @@ function dxCloseOne(file, kind) {
     const top = dxTopWin(); if (top) { top.__dxCloseOne(file, kind); return; }
     const e = runWins.get(file); if (!e || !e[kind]) return;
     clearTimeout(e[kind].timer); clearInterval(e[kind].timer);
+    if (e[kind].cleanup) { try { e[kind].cleanup(); } catch(err) {} }
     if (e[kind].el._dockBtn) e[kind].el._dockBtn.remove();
     e[kind].el.remove(); delete e[kind];
     if (!e.log && !e.browser) runWins.delete(file);
@@ -3706,7 +3708,7 @@ function dxLock() {
     l.addEventListener('click',unlock);l.focus();
 }
 function dxRunDialog() {
-    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / sticky / calendar / calculator / https://…',
+    Swal.fire({title:'Run', input:'text', inputPlaceholder:'files / terminal / browser / paint / notepad / charmap / sticky / calendar / recorder / calculator / https://…',
       background:'#12141c',color:'#fff',showCancelButton:true,confirmButtonText:'Run',confirmButtonColor:'#1a4fcc'})
     .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
       const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
@@ -3717,6 +3719,7 @@ function dxRunDialog() {
       if (v==='charmap'||v==='charmap.exe'||v==='emoji'||v==='symbols'||v==='character map') return dxCharMap();
       if (v==='sticky'||v==='sticky notes'||v==='stickynotes'||v==='notes') return dxStickyNotes();
       if (v==='calendar'||v==='cal'||v==='events') return dxCalendar();
+      if (v==='recorder'||v==='voice recorder'||v==='voice'||v==='mic'||v==='sound recorder') return dxVoiceRecorder();
       if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
       if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
       if (RUN_EXT.includes(extOf(v))) { runFile(res.value.trim()); return; }
@@ -4258,6 +4261,135 @@ function dxCalendar() {
     setTimeout(()=>{ const t=$('dxCalTitle'); if(t)t.focus(); },60);
 }
 
+
+function dxVoiceRecorder() {
+    const file='Voice Recorder'; const e=dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el);
+      const b=e.log.el.querySelector('#dxRecRecord'); if(b)b.focus(); return; }
+    const el=dxMakeWindow(file,'log'); const NW=Math.min(560,innerWidth-24),NH=Math.min(560,innerHeight-110);
+    el.style.width=NW+'px'; el.style.height=NH+'px';
+    el.style.left=Math.max(8,(innerWidth-NW)/2)+'px'; el.style.top=Math.max(40,(innerHeight-NH)/2-10)+'px';
+    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-microphone mr-1"></i>Voice Recorder';
+    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-microphone"></i> Voice Recorder';
+    /* Mic permission shudhu Record click-e chaowa hoy. Max 10 minute — RAM guard. */
+    const MAXSEC=600;
+    let stream=null, rec=null, chunks=[], blob=null, objUrl='', mime='', startedAt=0, elapsedBefore=0, tickT=null, saving=false;
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0;background:#0c0e14';
+    const btn='padding:9px 14px;border-radius:10px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:13px';
+    wrap.innerHTML=
+      '<div style="flex:1;min-height:0;overflow:auto;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:14px">'+
+      '<div id="dxRecDot" aria-hidden="true" style="width:92px;height:92px;border-radius:50%;background:#1a0f16;border:2px solid #3b1220;display:flex;align-items:center;justify-content:center;color:#fb7185;font-size:36px"><i class="fas fa-microphone"></i></div>'+
+      '<div id="dxRecTime" style="font-size:34px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums">00:00</div>'+
+      '<div id="dxRecState" aria-live="polite" style="color:#94a3b8;font-size:13px;text-align:center">Record chap dile browser mic permission chaibe</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
+      '<button id="dxRecRecord" style="'+btn+';background:#e11d48;border-color:#e11d48;color:#fff"><i class="fas fa-circle"></i> Record</button>'+
+      '<button id="dxRecPause" style="'+btn+'" disabled><i class="fas fa-pause"></i> Pause</button>'+
+      '<button id="dxRecStop" style="'+btn+'" disabled><i class="fas fa-stop"></i> Stop</button></div>'+
+      '<audio id="dxRecAudio" controls preload="metadata" style="width:100%;max-width:460px;display:none"></audio>'+
+      '<input id="dxRecName" maxlength="80" aria-label="Recording file name" spellcheck="false" autocomplete="off" '+
+      'style="width:100%;max-width:460px;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff;font-size:13px;outline:none;display:none">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
+      '<button id="dxRecSave" style="'+btn+';background:#e11d48;border-color:#e11d48;color:#fff;display:none"><i class="fas fa-floppy-disk"></i> Save to Downloads</button>'+
+      '<button id="dxRecDownload" style="'+btn+';display:none"><i class="fas fa-download"></i> Download</button>'+
+      '<button id="dxRecDiscard" style="'+btn+';display:none"><i class="fas fa-trash"></i> Discard</button></div>'+
+      '<div style="color:#64748b;font-size:12px;text-align:center;max-width:460px">Max 10 minute. Save dile audio DeveloperX Downloads folder-e jabe; Download dile nijer device-e nambe.</div></div>'+
+      '<div id="dxRecStatus" aria-live="polite" style="padding:6px 12px;color:#94a3b8;font-size:12px;border-top:1px solid #262c36">Ready</div>';
+    el.appendChild(wrap);
+    const $=id=>wrap.querySelector('#'+id);
+    const status=m=>{$('dxRecStatus').textContent=m;};
+    const fmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+    const extFor=m=>/mp4|m4a/.test(m)?'m4a':/ogg/.test(m)?'ogg':/wav/.test(m)?'wav':'webm';
+    const defaultName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');
+      return 'voice-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+extFor(mime);};
+    const cleanName=()=>{let n=$('dxRecName').value.trim().replace(/[\\/:*?"<>|]/g,'-').replace(/^\.+/, '');
+      if(!n)n=defaultName(); const ext='.'+extFor(mime);
+      if(!n.toLowerCase().endsWith(ext))n=n.replace(/\.[a-z0-9]{2,5}$/i,'')+ext; return n;};
+    const setButtons=state=>{ /* idle|recording|paused|done */
+      $('dxRecRecord').disabled=state==='recording'||state==='paused';
+      $('dxRecPause').disabled=!(state==='recording'||state==='paused');
+      $('dxRecPause').innerHTML=state==='paused'?'<i class="fas fa-play"></i> Resume':'<i class="fas fa-pause"></i> Pause';
+      $('dxRecStop').disabled=!(state==='recording'||state==='paused');
+      const done=state==='done';
+      ['dxRecAudio','dxRecName','dxRecSave','dxRecDownload','dxRecDiscard'].forEach(id=>{$(id).style.display=done?'':'none';});
+      $('dxRecDot').style.borderColor=state==='recording'?'#e11d48':'#3b1220';
+      $('dxRecDot').style.boxShadow=state==='recording'?'0 0 0 8px rgba(225,29,72,.16)':'none';
+    };
+    const stopTracks=()=>{ if(stream){stream.getTracks().forEach(t=>{try{t.stop();}catch(err){}}); stream=null;} };
+    const clearTick=()=>{ if(tickT){clearInterval(tickT); tickT=null;} };
+    const releaseBlob=()=>{ if(objUrl){URL.revokeObjectURL(objUrl); objUrl='';} blob=null; chunks=[]; };
+    const elapsed=()=>elapsedBefore+(startedAt?(Date.now()-startedAt)/1000:0);
+    const tick=()=>{ const s=elapsed(); $('dxRecTime').textContent=fmt(s);
+      if(s>=MAXSEC) stopRec(); };
+    const finish=()=>{
+      clearTick(); stopTracks(); startedAt=0;
+      mime=(rec&&rec.mimeType)||mime||'audio/webm'; rec=null;
+      blob=new Blob(chunks,{type:mime}); chunks=[];
+      if(!blob.size){ releaseBlob(); setButtons('idle'); $('dxRecState').textContent='Recording khali — abar try koro'; status('Empty recording'); return; }
+      objUrl=URL.createObjectURL(blob);
+      const au=$('dxRecAudio'); au.src=objUrl;
+      $('dxRecName').value=defaultName();
+      setButtons('done');
+      $('dxRecState').textContent='Recording ready — play kore shuno, tarpor Save ba Download';
+      status('Ready · '+fmt(elapsedBefore)+' · '+(blob.size/1024).toFixed(1)+' KB · '+mime);
+      au.focus();
+    };
+    const stopRec=()=>{ if(rec&&rec.state!=='inactive'){ try{rec.stop();}catch(err){finish();} } };
+    $('dxRecRecord').onclick=async()=>{
+      if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
+        $('dxRecState').textContent='Ei browser-e mic recording support nai / HTTPS lagbe'; status('MediaRecorder unavailable'); return; }
+      releaseBlob(); elapsedBefore=0; $('dxRecTime').textContent='00:00';
+      $('dxRecRecord').disabled=true; $('dxRecState').textContent='Mic permission chaowa hocche…'; status('Waiting for mic permission…');
+      try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+      catch(err){ setButtons('idle');
+        $('dxRecState').textContent='Mic permission paoa jayni — browser site settings theke microphone Allow koro';
+        status('Mic permission denied'); return; }
+      const candidates=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'];
+      mime=candidates.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(err){return false;}})||'';
+      try{ rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined); }
+      catch(err){ stopTracks(); setButtons('idle'); $('dxRecState').textContent='Recorder start holo na — abar try koro'; status('Recorder start failed'); return; }
+      mime=rec.mimeType||mime; chunks=[];
+      rec.ondataavailable=ev=>{ if(ev.data&&ev.data.size)chunks.push(ev.data); };
+      rec.onstop=finish;
+      rec.onerror=()=>{ status('Recording error'); stopRec(); };
+      rec.start(1000); startedAt=Date.now(); clearTick(); tickT=setInterval(tick,250); tick();
+      setButtons('recording'); $('dxRecState').textContent='Recording cholche…'; status('Recording · max 10:00');
+      $('dxRecStop').focus();
+    };
+    $('dxRecPause').onclick=()=>{
+      if(!rec)return;
+      if(rec.state==='recording'&&rec.pause){ rec.pause(); elapsedBefore=elapsed(); startedAt=0; clearTick();
+        setButtons('paused'); $('dxRecState').textContent='Paused'; status('Paused · '+fmt(elapsedBefore)); }
+      else if(rec.state==='paused'&&rec.resume){ rec.resume(); startedAt=Date.now();
+        clearTick(); tickT=setInterval(tick,250); setButtons('recording');
+        $('dxRecState').textContent='Recording cholche…'; status('Recording · max 10:00'); }
+    };
+    $('dxRecStop').onclick=stopRec;
+    $('dxRecDownload').onclick=()=>{ if(!blob||!objUrl)return;
+      const a=document.createElement('a'); a.href=objUrl; a.download=cleanName();
+      document.body.appendChild(a); a.click(); a.remove();
+      status('Browser Downloads-e gelo: '+cleanName()); };
+    $('dxRecSave').onclick=async()=>{ if(!blob||saving)return; saving=true;
+      const name=cleanName(); $('dxRecSave').disabled=true; status('Saving Downloads/'+name+' …');
+      try{ const fd=new FormData(); fd.append('file',new File([blob],name,{type:mime||blob.type})); fd.append('path','Downloads');
+        const r=await fetch('/upload',{method:'POST',body:fd}); const d=await r.json().catch(()=>null);
+        if(d&&d.status==='success'){ status('Saved: Downloads/'+(d.name||name));
+          Toast.fire({icon:'success',title:'Voice saved: Downloads/'+(d.name||name)}); }
+        else status('Save fail: '+((d&&d.msg)||('HTTP '+r.status)));
+      }catch(err){ status('Save fail — network/server check koro'); }
+      saving=false; $('dxRecSave').disabled=false; };
+    $('dxRecDiscard').onclick=()=>{ releaseBlob(); elapsedBefore=0; $('dxRecTime').textContent='00:00';
+      const au=$('dxRecAudio'); au.pause(); au.removeAttribute('src'); au.load();
+      setButtons('idle'); $('dxRecState').textContent='Record chap dile browser mic permission chaibe';
+      status('Discarded'); $('dxRecRecord').focus(); };
+    const cleanup=()=>{ clearTick();
+      if(rec&&rec.state!=='inactive'){ rec.onstop=null; try{rec.stop();}catch(err){} rec=null; }
+      stopTracks(); releaseBlob(); };
+    e.log={el,timer:null,ports:new Set(),baseline:true,cleanup};
+    setButtons('idle');
+    setTimeout(()=>$('dxRecRecord').focus(),60);
+}
+
 /* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
 function pcStartMenu() {
     let m=document.getElementById('pcStartMenu'); if(m){m.remove();return;}
@@ -4275,6 +4407,7 @@ function pcStartMenu() {
       '<button data-act="charmap"><i class="fas fa-font"></i>Character Map</button>'+
       '<button data-act="sticky"><i class="fas fa-sticky-note"></i>Sticky Notes</button>'+
       '<button data-act="calendar"><i class="fas fa-calendar-days"></i>Calendar</button>'+
+      '<button data-act="recorder"><i class="fas fa-microphone"></i>Voice Recorder</button>'+
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
@@ -4297,6 +4430,7 @@ function pcStartMenu() {
         else if(a==='charmap')dxCharMap();
         else if(a==='sticky')dxStickyNotes();
         else if(a==='calendar')dxCalendar();
+        else if(a==='recorder')dxVoiceRecorder();
         else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
@@ -5009,14 +5143,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r25"></script>
+<script src="/static/macos.js?v=20261228r26"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r25';
+  s.src = '/static/tunnel.js?v=20261228r26';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);
