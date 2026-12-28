@@ -98,3 +98,10 @@
  .dxr-sec label small{flex-basis:100%;margin-left:32px}
  .dxr-row{flex-wrap:nowrap}
 }
+
+/* Transparency barano (mobile): glass, text readable */
+body:not(.dx-high-contrast) #dxModeBar{background:rgba(8,12,22,.56)!important;backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
+body:not(.dx-high-contrast) #dxRemoteBtn{background:rgba(8,12,22,.60)!important;backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
+body:not(.dx-high-contrast) #dxTouchpad,body:not(.dx-high-contrast) #dxMobileSwitch{background:rgba(8,12,22,.66)!important;backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
+body:not(.dx-high-contrast) #dxRemotePanel{background:rgba(21,21,21,.84)!important;backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+body:not(.dx-high-contrast) .dxr-head{background:rgba(21,21,21,.72)!important;backdrop-filter:blur(14px)}
