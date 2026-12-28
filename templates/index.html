@@ -454,8 +454,106 @@
         .file-row{transition:background .13s ease}
         .swal2-popup{border-radius:16px!important;box-shadow:0 24px 60px rgba(0,0,0,.65)!important;backdrop-filter:blur(14px)}
         .swal2-toast{border-radius:13px!important;border:1px solid rgba(96,165,250,.3)!important;box-shadow:0 16px 40px rgba(0,0,0,.55)!important}
+
+        /* ── Dock/taskbar labels: icon-er SIDE-e, niche stack na ── */
+        #pcTaskbar{flex-direction:row!important;flex-wrap:nowrap!important;overflow:hidden}
+        #pcStartBtn{flex:0 0 auto}
+        #pcTaskApps{display:flex;flex-direction:row;align-items:center;gap:6px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px}
+        #pcTaskApps::-webkit-scrollbar{display:none}
+        .pc-task-btn{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:7px;flex:0 0 auto;width:auto!important;white-space:nowrap;line-height:1}
+        .pc-task-btn i{flex:0 0 auto}
+        .pc-task-btn .task-label{white-space:nowrap}
+        #pcClock{flex:0 0 auto;white-space:nowrap}
+        .pc-start-menu button{display:flex!important;flex-direction:row!important;align-items:center;width:100%;white-space:nowrap}
+        .pc-start-menu button i{flex:0 0 18px;text-align:center}
+        #runDock{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+        #runDock::-webkit-scrollbar{display:none}
+        #runDock button{flex:0 0 auto;white-space:nowrap}
+        @media(max-width:767px){ #pcClock{display:none}.pc-task-btn{padding:6px 9px!important;font-size:11px!important}.pc-start-menu{width:min(320px,calc(100vw - 16px))!important}}
+
+        /* ── Dropdown dark glass (sada dropdown-e text pora jeto na) ── */
+        :root{color-scheme:dark}
+        select,.swal2-select{background:linear-gradient(145deg,#172554,#0f172a 60%,#2e1065)!important;color:#e2e8f0!important;border:1px solid rgba(96,165,250,.4)!important;border-radius:9px;color-scheme:dark;accent-color:#2563eb}
+        select:hover,.swal2-select:hover{border-color:#38bdf8!important}
+        select:focus,.swal2-select:focus{border-color:#22d3ee!important;box-shadow:0 0 0 3px rgba(34,211,238,.25);outline:none}
+        select option,select optgroup,.swal2-select option{background:#0f172a!important;color:#e2e8f0!important}
+        select option:checked,.swal2-select option:checked{background:#1d4ed8!important;color:#fff!important}
+        select option:hover,.swal2-select option:hover{background:#1e3a8a!important;color:#fff!important}
+        select option:disabled{color:#64748b!important}
+        #runFileSelect{padding:5px 8px;max-width:100%}
+        /* ── Sundor default wallpapers (CSS scene, heavy image na) ── */
+        .dx-wall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;text-align:left}
+        .dx-wall-card{border:2px solid rgba(148,163,184,.25);border-radius:14px;overflow:hidden;background:#0b1120;color:#e2e8f0;cursor:pointer;padding:0;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+        .dx-wall-card:hover{transform:translateY(-2px);border-color:#38bdf8}
+        .dx-wall-card.selected{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.28),0 12px 28px rgba(0,0,0,.45)}
+        .dx-wall-thumb{height:72px;background-size:cover!important;background-position:center!important}
+        .dx-wall-name{padding:8px 9px;font-size:11px;font-weight:800;line-height:1.35}
+        .dx-wall-name small{display:block;color:#94a3b8;font-weight:600}
+        /* ── File Manager live auto-refresh: notun item highlight ── */
+        @keyframes dxNewItem{0%{background:rgba(34,211,238,.38)}55%{background:rgba(34,211,238,.16)}100%{background:transparent}}
+        .file-row.dx-new-item{animation:dxNewItem 2.6s ease-out}
+        .dx-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin:0 3px;vertical-align:middle;animation:pulse 1.6s infinite}
         @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
+
+        /* ── Settings Center + Performance (low RAM) ── */
+        :root{--dx-accent:#2563eb;--dx-blur:8px;--dx-panel-alpha:.92}
+        ::selection{background:var(--dx-accent);color:#fff}
+        :focus-visible{outline-color:var(--dx-accent)}
+        .panel{backdrop-filter:blur(var(--dx-blur))}
+        .btn-primary{background:linear-gradient(90deg,var(--dx-accent),#7c3aed)!important}
+        .pc-task-btn.active{border-color:var(--dx-accent)!important}
+        body.dx-no-anim *,body.dx-reduce-motion *{animation-duration:.001s!important;transition-duration:.001s!important}
+        body.dx-low-ram .panel,body.dx-low-ram .pc-window,body.dx-low-ram .run-window{backdrop-filter:blur(var(--dx-blur))}
+        body.dx-high-contrast{--dx-panel-alpha:1}
+        body.dx-high-contrast .panel,body.dx-high-contrast #pcTaskbar{border-color:#e2e8f0!important}
+        body.dx-high-contrast .text-gray-500,body.dx-high-contrast .text-gray-400,body.dx-high-contrast .text-gray-600{color:#e2e8f0!important}
+        body.dx-larger-text{font-size:17px}
+        body.dx-larger-text .text-xs{font-size:.85rem!important}
+        body.dx-larger-text .text-\[10px\],body.dx-larger-text .text-\[11px\]{font-size:.8rem!important}
+        #viewPc{display:flex;flex-direction:column}
+        body.dx-taskbar-top #viewPc{flex-direction:column-reverse}
+        body.dx-taskbar-compact #pcTaskbar{padding:2px 6px!important;font-size:11px}
+        body.dx-taskbar-compact .pc-task-btn{padding:3px 7px!important}
+        body.dx-taskbar-large #pcTaskbar{padding:10px!important;font-size:15px}
+        body.dx-taskbar-large .pc-task-btn{padding:9px 13px!important}
+        body.dx-light{background:#e8eef8!important;color:#0f172a}
+        body.dx-light header,body.dx-light aside,body.dx-light #mobileNav{background:#f8fafc!important;border-color:#cbd5e1!important}
+        body.dx-light main{background:linear-gradient(150deg,#dbeafe,#e0e7ff 55%,#cffafe)}
+        body.dx-light .panel{background:rgba(255,255,255,var(--dx-panel-alpha))!important;color:#0f172a;border-color:#bfdbfe!important;box-shadow:0 12px 32px rgba(30,64,175,.16)}
+        body.dx-light .text-white,body.dx-light .text-gray-200,body.dx-light .text-gray-300{color:#0f172a!important}
+        body.dx-light .text-gray-400,body.dx-light .text-gray-500,body.dx-light .text-gray-600{color:#475569!important}
+        body.dx-light input,body.dx-light select,body.dx-light textarea{background:#fff!important;color:#0f172a!important;border-color:#cbd5e1!important}
+        body.dx-light .file-row{border-color:#e2e8f0!important}
+        body.dx-light #fileTable thead th{background:#eff6ff!important}
+        .dx-settings-shell{display:grid;grid-template-columns:190px 1fr;gap:14px}
+        @media(max-width:760px){.dx-settings-shell{grid-template-columns:1fr}.dx-settings-nav{display:flex;overflow-x:auto;padding-bottom:4px}}
+        .dx-settings-nav{display:flex;flex-direction:column;gap:4px}
+        .dx-set-nav{display:flex;align-items:center;gap:9px;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid transparent;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+        .dx-set-nav:hover{background:rgba(59,130,246,.14);color:#fff}.dx-set-nav:focus{outline:none;background:transparent}.dx-set-nav.active:focus{background:linear-gradient(90deg,var(--dx-accent),rgba(124,58,237,.75))}
+        .dx-set-nav.active{background:linear-gradient(90deg,var(--dx-accent),rgba(124,58,237,.75));color:#fff}
+        .dx-set-head{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#e2e8f0;margin:2px 0 10px}
+        .dx-set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid rgba(148,163,184,.14)}
+        .dx-set-txt{min-width:0}.dx-set-txt b{display:block;font-size:12.5px;color:#f1f5f9}
+        .dx-set-txt small{display:block;font-size:11px;color:#94a3b8;margin-top:2px;line-height:1.45}
+        body.dx-light .dx-set-txt b,body.dx-light .dx-set-head{color:#0f172a}
+        .dx-switch{flex:none;width:48px;height:27px;border-radius:999px;border:1px solid #334155;background:#1e293b;cursor:pointer;padding:2px;transition:background .15s}
+        .dx-switch span{display:block;width:21px;height:21px;border-radius:50%;background:#94a3b8;transition:transform .15s,background .15s}
+        .dx-switch.on{background:var(--dx-accent);border-color:var(--dx-accent)}
+        .dx-switch.on span{transform:translateX(21px);background:#fff}
+        .dx-set-input{flex:none;max-width:190px;padding:8px 10px;font-size:12px}
+        .dx-color-input{flex:none;width:52px;height:34px;padding:2px;border-radius:9px;background:#0f172a;border:1px solid #334155;cursor:pointer}
+        .dx-range-wrap{flex:none;display:flex;align-items:center;gap:8px;color:#e2e8f0;font-size:12px}
+        .dx-range-wrap input{accent-color:var(--dx-accent);width:130px}
+        .dx-set-note{font-size:11.5px;line-height:1.65;color:#94a3b8;background:rgba(15,23,42,.55);border:1px solid rgba(96,165,250,.18);border-radius:12px;padding:12px;margin-top:12px}
+        body.dx-light .dx-set-note{background:#eff6ff;color:#334155}
+        .dx-set-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+        #dxPreviewPane{border-top:1px solid #1b2030;padding:12px 16px;font-size:12px;color:#cbd5e1;background:rgba(2,6,23,.45)}
+        .editor-container.dx-editor-light{background:#f8fafc!important}
+        .editor-container.dx-editor-light #highlight-layer{color:#0f172a}
+        .editor-container.dx-editor-light #editor{caret-color:#0f172a!important}
+        .editor-container.dx-editor-midnight{background:#000!important}
     </style>
+    <link rel="stylesheet" href="/static/macos.css">
 </head>
 <body class="min-h-screen">
 
@@ -536,6 +634,8 @@
             <div id="viewPc" class="hidden">
                 <div id="pcDesktop">
                     <div id="pcIcons">
+                        <div class="pc-icon" data-app="winclean" onclick="pcIconClick(event,'winclean')" ondblclick="runFile('WinClean.bat')" title="Double-click: temp/Recycle Bin clean + RAM free"><div class="pc-ico bg-gradient-to-br from-[#22c55e] to-[#0ea5e9]"><i class="fas fa-broom"></i></div><span>WinClean</span></div>
+
                         <div class="pc-icon" data-app="vpc" onclick="pcIconClick(event,'vpc')" ondblclick="openApp('vpc')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#f6f8fa] to-[#e8eaed]"><i class="fab fa-chrome" style="color:#4285F4;font-size:26px;"></i></div><span>Browser</span></div>
                         <div class="pc-icon" data-app="console" onclick="pcIconClick(event,'console')" ondblclick="openApp('console')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#0ea5e9] to-[#6366f1]"><i class="fas fa-terminal"></i></div><span>Terminal</span></div>
                         <div class="pc-icon" data-app="files" onclick="pcIconClick(event,'files')" ondblclick="openApp('files')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#f59e0b] to-[#ef4444]"><i class="fas fa-folder-open"></i></div><span>Files</span></div>
@@ -627,7 +727,7 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="flex items-center gap-2 bg-[#161b22] border border-[#262c36] rounded-lg px-3 py-2">
                             <i class="fas fa-file-code text-gray-500 text-xs"></i>
-                            <select id="runFileSelect" class="bg-transparent text-xs text-gray-200 outline-none w-44"></select>
+                            <select id="runFileSelect" class="text-xs outline-none w-44" title="Run korar file choose koro"></select>
                         </div>
                         <button class="btn btn-green" onclick="control('run')"><i class="fas fa-play"></i> Start</button>
                         <button class="btn btn-gray" onclick="control('restart')"><i class="fas fa-sync-alt"></i> Restart</button>
@@ -721,7 +821,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div id="fileStatusBar" class="px-4 py-2 border-t border-[#1b2030] text-[10px] text-gray-500 font-mono">—</div>
+                    <div id="dxPreviewPane" class="hidden">File select korle preview ekhane asbe.</div><div id="fileStatusBar" class="px-4 py-2 border-t border-[#1b2030] text-[10px] text-gray-500 font-mono">—</div>
                 </div>
             </div>
 
@@ -846,7 +946,7 @@
 
             <!-- ─────── VIEW: PROFILE ─────── -->
             <div id="viewProfile" class="hidden">
-                <div class="max-w-2xl mx-auto space-y-4 pb-10">
+                <div class="max-w-4xl mx-auto space-y-4 pb-10">
                     <div class="panel p-6">
                         <div class="text-center mb-6">
                             <div class="w-14 h-14 bg-[#1a4fcc]/10 border border-[#1a4fcc]/40 rounded-full flex items-center justify-center mx-auto mb-2">
@@ -869,6 +969,20 @@
                             </div>
                         </div>
                         <button onclick="updateProfile()" class="w-full btn btn-primary justify-center py-3 uppercase mt-6"><i class="fas fa-save"></i> Update Credentials</button>
+                    </div>
+                    <div class="panel p-5">
+                        <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-widest"><i class="fas fa-image text-cyan-300"></i> Desktop Wallpaper</h3>
+                        <p class="text-[11px] text-gray-500 mb-4">Sundor default wallpaper choose koro — choice save thakbe.</p>
+                        <div id="dxWallpaperPicker" class="dx-wall-grid"></div>
+                    </div>
+                    <div class="panel p-5">
+                        <h3 class="text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-widest"><i class="fas fa-sliders text-cyan-300"></i> Settings Center</h3>
+                        <p class="text-[11px] text-gray-500 mb-3">Windows/macOS/Linux-er moto category — search kore khujo, sob toggle real + save thake. Low RAM mode default ON.</p>
+                        <input id="dxSettingsSearch" type="search" placeholder="Search settings… (wallpaper, RAM, terminal, lock)" class="w-full bg-[#0c0e14] border border-[#1c212a] p-3 rounded-lg text-xs outline-none text-gray-200 mb-4">
+                        <div class="dx-settings-shell">
+                            <nav id="dxSettingsNav" class="dx-settings-nav" aria-label="Settings categories"></nav>
+                            <div id="dxSettingsBody" class="min-w-0"></div>
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="panel p-4">
@@ -968,7 +1082,12 @@ function showTab(tab) {
     if (tab === 'processes') loadProcesses();
     if (tab === 'console' && !termStarted) initTerm();
     if (tab === 'console' && termTabs.length && termTabs[activeTermIdx]) { try { termTabs[activeTermIdx].fit.fit(); } catch (e) {} }
-    if (tab === 'vpc') startVpcRefresh(); else stopVpcRefresh();
+    if (tab === 'profile') { if (typeof dxRenderWallpaperPicker === 'function') dxRenderWallpaperPicker(); if (typeof dxRenderSettings === 'function') dxRenderSettings(); }
+    if (tab === 'vpc') { if (window.dxVpcIdleTimer) { clearTimeout(window.dxVpcIdleTimer); window.dxVpcIdleTimer = null; } startVpcRefresh(); }
+    else { stopVpcRefresh();
+      if (typeof DXS !== 'undefined' && +DXS.vpcIdleClose > 0 && !window.dxVpcIdleTimer) {
+        window.dxVpcIdleTimer = setTimeout(() => { window.dxVpcIdleTimer = null; fetch('/vpc/close').catch(()=>{}); }, (+DXS.vpcIdleClose) * 60000);
+      } }
     if (tab === 'pc') startPcClock(); else stopPcClock();
     document.body.classList.toggle('pc-mode', tab === 'pc');
 }
@@ -991,7 +1110,13 @@ function extOf(rel){ return (String(rel).split('.').pop()||'').toLowerCase(); }
 let selectedFile=null; let fileSort={key:'name',dir:1}; let multiSelected=new Set();
 function runBtnHTML(rel){ const run=runningFiles.has(rel); return '<button class="icon-btn '+(run?'red':'green')+'" data-run-file="'+escapeHtml(rel)+'" title="'+(run?'Stop (log window-o bondho hobe)':'Run')+'" onclick="event.stopPropagation();'+(run?'stopFile':'runFile')+'('+jsq(rel)+')"><i class="fas fa-'+(run?'stop':'play')+'"></i></button>'; }
 function refreshRunButtons(){ document.querySelectorAll('[data-run-file]').forEach(b=>{ const rel=b.getAttribute('data-run-file'); const run=runningFiles.has(rel); b.className='icon-btn '+(run?'red':'green'); b.title=run?'Stop (log window-o bondho hobe)':'Run'; b.innerHTML='<i class="fas fa-'+(run?'stop':'play')+'"></i>'; b.onclick=e=>{e.stopPropagation(); run?stopFile(rel):runFile(rel);}; }); }
-function syncRunningFiles(){ return fetch('/api/processes').then(r=>r.json()).then(d=>{ if(d.status==='success'){ runningFiles=new Map((d.processes||[]).filter(x=>x.alive).map(x=>[x.file,x.pid])); refreshRunButtons(); } }).catch(()=>{}); }
+function syncRunningFiles(){ return fetch('/api/processes').then(r=>r.json()).then(d=>{ if(d.status==='success'){
+  const nowRunning=new Map((d.processes||[]).filter(x=>x.alive).map(x=>[x.file,x.pid]));
+  if (typeof dxPrevRunning !== 'undefined' && dxPrevRunning && typeof DXS !== 'undefined') {
+    dxPrevRunning.forEach((pid,file)=>{ if(!nowRunning.has(file) && (DXS.notifyFinish || DXS.notifyCrash)) Toast.fire({icon:'info',title:file+' sesh/theme geche'}); });
+  }
+  if (typeof dxPrevRunning !== 'undefined') dxPrevRunning = nowRunning;
+  runningFiles=nowRunning; refreshRunButtons(); } }).catch(()=>{}); }
 
 function fileIconHTML(e, isDir) {
     if (isDir) return '<i class="fas fa-folder text-yellow-500 mr-2"></i>';
@@ -1017,27 +1142,59 @@ function fileIconHTML(e, isDir) {
 let navHist=[], navIdx=-1, navSuppress=false;
 let curAbsPath='', dxUserRoot='';
 function fullPathOf(rel){ rel=(rel||'').replace(/^\/+/, ''); return dxUserRoot ? (rel ? dxUserRoot + '/' + rel : dxUserRoot) : '/' + rel; }
-function loadFiles(path) {
-    curPath = path || '';
-    if (!navSuppress && navHist[navIdx] !== curPath) { navHist=navHist.slice(0,navIdx+1); navHist.push(curPath); navIdx=navHist.length-1; }
+let dxFilesSig='', dxFilesLoadedPath=null, dxFilesBusy=false, dxNewRels=new Set();
+function dxFilesSignature(entries){ return entries.map(e=>[e.rel_path,e.is_dir?1:0,e.size||0,e.mtime||''].join('|')).sort().join('\n'); }
+function dxApplyFileData(d, highlightNew) {
+    const wrap=document.getElementById('fileScrollWrap');
+    const keepScroll = wrap ? wrap.scrollTop : 0;
+    const prevRels = new Set(fileList.map(e=>e.rel_path));
+    const sameFolder = dxFilesLoadedPath === (d.path || '');
+    dxNewRels = (highlightNew && sameFolder) ? new Set(d.entries.filter(e=>!prevRels.has(e.rel_path)).map(e=>e.rel_path)) : new Set();
+    fileList = d.entries;
+    dxFilesSig = dxFilesSignature(d.entries);
+    dxFilesLoadedPath = d.path || '';
+    curAbsPath = d.abs_path || '';
+    if (curAbsPath) { const suf = d.path ? '/' + d.path : ''; dxUserRoot = suf && curAbsPath.endsWith(suf) ? curAbsPath.slice(0, -suf.length) : curAbsPath; }
+    // selection jeno live refresh-e hariye na jay
+    const alive = new Set(d.entries.map(e=>e.rel_path));
+    multiSelected = new Set([...multiSelected].filter(r=>alive.has(r)));
+    if (selectedFile && !alive.has(selectedFile.rel)) selectedFile = null;
+    renderBreadcrumb(d.path);
+    renderFiles(d.entries);
+    collectScripts(d.entries);
+    if (wrap && sameFolder) wrap.scrollTop = keepScroll;
+    if (dxNewRels.size) setTimeout(()=>{ dxNewRels.clear(); document.querySelectorAll('.dx-new-item').forEach(r=>r.classList.remove('dx-new-item')); }, 2700);
+}
+function loadFiles(path, opts) {
+    opts = opts || {};
+    const targetPath = path || '';
+    const samePath = targetPath === curPath && dxFilesLoadedPath === targetPath && fileList.length;
+    curPath = targetPath;
+    if (!opts.watch && !navSuppress && navHist[navIdx] !== curPath) { navHist=navHist.slice(0,navIdx+1); navHist.push(curPath); navIdx=navHist.length-1; }
     navSuppress=false;
     const nb=document.getElementById('navBack'), nf=document.getElementById('navFwd');
     if(nb) nb.style.opacity=navIdx>0?'1':'.4'; if(nf) nf.style.opacity=navIdx<navHist.length-1?'1':'.4';
     const tb = document.getElementById('fileTbody');
-    tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>';
-    fetch('/api/list?path=' + encodeURIComponent(curPath))
+    if (!samePath && !opts.quiet) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>';
+    dxFilesBusy = true;
+    return fetch('/api/list?path=' + encodeURIComponent(curPath))
         .then(r => r.json())
         .then(d => {
-            if (d.status !== 'success') { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">' + escapeHtml(d.msg || 'Error') + '</td></tr>'; return; }
-            fileList = d.entries;
-            curAbsPath = d.abs_path || '';
-            if (curAbsPath) { const suf = d.path ? '/' + d.path : ''; dxUserRoot = suf && curAbsPath.endsWith(suf) ? curAbsPath.slice(0, -suf.length) : curAbsPath; }
-            renderBreadcrumb(d.path);
-            renderFiles(d.entries);
-            collectScripts(d.entries);
+            dxFilesBusy = false;
+            if (d.status !== 'success') { if (!opts.watch) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">' + escapeHtml(d.msg || 'Error') + '</td></tr>'; return d; }
+            if ((d.path || '') !== curPath) return d; // majhe folder change hoye gele purono result bad
+            if (opts.watch && dxFilesSignature(d.entries) === dxFilesSig) return d; // change nai, re-render na
+            dxApplyFileData(d, true);
+            return d;
         })
-        .catch(() => { tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">Failed to load</td></tr>'; });
+        .catch(() => { dxFilesBusy = false; if (!opts.watch && !samePath) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">Failed to load</td></tr>'; });
 }
+/* Live watcher: terminal/bot/onno jayga theke file/folder toiri hole manual refresh charai Files-e dekhabe */
+function dxFilesVisible() {
+    const v=document.getElementById('viewFiles');
+    return v && !v.classList.contains('hidden') && v.offsetParent !== null && document.visibilityState === 'visible';
+}
+/* watcher interval Settings module theke (adaptive, hidden-e bondho) */
 
 function renderBreadcrumb(path) {
     const bc = document.getElementById('breadcrumb');
@@ -1111,7 +1268,7 @@ function renderFiles(entries) {
     const showH = document.getElementById('showHidden') && document.getElementById('showHidden').checked;
     entries = entries.filter(e=>showH || !e.name.startsWith('.'));
     const sb=document.getElementById('fileStatusBar');
-    if(sb) sb.textContent = entries.length+' item(s)'+(multiSelected.size?' · '+multiSelected.size+' selected':'')+(dxClipboard.paths.length?' · clipboard: '+dxClipboard.mode+' '+dxClipboard.paths.length+' item(s)':'')+' · /'+(curPath||'');
+    if(sb) sb.innerHTML = entries.length+' item(s)'+(multiSelected.size?' · '+multiSelected.size+' selected':'')+(dxClipboard.paths.length?' · clipboard: '+dxClipboard.mode+' '+dxClipboard.paths.length+' item(s)':'')+' · /'+escapeHtml(curPath||'')+' · <span class="dx-live-dot" title="Live auto-refresh on"></span>Live';
     const sorted = [...entries].sort((a,b)=>{
         if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
         let r = 0;
@@ -1124,7 +1281,9 @@ function renderFiles(entries) {
     let html = '';
     if (curPath) html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" onclick="goUp()"><td class="px-4 py-2.5 font-mono text-yellow-500" colspan="4"><i class="fas fa-level-up-alt mr-2"></i> ..</td></tr>';
     if (!sorted.length) { tb.innerHTML = html + '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs">Empty folder — drag-drop kore file upload koro</td></tr>'; return; }
-    sorted.forEach(f => {
+    const _cap = (typeof dxFileRenderLimit !== 'undefined' ? dxFileRenderLimit : 250);
+    const _visible = sorted.slice(0, _cap);
+    _visible.forEach(f => {
         const runBtn = (!f.is_dir && RUN_EXT.includes(f.ext)) ? runBtnHTML(f.rel_path) : '';
         const editBtn = (!f.is_dir && TEXT_EXT.includes(f.ext)) ? '<button class="icon-btn blue" title="Edit" onclick="event.stopPropagation();editFile(' + jsq(f.rel_path) + ')"><i class="fas fa-edit"></i></button>' : '';
         const prevBtn = (!f.is_dir && (IMG_EXT.includes(f.ext) || MEDIA_EXT[f.ext])) ? '<button class="icon-btn blue" title="Preview" onclick="event.stopPropagation();previewFile(' + jsq(f.rel_path) + ')"><i class="fas fa-eye"></i></button>' : '';
@@ -1135,8 +1294,8 @@ function renderFiles(entries) {
         const thumb = (!f.is_dir && IMG_EXT.includes(f.ext))
             ? '<img class="file-thumb" loading="lazy" src="/preview/' + encodeURI(f.rel_path) + '" alt="" onclick="event.stopPropagation();previewFile(' + jsq(f.rel_path) + ')" onerror="this.remove()">'
             : fileIconHTML(f.ext, f.is_dir);
-        html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" data-rel="' + escapeHtml(f.rel_path) + '" data-dir="' + (f.is_dir?1:0) + '" ondblclick="openFileEntry(' + jsq(f.rel_path) + ',' + !!f.is_dir + ')" onclick="rowClick(event,this,' + jsq(f.rel_path) + ',' + !!f.is_dir + ')">'
-            + '<td class="px-4 py-2.5 font-mono text-sm">' + thumb + '<span class="' + (f.is_dir ? 'text-yellow-500' : 'text-gray-200') + '">' + escapeHtml(f.name) + '</span>' + badge + '</td>'
+        html += '<tr class="file-row cursor-pointer border-b border-[#161b22]' + (selectedFile && selectedFile.rel===f.rel_path ? ' selected' : '') + (multiSelected.has(f.rel_path) ? ' multi-selected' : '') + (dxNewRels.has(f.rel_path) ? ' dx-new-item' : '') + '" data-rel="' + escapeHtml(f.rel_path) + '" data-dir="' + (f.is_dir?1:0) + '" ondblclick="openFileEntry(' + jsq(f.rel_path) + ',' + !!f.is_dir + ')" onclick="rowClick(event,this,' + jsq(f.rel_path) + ',' + !!f.is_dir + ')">'
+            + '<td class="px-4 py-2.5 font-mono text-sm">' + thumb + '<span class="' + (f.is_dir ? 'text-yellow-500' : 'text-gray-200') + '">' + escapeHtml((typeof DXS !== 'undefined' && !DXS.showExtensions && !f.is_dir && f.name.includes('.')) ? f.name.slice(0, f.name.lastIndexOf('.')) : f.name) + '</span>' + ((typeof DXS !== 'undefined' && !DXS.showExtensions) ? '' : badge) + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.size_h + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.mtime + '</td>'
             + '<td class="px-4 py-2.5 text-right whitespace-nowrap">'
@@ -1146,6 +1305,7 @@ function renderFiles(entries) {
             + '<button class="icon-btn red" title="Delete (Del)" onclick="event.stopPropagation();deleteFile(' + jsq(f.rel_path) + ')"><i class="fas fa-trash"></i></button>'
             + '</td></tr>';
     });
+    if (sorted.length > _visible.length) html += '<tr><td colspan="4" class="px-4 py-3 text-center text-xs text-gray-400">' + _visible.length + ' / ' + sorted.length + ' dekhacchi (RAM bachate) <button class="btn btn-gray" onclick="dxFileRenderLimit += 250; renderFiles(fileList)">Aro dekhao</button></td></tr>';
     tb.innerHTML = html;
     const q = document.getElementById('fileSearch').value;
     if (q) filterFileRows(q);
@@ -1155,6 +1315,7 @@ function selectRow(tr, rel, isDir) {
     document.querySelectorAll('#fileTbody tr').forEach(r => r.classList.remove('selected'));
     tr.classList.add('selected');
     selectedFile = { rel, isDir };
+    if (typeof dxUpdatePreviewPane === 'function') dxUpdatePreviewPane(rel, isDir);
     if (!isDir && RUN_EXT.includes(extOf(rel))) { activeFile = rel; const sel = document.getElementById('runFileSelect'); if (sel) sel.value = rel; }
 }
 function goUp() { const p = curPath.split('/'); p.pop(); loadFiles(p.join('/')); }
@@ -1215,8 +1376,10 @@ async function uploadFile() {
     uploadFiles(files);
 }
 function deleteFile(name) {
+    const doDel = () => fetch('/delete/' + encodeURI(name)).then(() => { Toast.fire({ icon: 'success', title: 'Deleted' }); loadFiles(curPath); });
+    if (typeof DXS !== 'undefined' && !DXS.confirmDelete) { doDel(); return; }
     Swal.fire({ title: 'Delete?', text: name, icon: 'warning', background: '#12141c', color: '#fff', showCancelButton: true, confirmButtonColor: '#e53e3e', confirmButtonText: 'Delete' })
-        .then(res => { if (res.isConfirmed) fetch('/delete/' + encodeURI(name)).then(() => { Toast.fire({ icon: 'success', title: 'Deleted' }); loadFiles(curPath); }); });
+        .then(res => { if (res.isConfirmed) doDel(); });
 }
 function renameFile(name) {
     Swal.fire({ title: 'Rename', input: 'text', inputValue: name.split('/').pop(), background: '#12141c', color: '#fff', showCancelButton: true })
@@ -1237,7 +1400,7 @@ function runFile(name) {
     runningFiles.set(name, 'starting'); refreshRunButtons(); openLogs(name, true);
     if (/playwright|automation/i.test(name)) openAutomationWindow(name);
     dxRecent(name);
-    fetch('/run/' + encodeURI(name)).then(r => r.json()).then(d => {
+    fetch('/run/' + encodeURI(name) + '?keep=' + ((typeof DXS !== 'undefined' && !DXS.botAutoRestart) ? '0' : '1')).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
         if (d.status !== 'success') { runningFiles.delete(name); refreshRunButtons(); }
         syncRunningFiles(); loadProcesses();
@@ -1462,7 +1625,7 @@ function loadProcesses() {
 function controlFile(action, file) {
     if (action === 'stop') closeRunWindows(file);
     if (action === 'run' || action === 'restart') { openLogs(file, true); if (/playwright|automation/i.test(file)) openAutomationWindow(file); }
-    fetch('/' + action + '/' + encodeURI(file)).then(r => r.json()).then(d => {
+    fetch('/' + action + '/' + encodeURI(file) + (action === 'restart' ? '?keep=' + ((typeof DXS !== 'undefined' && !DXS.botAutoRestart) ? '0' : '1') : '')).then(r => r.json()).then(d => {
         Toast.fire({ icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done' });
         syncRunningFiles(); setTimeout(loadProcesses, 800); setTimeout(loadProcesses, 2600); setTimeout(loadProcesses, 5200);
     });
@@ -1540,6 +1703,10 @@ function syncEditor() {
     if (window.Prism && info.lang !== 'none' && Prism.languages[info.lang]) Prism.highlightElement(c);
     if (g) { const n = code.split('\n').length; g.textContent = Array.from({length:n}, (_,i) => i+1).join('\n'); }
     setEditorDirty(); syncScroll();
+    if (typeof DXS !== 'undefined' && DXS.editorAutosave && editingFileName) {
+        clearTimeout(window.dxEditorSaveT);
+        window.dxEditorSaveT = setTimeout(() => { if (setEditorDirty()) saveFile(); }, 1200);
+    }
 }
 function editorKeydown(ev) {
     const e = ev.target;
@@ -1551,14 +1718,14 @@ function editorKeydown(ev) {
         if (start !== end && e.value.slice(start, end).includes('\n')) {
             const lineStart = e.value.lastIndexOf('\n', start - 1) + 1;
             const block = e.value.slice(lineStart, end);
-            const indented = ev.shiftKey ? block.replace(/^ {1,4}/gm, '') : block.replace(/^/gm, '    ');
+            const _ts = ' '.repeat((typeof DXS !== 'undefined' ? +DXS.editorTab : 4) || 4); const indented = ev.shiftKey ? block.replace(/^ {1,8}/gm, '') : block.replace(/^/gm, _ts);
             e.setRangeText(indented, lineStart, end, 'select');
         } else if (ev.shiftKey) {
             const lineStart = e.value.lastIndexOf('\n', start - 1) + 1;
             const m = e.value.slice(lineStart, start).match(/^( {1,4}|\t)/);
             if (m) { e.setRangeText('', lineStart, lineStart + m[0].length, 'end'); }
         } else {
-            e.setRangeText('    ', start, end, 'end');
+            e.setRangeText(' '.repeat((typeof DXS !== 'undefined' ? +DXS.editorTab : 4) || 4), start, end, 'end');
         }
         syncEditor();
     }
@@ -1755,14 +1922,14 @@ function addTaskBtn(id, name, ico) {
     const b = document.createElement('button');
     b.className = 'pc-task-btn active';
     b.id = 'task-' + id;
-    b.innerHTML = '<i class="fas ' + ico + '"></i> ' + name;
+    b.innerHTML = '<i class="fas ' + ico + '"></i><span class="task-label">' + name + '</span>'; b.title=name; b.setAttribute('aria-label',name);
     b.onclick = () => { const w = document.getElementById('win-' + id); if (!w) return; if (w.style.display === 'none' || !w.classList.contains('focused')) focusWin(id); else minWin(id); };
     bar.appendChild(b);
 }
 function startPcClock() {
     if (!pcClockT) pcClockT = setInterval(() => {
         const c = document.getElementById('pcClock');
-        if (c) { const d = new Date(); c.innerText = d.toLocaleDateString() + ' ' + d.toLocaleTimeString(); }
+        if (c) { c.innerText = (typeof dxClockText === 'function') ? dxClockText() : new Date().toLocaleString(); }
     }, 1000);
 }
 function stopPcClock() { if (pcClockT) { clearInterval(pcClockT); pcClockT = null; } }
@@ -1874,7 +2041,7 @@ function startVpcRefresh() {
         const v = document.getElementById('viewVpc');
         if (!v || v.classList.contains('hidden')) return;
         vpcSeqTick();
-    }, 450);
+    }, (typeof DXS !== 'undefined' ? +DXS.vpcRefresh : 650));
     if (!vpcAnonTimer) vpcAnonTimer = setInterval(() => {
         const v = document.getElementById('viewVpc');
         if (!v || v.classList.contains('hidden')) return;
@@ -2219,7 +2386,22 @@ function submitTermCommand(tab, val) {
 }
 function handleTermData(tab, data) {
     const t = tab.term;
+    // IME composition-er Enter = lekha confirm, command submit na
+    if (tab.composing && (data === '\r' || data === '\n')) return;
+    // Paste / kichu keyboard '\r\n' ba ekshathe onek line pathay — ek Enter = ek submit
+    if (data.length > 1 && /[\r\n]/.test(data) && !data.startsWith('\x1b')) {
+        const norm = data.replace(/\r\n/g, '\r').replace(/\n/g, '\r');
+        norm.split('\r').forEach((part, i, arr) => {
+            if (part) handleTermData(tab, part);
+            if (i < arr.length - 1) handleTermData(tab, '\r');
+        });
+        return;
+    }
+    if (data === '\n') data = '\r';
     if (data === '\r') {
+        const now = Date.now();
+        if (tab.lastEnterAt && now - tab.lastEnterAt < 120) return; // duplicate Enter event guard
+        tab.lastEnterAt = now;
         const val = tab.buf.trim(); tab.buf = '';
         t.write('\r\n');
         if (!val) { drawPrompt(tab); return; }
@@ -2270,11 +2452,11 @@ function createTerminalTab(id, name, mode) {
     host.appendChild(tel);
     tab.el = tel;
     tab.term = new Terminal({
-        cursorBlink: true,
+        cursorBlink: (typeof DXS !== 'undefined' ? !!DXS.termBlink : true),
         fontFamily: "'Fira Code', monospace",
-        fontSize: 13,
+        fontSize: (typeof DXS !== 'undefined' ? +DXS.termFont : 13),
         theme: { background: '#04070d', foreground: '#4ade80', cursor: '#4ade80', selectionBackground: 'rgba(26,79,204,.4)' },
-        scrollback: 5000,
+        scrollback: (typeof DXS !== 'undefined' ? +DXS.termScrollback : 2000),
         rightClickSelectsWord: false
     });
     tab.fit = new FitAddon.FitAddon();
@@ -2284,7 +2466,11 @@ function createTerminalTab(id, name, mode) {
     tab.term.writeln('Type "help" · ↑↓ history · Tab complete · Ctrl+L clear · Ctrl+C cancel · Ctrl+V / right-click paste');
     tab.term.writeln('');
     tab.term.onData(d => handleTermData(tab, d));
+    tel.addEventListener('compositionstart', () => { tab.composing = true; });
+    tel.addEventListener('compositionend', () => { setTimeout(() => { tab.composing = false; }, 30); });
+    tel.addEventListener('click', () => { try { tab.term.focus(); } catch (e) {} });
     tab.term.attachCustomKeyEventHandler(e => {
+        if (e.type === 'keydown' && e.key === 'Enter' && (e.isComposing || e.keyCode === 229 || tab.composing)) return false;
         if (e.type === 'keydown' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
             if (tab.term.hasSelection()) {
                 // text selected + Ctrl+C = COPY (program kill হবে না)
@@ -2325,7 +2511,7 @@ function switchTermTab(id) {
 function addTermTab() {
     const n = termTabs.length + 1;
     fetch('/terminal/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        .then(r => r.json()).then(d => { if (d.status === 'success' && d.term) { createTerminalTab(d.term, 'Terminal ' + n, 'cmd'); switchTermTab(d.term); } });
+        .then(r => r.json()).then(d => { if (d.status === 'success' && d.term) { createTerminalTab(d.term, 'Terminal ' + n, (typeof DXS !== 'undefined' ? DXS.termShell : 'cmd')); switchTermTab(d.term); } });
 }
 function closeTermTab(id) {
     if (!id || id === 'main') return;
@@ -2336,7 +2522,7 @@ function closeTermTab(id) {
     try { tab.term.dispose(); } catch (e) {}
     tab.el.remove(); tab.btn.remove();
     termTabs.splice(idx, 1);
-    if (termTabs.length === 0) { createTerminalTab('main', 'Terminal', 'cmd'); }
+    if (termTabs.length === 0) { createTerminalTab('main', 'Terminal', (typeof DXS !== 'undefined' ? DXS.termShell : 'cmd')); }
     activeTermIdx = Math.max(0, Math.min(activeTermIdx, termTabs.length - 1));
     switchTermTab(termTabs[activeTermIdx].id);
 }
@@ -2383,6 +2569,7 @@ function pollTerm(tab) {
     if (!tab || !tab.term || tab.pollBusy) return;
     if (tab.skipWrite) return;  // cls-এর পর পুরনো output ফিরে আসতে দিও না
     tab.pollBusy = true; tab.lastPoll = Date.now();
+    const wasBusy = !!tab.busy;
     fetch('/logs/terminal?term=' + encodeURIComponent(tab.id) + '&offset=' + (tab.logOffset || 0)).then(r => r.json()).then(d => {
         if (!d) return;
         if (d.win_cwd) { tab.winCwd = d.win_cwd; if (termTabs[activeTermIdx] === tab) updateTermHeader(); }
@@ -2407,8 +2594,13 @@ function pollTerm(tab) {
             const next = tab.queue.shift();
             tab.term.write(termPrompt(tab) + next + '\r\n');
             submitTermCommand(tab, next);
-        } else if (venvChanged || (hasNew && delta)) {
-            if (!tab.busy && !tab.buf) drawPrompt(tab);
+        } else if ((wasBusy && !tab.busy) || venvChanged || (hasNew && delta)) {
+            if (wasBusy && !tab.busy && typeof DXS !== 'undefined' && DXS.termBell) { Toast.fire({icon:'success',title:'Terminal command sesh'}); }
+            // Command sesh (output thakuk ba na thakuk) — prompt sathe sathe fire asbe, 2nd Enter lagbe na
+            if (!tab.busy && !tab.buf) {
+                if (delta && !delta.endsWith('\n')) tab.term.write('\r\n');
+                drawPrompt(tab);
+            }
         }
     }).catch(() => {}).finally(() => { tab.pollBusy = false; if (tab.busy) setTimeout(() => pollTerm(tab), 150); });
 }
@@ -2567,9 +2759,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cpuChart = makeChart('cpuChart', 'CPU', '#3b82f6');
     ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
     netChart = makeChart('netChart', 'NET', '#9d50bb');
-    setInterval(() => { if (!document.hidden) updateStats(); }, 2000);
-    syncRunningFiles(); setInterval(() => { if (!document.hidden) syncRunningFiles(); }, 2000); setInterval(() => { if (!document.hidden && !document.getElementById('viewProcesses').classList.contains('hidden')) loadProcesses(); }, 2000);
-    setInterval(() => { if (!document.hidden) checkNotifications(); }, 15000);
+    syncRunningFiles();
+    if (typeof dxStartPolling === 'function') dxStartPolling();
     updateStats();
 });
 
@@ -2770,7 +2961,7 @@ function openLogs(file, fresh) {
     });
     body.addEventListener('click', () => { if (!inp.disabled) inp.focus(); });
     setTimeout(() => { if (!inp.disabled) inp.focus(); }, 60);
-    const tick = () => fetch('/logs/' + encodeURI(file)).then(r => r.json()).then(d => {
+    const tick = () => { if (document.hidden || el.style.display === 'none') return; fetch('/logs/' + encodeURI(file) + '?chars=' + ((typeof DXS !== 'undefined' ? +DXS.logLines : 500) * 120)).then(r => r.json()).then(d => {
         const text = stripHtml(d.logs || '');
         const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
         body.textContent = text || 'Waiting for logs…';
@@ -2784,7 +2975,7 @@ function openLogs(file, fresh) {
                 inp.focus();
         }
         st.lastLen = text.length;
-        if (/PLAYWRIGHT|automation_preview|Watch Automation/i.test(text)) openAutomationWindow(file);
+        if (!/winclean/i.test(file) && /PLAYWRIGHT|automation_preview|Watch Automation/i.test(text)) openAutomationWindow(file);
         const ports = detectSitePorts(text);
         ports.forEach(port => {
             if (st.ports.has(port)) return;
@@ -2798,8 +2989,8 @@ function openLogs(file, fresh) {
             }
         });
         st.baseline = false;
-    }).catch(() => {});
-    tick(); st.timer = setInterval(tick, 1200);
+    }).catch(() => {}); };
+    tick(); st.timer = setInterval(tick, (typeof DXS !== 'undefined' && DXS.lowRam) ? 2000 : 1200);
 }
 function openAutomationWindow(file) {
     const top = dxTopWin(); if (top) { top.__dxOpenAutomation(file); return; }
@@ -2809,6 +3000,7 @@ function openAutomationWindow(file) {
     const img = el.querySelector('.run-browser-img');
     const st = { el, timer: null }; e.browser = st;
     const tick = () => {
+        if (document.hidden || el.style.display === 'none') return;
         const probe = new Image();
         probe.onload = () => { img.src = probe.src; };
         probe.src = '/api/automation-preview?t=' + Date.now();
@@ -2902,6 +3094,7 @@ function toggleFileView() {
     const v = document.getElementById('viewFiles');
     v.classList.toggle('files-grid');
     localStorage.setItem('dxFileView', v.classList.contains('files-grid') ? 'grid' : 'list');
+    if (typeof dxSet === 'function') dxSet('filesView', v.classList.contains('files-grid') ? 'grid' : 'list', true);
 }
 function dxRecent(file) {
     try { let r = JSON.parse(localStorage.getItem('dxRecent')||'[]'); r=[file,...r.filter(x=>x!==file)].slice(0,8);
@@ -2958,7 +3151,7 @@ function dxClockFlyout() {
     for(let i=0;i<first;i++)cells+='<span></span>';
     for(let d=1;d<=days;d++)cells+='<span style="text-align:center;padding:4px;border-radius:7px;'+(d===now.getDate()?'background:#2563eb;color:#fff;font-weight:700':'')+'">'+d+'</span>';
     f=document.createElement('div'); f.id='dxFlyout';
-    f.innerHTML='<div style="font-size:22px;font-weight:800">'+now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</div>'+
+    f.innerHTML='<div style="font-size:22px;font-weight:800">'+now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:!(typeof DXS!=='undefined'&&DXS.clock24)})+'</div>'+
       '<div style="color:#94a3b8;font-size:12px;margin-bottom:10px">'+now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div>'+
       '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px">'+cells+'</div>'+
       '<div style="margin-top:12px;font-size:11px;color:#94a3b8">🔔 Notifications: toast bottom-right-e ashe<br>🌐 Network: '+(navigator.onLine?'Online':'Offline')+
@@ -3045,16 +3238,55 @@ function pcStartMenu() {
     });
     setTimeout(()=>{const i=document.getElementById('dxStartSearch'); if(i)i.focus();},30);
 }
+const DX_WALLPAPERS=[
+ {id:'aurora',name:'Aurora Lake',sub:'Photo · Default',css:'linear-gradient(rgba(2,6,23,.14),rgba(2,6,23,.30)),url(/static/wallpapers/aurora.webp) center/cover no-repeat'},
+ {id:'river-sunset',name:'Nodi Sunset',sub:'Photo · Bangladesh river',css:'linear-gradient(rgba(2,6,23,.10),rgba(2,6,23,.26)),url(/static/wallpapers/river-sunset.webp) center/cover no-repeat'},
+ {id:'beach',name:'Somudro Beach',sub:'Photo · Palm beach',css:'linear-gradient(rgba(2,6,23,.08),rgba(2,6,23,.24)),url(/static/wallpapers/beach.webp) center/cover no-repeat'},
+ {id:'forest-photo',name:'Sobuj Bon Photo',sub:'Photo · Forest stream',css:'linear-gradient(rgba(2,6,23,.12),rgba(2,6,23,.30)),url(/static/wallpapers/forest.webp) center/cover no-repeat'},
+ {id:'hacker',name:'Hacker Green Code',sub:'Hacker · Photo',css:'linear-gradient(rgba(0,20,8,.10),rgba(0,20,8,.28)),url(/static/wallpapers/hacker.webp) center/cover no-repeat'},
+ {id:'programmer',name:'Programmer Desk',sub:'Programmer · Photo',css:'linear-gradient(rgba(2,6,23,.08),rgba(2,6,23,.24)),url(/static/wallpapers/programmer.webp) center/cover no-repeat'},
+ {id:'mountain',name:'Mountain Sunrise',sub:'Beautiful · Photo',css:'linear-gradient(rgba(30,10,50,.06),rgba(30,10,50,.20)),url(/static/wallpapers/mountain.webp) center/cover no-repeat'},
+ {id:'sakura',name:'Cherry Blossom Lake',sub:'Beautiful · Photo',css:'linear-gradient(rgba(60,10,40,.05),rgba(60,10,40,.18)),url(/static/wallpapers/sakura.webp) center/cover no-repeat'},
+ {id:'aurora-grad',name:'Aurora Nil',sub:'Gradient · Blue Cyan Purple',css:'radial-gradient(900px 520px at 10% 0%,rgba(37,99,235,.62),transparent 62%),radial-gradient(850px 520px at 95% 8%,rgba(34,211,238,.42),transparent 60%),radial-gradient(900px 620px at 55% 115%,rgba(168,85,247,.48),transparent 64%),linear-gradient(145deg,#172554 0%,#0f172a 45%,#2e1065 100%)'},
+ {id:'sunset',name:'Dhaka Sunset',sub:'Komola · Golapi akash',css:'radial-gradient(520px 320px at 72% 68%,rgba(251,191,36,.85),rgba(249,115,22,.35) 42%,transparent 68%),radial-gradient(900px 520px at 12% 0%,rgba(124,58,237,.55),transparent 60%),linear-gradient(165deg,#2b1055 0%,#7e22ce 38%,#db2777 68%,#f97316 100%)'},
+ {id:'ocean',name:'Somudro',sub:'Ocean · Dheu nil',css:'radial-gradient(760px 420px at 18% 12%,rgba(125,211,252,.55),transparent 60%),radial-gradient(900px 560px at 88% 92%,rgba(20,184,166,.45),transparent 62%),repeating-radial-gradient(ellipse at 50% 125%,rgba(56,189,248,.20) 0 18px,transparent 19px 42px),linear-gradient(160deg,#082f49,#075985 48%,#0f766e 100%)'},
+ {id:'forest',name:'Sobuj Bon',sub:'Forest · Shanto sobuj',css:'radial-gradient(700px 420px at 78% 8%,rgba(190,242,100,.38),transparent 58%),radial-gradient(900px 600px at 8% 100%,rgba(16,185,129,.42),transparent 62%),linear-gradient(165deg,#052e16,#065f46 52%,#134e4a 100%)'},
+ {id:'rose',name:'Golap Raat',sub:'Rose · Deep pink',css:'radial-gradient(760px 460px at 82% 12%,rgba(251,113,133,.55),transparent 60%),radial-gradient(860px 560px at 10% 98%,rgba(147,51,234,.45),transparent 62%),linear-gradient(155deg,#4c0519,#881337 52%,#581c87 100%)'},
+ {id:'galaxy',name:'Galaxy Tara',sub:'Stars · Mohakash',css:'radial-gradient(2px 2px at 12% 22%,#fff 50%,transparent 52%),radial-gradient(1.5px 1.5px at 32% 68%,#bae6fd 50%,transparent 52%),radial-gradient(2px 2px at 58% 18%,#fff 50%,transparent 52%),radial-gradient(1.5px 1.5px at 76% 44%,#fbcfe8 50%,transparent 52%),radial-gradient(2px 2px at 90% 78%,#fff 50%,transparent 52%),radial-gradient(900px 540px at 72% 8%,rgba(99,102,241,.58),transparent 62%),radial-gradient(820px 520px at 8% 100%,rgba(14,165,233,.38),transparent 60%),linear-gradient(160deg,#020617,#111827 48%,#312e81 100%)'},
+ {id:'desert',name:'Sonali Moru',sub:'Golden desert',css:'radial-gradient(560px 330px at 76% 22%,rgba(254,240,138,.9),rgba(245,158,11,.32) 45%,transparent 70%),radial-gradient(1000px 420px at 18% 118%,rgba(180,83,9,.65),transparent 64%),linear-gradient(165deg,#451a03,#92400e 48%,#d97706 78%,#f59e0b 100%)'},
+ {id:'midnight',name:'Beguni Midnight',sub:'Purple night',css:'radial-gradient(820px 500px at 88% 0%,rgba(217,70,239,.45),transparent 60%),radial-gradient(900px 580px at 8% 105%,rgba(79,70,229,.55),transparent 62%),linear-gradient(150deg,#170b33,#2e1065 52%,#0f172a 100%)'},
+ {id:'sakura-grad',name:'Sakura Bhor',sub:'Soft pink · Neel',css:'radial-gradient(700px 430px at 14% 10%,rgba(249,168,212,.65),transparent 60%),radial-gradient(860px 540px at 92% 96%,rgba(96,165,250,.5),transparent 62%),linear-gradient(155deg,#831843,#9d174d 42%,#1e3a8a 100%)'}
+];
+function dxWallpaperById(id){return DX_WALLPAPERS.find(w=>w.id===id)||DX_WALLPAPERS[0];}
+function dxCurrentWallpaper(){return dxWallpaperById(localStorage.getItem('dxWallpaperId')||'aurora');}
+function dxSetWallpaper(id,quiet){
+    const w=dxWallpaperById(id);
+    localStorage.setItem('dxWallpaperId',w.id);
+    localStorage.setItem('dxWallpaper',w.css);
+    dxApplyWallpaper(); dxRenderWallpaperPicker();
+    if(!quiet&&typeof Toast!=='undefined')Toast.fire({icon:'success',title:'Wallpaper: '+w.name});
+}
+function dxWallpaperCards(){
+    const cur=dxCurrentWallpaper().id;
+    return DX_WALLPAPERS.map(w=>'<button type="button" class="dx-wall-card'+(w.id===cur?' selected':'')+'" data-wall="'+w.id+'" aria-label="'+w.name+'"><div class="dx-wall-thumb" style="background:'+w.css+'"></div><div class="dx-wall-name">'+w.name+'<small>'+w.sub+'</small></div></button>').join('');
+}
+function dxRenderWallpaperPicker(){
+    const box=document.getElementById('dxWallpaperPicker'); if(!box)return;
+    box.innerHTML=dxWallpaperCards();
+    box.querySelectorAll('[data-wall]').forEach(b=>b.onclick=()=>dxSetWallpaper(b.dataset.wall));
+}
 function dxWallpaper() {
-    const themes=[['Blue/Cyan/Purple (default)',''],['Sunset','linear-gradient(165deg,#2b1055,#7597de)'],['Forest','linear-gradient(165deg,#052e16,#065f46)'],['Rose','linear-gradient(165deg,#4c0519,#881337)']];
-    Swal.fire({title:'Wallpaper / Theme',background:'#12141c',color:'#fff',showCancelButton:true,
-      input:'select',inputOptions:Object.fromEntries(themes.map((t,i)=>[i,t[0]])),confirmButtonColor:'#1a4fcc'})
-    .then(res=>{ if(res.value==null)return; const bg=themes[+res.value][1];
-      localStorage.setItem('dxWallpaper',bg); dxApplyWallpaper(); });
+    Swal.fire({title:'Sundor Wallpaper Choose Koro',background:'#12141c',color:'#fff',width:720,showConfirmButton:false,showCloseButton:true,
+      html:'<div class="dx-wall-grid" id="dxWallpaperModal">'+dxWallpaperCards()+'</div><p style="color:#94a3b8;font-size:11px;margin-top:12px">Click korlei desktop-e boshe jabe, choice save thakbe.</p>',
+      didOpen:()=>{document.querySelectorAll('#dxWallpaperModal [data-wall]').forEach(b=>b.onclick=()=>{dxSetWallpaper(b.dataset.wall,true);document.querySelectorAll('#dxWallpaperModal .dx-wall-card').forEach(x=>x.classList.toggle('selected',x.dataset.wall===b.dataset.wall));});}});
 }
 function dxApplyWallpaper() {
-    const bg=localStorage.getItem('dxWallpaper'); const d=document.getElementById('pcDesktop');
-    if(d&&bg)d.style.background=bg;
+    const d=document.getElementById('pcDesktop'); if(!d)return;
+    const old=localStorage.getItem('dxWallpaper');
+    const id=localStorage.getItem('dxWallpaperId');
+    d.style.setProperty('background', id?dxWallpaperById(id).css:(old||DX_WALLPAPERS[0].css), 'important');
+    d.style.setProperty('background-size','cover','important');
+    d.style.setProperty('background-position','center','important');
 }
 /* Alt+Tab / Win+Tab task switcher */
 function dxTaskSwitcher() {
@@ -3117,7 +3349,7 @@ document.addEventListener('keydown', ev => {
 });
 /* Desktop right-click + taskbar right-click + icon drag (grid snap, session) */
 document.addEventListener('DOMContentLoaded', () => {
-    dxApplyWallpaper();
+    dxApplyWallpaper(); /* wallpaper picker lazy: Settings khulle render */
     if (localStorage.getItem('dxFileView')==='grid') { const v=document.getElementById('viewFiles'); if(v)v.classList.add('files-grid'); }
     const desk=document.getElementById('pcDesktop');
     if (desk) desk.addEventListener('contextmenu', ev => {
@@ -3175,5 +3407,419 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
+<script>
+
+/* ═══════════ SETTINGS CENTER (local batch, low-RAM first) ═══════════
+   Research model: Windows Personalization/System/Accessibility,
+   macOS Appearance/Desktop&Dock/Notifications/Privacy, GNOME
+   Appearance/Multitasking/Notifications/System — panel-e feasible gula.
+   No heavy lib. Settings DOM lazy (shudhu active category render). */
+const DXS_DEFAULTS = {
+  theme:'dark', accent:'#2563eb', fontScale:100, taskbarPos:'bottom', taskbarSize:'normal',
+  windowAnim:true, blur:14, panelAlpha:92, clock24:false, dateFormat:'dmy',
+  filesHidden:false, filesView:'list', filesSort:'name', confirmDelete:true,
+  showExtensions:true, previewPane:false, fileRenderCap:250,
+  termFont:13, termBlink:true, termScrollback:2000, termBell:false, termShell:'cmd',
+  editorTheme:'dark', editorFont:13, editorTab:4, editorWrap:false, editorLines:true, editorAutosave:false,
+  botAutoRestart:true, logLines:500, notifyFinish:true, notifyCrash:true, statsInterval:4000,
+  vpcQuality:60, vpcRefresh:650, vpcTabCap:3, vpcBlockAds:true, vpcIdleClose:10,
+  toastOn:true, toastSound:false, toastPos:'bottom-end',
+  lockTimeout:0, reduceMotion:false, highContrast:false, largerText:false,
+  lowRam:true, filePollInterval:3500, processPollInterval:5000, notifPollInterval:30000
+};
+let DXS = {...DXS_DEFAULTS};
+try { Object.assign(DXS, JSON.parse(localStorage.getItem('dxSettings') || '{}')); } catch(e) {}
+window.DXS = DXS;
+let dxSettingsCat = 'appearance', dxSettingsSaveT = null, dxPollTimers = [], dxLockTimer = null, dxVpcIdleTimer = null;
+let dxPrevRunning = null, dxEditorSaveT = null, dxFileRenderLimit = DXS.fileRenderCap || 250;
+
+function dxSet(key, val, quiet) {
+  DXS[key] = val;
+  try { localStorage.setItem('dxSettings', JSON.stringify(DXS)); } catch(e) {}
+  dxApplySettings(key);
+  clearTimeout(dxSettingsSaveT);
+  dxSettingsSaveT = setTimeout(() => {
+    fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({settings: DXS})}).catch(()=>{});
+  }, 450); // debounce: prottek toggle-e server hit na
+  if (!quiet && key !== 'toastOn') { /* chupchap save, toast spam na */ }
+}
+function dxBeep() {
+  try {
+    const ctx = dxBeep.ctx || (dxBeep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.04;
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.09);
+  } catch(e) {}
+}
+/* Toast wrapper: on/off, position, sound — sob Toast.fire ekhan diye jay */
+if (window.Swal && typeof Toast !== 'undefined' && !Toast.__dxWrapped) {
+  const _fire = Toast.fire.bind(Toast);
+  Toast.fire = opts => {
+    if (!DXS.toastOn) return Promise.resolve({isDismissed:true});
+    if (DXS.toastSound) dxBeep();
+    return _fire({...opts, position: DXS.toastPos || 'bottom-end'});
+  };
+  Toast.__dxWrapped = true;
+}
+function dxClockText(d) {
+  d = d || new Date();
+  const time = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', hour12: !DXS.clock24});
+  let date;
+  if (DXS.dateFormat === 'ymd') date = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  else if (DXS.dateFormat === 'long') date = d.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  else date = d.toLocaleDateString();
+  return date + ' ' + time;
+}
+function dxApplySettings(changed) {
+  const b = document.body, root = document.documentElement;
+  const light = DXS.theme === 'light' || (DXS.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+  b.classList.toggle('dx-light', !!light);
+  b.classList.toggle('dx-no-anim', !DXS.windowAnim || DXS.reduceMotion || DXS.lowRam && DXS.windowAnim === false);
+  b.classList.toggle('dx-reduce-motion', !!DXS.reduceMotion);
+  b.classList.toggle('dx-high-contrast', !!DXS.highContrast);
+  b.classList.toggle('dx-larger-text', !!DXS.largerText);
+  b.classList.toggle('dx-taskbar-top', DXS.taskbarPos === 'top');
+  b.classList.toggle('dx-taskbar-compact', DXS.taskbarSize === 'compact');
+  b.classList.toggle('dx-taskbar-large', DXS.taskbarSize === 'large');
+  b.classList.toggle('dx-low-ram', !!DXS.lowRam);
+  root.style.setProperty('--dx-accent', DXS.accent || '#2563eb');
+  root.style.setProperty('--dx-blur', (DXS.lowRam ? Math.min(+DXS.blur || 0, 8) : (+DXS.blur || 0)) + 'px');
+  root.style.setProperty('--dx-panel-alpha', String(Math.max(55, Math.min(100, +DXS.panelAlpha || 92)) / 100));
+  root.style.fontSize = ((+DXS.fontScale || 100) / 100 * 16) + 'px';
+  root.style.colorScheme = light ? 'light' : 'dark';
+  const clock = document.getElementById('pcClock');
+  if (clock && clock.textContent) clock.textContent = dxClockText();
+  // Files
+  const hid = document.getElementById('showHidden');
+  if (hid && (!changed || changed === 'filesHidden')) hid.checked = !!DXS.filesHidden;
+  const fv = document.getElementById('viewFiles');
+  if (fv && (!changed || changed === 'filesView')) fv.classList.toggle('files-grid', DXS.filesView === 'grid');
+  if (typeof fileSort !== 'undefined' && (!changed || changed === 'filesSort')) fileSort = {key: DXS.filesSort || 'name', dir: 1};
+  const pane = document.getElementById('dxPreviewPane');
+  if (pane) pane.classList.toggle('hidden', !DXS.previewPane);
+  if (changed && ['filesHidden','showExtensions','previewPane','fileRenderCap'].includes(changed) && typeof fileList !== 'undefined' && fileList.length) {
+    dxFileRenderLimit = +DXS.fileRenderCap || 250; renderFiles(fileList);
+  }
+  // Terminal (existing tabs-eo live)
+  if (typeof termTabs !== 'undefined') termTabs.forEach(t => {
+    try {
+      t.term.options.fontSize = +DXS.termFont || 13;
+      t.term.options.cursorBlink = !!DXS.termBlink;
+      t.term.options.scrollback = +DXS.termScrollback || 2000;
+      if (t.fit) t.fit.fit();
+    } catch(e) {}
+  });
+  // Editor
+  const ed = document.getElementById('editor'), hl = document.getElementById('highlight-layer'), gut = document.getElementById('editor-gutter');
+  [ed, hl].forEach(el => {
+    if (!el) return;
+    el.style.setProperty('font-size', (+DXS.editorFont || 13) + 'px', 'important');
+    el.style.setProperty('tab-size', String(+DXS.editorTab || 4));
+    el.style.setProperty('white-space', DXS.editorWrap ? 'pre-wrap' : 'pre', 'important');
+    el.style.setProperty('word-break', DXS.editorWrap ? 'break-all' : 'normal');
+  });
+  if (ed) ed.wrap = DXS.editorWrap ? 'soft' : 'off';
+  if (gut) {
+    gut.style.display = DXS.editorLines ? '' : 'none';
+    gut.style.fontSize = (+DXS.editorFont || 13) + 'px';
+  }
+  [ed, hl].forEach(el => { if (el) el.style.left = DXS.editorLines ? '' : '0px'; });
+  [ed, hl].forEach(el => { if (el) el.style.width = DXS.editorLines ? '' : '100%'; });
+  const ec = document.querySelector('.editor-container');
+  if (ec) ec.classList.toggle('dx-editor-light', DXS.editorTheme === 'light');
+  if (ec) ec.classList.toggle('dx-editor-midnight', DXS.editorTheme === 'midnight');
+  if (changed && ['statsInterval','processPollInterval','notifPollInterval','lowRam'].includes(changed)) dxStartPolling();
+  if (changed === 'filePollInterval' || changed === 'lowRam') dxRestartFileWatcher();
+  if (changed && changed.startsWith('vpc')) dxRestartVpcTimers();
+  if (changed === 'lockTimeout') dxArmLockTimer();
+}
+function dxPollMs(base) {
+  // Low RAM: interval lomba; hidden tab-e poll puropuri bondho (caller check kore)
+  return DXS.lowRam ? Math.max(base, base * 1.5) : base;
+}
+function dxStartPolling() {
+  dxPollTimers.forEach(clearInterval); dxPollTimers = [];
+  const add = (fn, ms) => dxPollTimers.push(setInterval(() => { if (!document.hidden) fn(); }, ms));
+  add(updateStats, dxPollMs(+DXS.statsInterval || 4000));
+  add(syncRunningFiles, dxPollMs(+DXS.processPollInterval || 5000));
+  add(() => {
+    const v = document.getElementById('viewProcesses');
+    if (v && !v.classList.contains('hidden')) loadProcesses();
+  }, dxPollMs(+DXS.processPollInterval || 5000));
+  add(checkNotifications, dxPollMs(+DXS.notifPollInterval || 30000));
+}
+let dxFileWatchTimer = null;
+function dxRestartFileWatcher() {
+  if (dxFileWatchTimer) clearInterval(dxFileWatchTimer);
+  dxFileWatchTimer = setInterval(() => {
+    if (dxFilesBusy || !dxFilesVisible()) return;
+    if (document.querySelector('.swal2-container.swal2-shown')) return;
+    const pe = document.getElementById('pathEdit');
+    if (pe && !pe.classList.contains('hidden')) return;
+    loadFiles(curPath, {watch:true, quiet:true});
+  }, dxPollMs(+DXS.filePollInterval || 3500));
+}
+function dxRestartVpcTimers() {
+  const v = document.getElementById('viewVpc');
+  if (v && !v.classList.contains('hidden') && typeof startVpcRefresh === 'function') {
+    stopVpcRefresh(); startVpcRefresh();
+  }
+}
+function dxArmLockTimer() {
+  if (dxLockTimer) { clearTimeout(dxLockTimer); dxLockTimer = null; }
+  const mins = +DXS.lockTimeout || 0;
+  if (!mins) return;
+  dxLockTimer = setTimeout(() => { if (typeof dxLock === 'function') dxLock(); }, mins * 60000);
+}
+['pointerdown','keydown','touchstart'].forEach(ev =>
+  document.addEventListener(ev, () => { if (+DXS.lockTimeout) dxArmLockTimer(); }, {passive:true}));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { // fire ele ekbar refresh, hidden-e kono poll na
+    if (typeof updateStats === 'function') updateStats();
+    if (typeof dxFilesVisible === 'function' && dxFilesVisible()) loadFiles(curPath, {watch:true, quiet:true});
+  }
+});
+
+/* ── Settings schema ── */
+const DXS_CATS = [
+  ['appearance','Appearance','fa-palette'], ['files','Files','fa-folder-open'],
+  ['terminal','Terminal','fa-terminal'], ['editor','Editor','fa-code'],
+  ['bots','Bots & Processes','fa-robot'], ['browser','Browser / VPC','fa-globe'],
+  ['notifications','Notifications','fa-bell'], ['performance','Performance · Low RAM','fa-gauge-high'],
+  ['security','Security','fa-shield-halved'], ['backup','Backup','fa-box-archive'],
+  ['accessibility','Accessibility','fa-universal-access'], ['system','System / About','fa-circle-info']
+];
+const DXS_ROWS = {
+  appearance: [
+    ['theme','Theme','Dark / Light / Auto (system)', 'select', [['dark','Dark'],['light','Light'],['auto','Auto']]],
+    ['accent','Accent color','Button, focus, selection color', 'color'],
+    ['fontScale','Font size','Panel text scale (%)', 'range', [85,125,5]],
+    ['taskbarPos','Taskbar position','Desktop taskbar niche na upore', 'select', [['bottom','Bottom'],['top','Top']]],
+    ['taskbarSize','Taskbar size','Compact / Normal / Large', 'select', [['compact','Compact'],['normal','Normal'],['large','Large']]],
+    ['windowAnim','Window animation','Window khola/menu animation', 'toggle'],
+    ['blur','Glass blur','Acrylic blur (px) — Low RAM-e cap 8', 'range', [0,24,2]],
+    ['panelAlpha','Panel transparency','Panel opacity (%)', 'range', [55,100,1]],
+    ['clock24','24-hour clock','Off = 12-hour AM/PM', 'toggle'],
+    ['dateFormat','Date format','Taskbar clock date style', 'select', [['dmy','Day/Month/Year'],['ymd','YYYY-MM-DD'],['long','Long (Mon, 28 Dec)']]]
+  ],
+  files: [
+    ['filesHidden','Show hidden files','Dot file default dekhabe', 'toggle'],
+    ['filesView','Default view','Grid na List', 'select', [['list','List'],['grid','Grid']]],
+    ['filesSort','Default sort','Name / Size / Modified', 'select', [['name','Name'],['size','Size'],['mtime','Modified']]],
+    ['confirmDelete','Confirm before delete','Delete-e jiggesh korbe', 'toggle'],
+    ['showExtensions','Show file extensions','Off hole .py/.js lukabe', 'toggle'],
+    ['previewPane','Preview pane','File select korle side-e preview/info', 'toggle'],
+    ['fileRenderCap','Render cap (virtualize)','Ekbare koyta row render — besi file-e RAM bachay', 'select', [[100,'100'],[250,'250'],[500,'500'],[1000,'1000']]]
+  ],
+  terminal: [
+    ['termFont','Font size','Terminal lekha size', 'range', [11,18,1]],
+    ['termBlink','Cursor blink','Cursor blink on/off', 'toggle'],
+    ['termScrollback','Scrollback lines','Purono output koy line thakbe (RAM)', 'select', [[500,'500'],[2000,'2000'],[5000,'5000'],[10000,'10000']]],
+    ['termBell','Bell / toast on finish','Command sesh hole toast+sound', 'toggle'],
+    ['termShell','Default shell','Notun terminal tab-er mode', 'select', [['cmd','CMD'],['ps','PowerShell (PS)']]]
+  ],
+  editor: [
+    ['editorTheme','Editor theme','Dark / Light / Midnight', 'select', [['dark','Dark'],['light','Light'],['midnight','Midnight']]],
+    ['editorFont','Font size','Code size', 'range', [11,18,1]],
+    ['editorTab','Tab size','Tab = koy space', 'select', [[2,'2'],[4,'4'],[8,'8']]],
+    ['editorWrap','Word wrap','Lomba line bhenge dekhabe', 'toggle'],
+    ['editorLines','Line numbers','Gutter number dekhabe', 'toggle'],
+    ['editorAutosave','Autosave','Type thamle 1.2s por auto save', 'toggle']
+  ],
+  bots: [
+    ['botAutoRestart','Auto-restart on crash','Bot crash hole abar start (exit 0-te na)', 'toggle'],
+    ['logLines','Log lines','Log window-e sesh koy line', 'select', [[200,'200'],[500,'500'],[1000,'1000'],[2000,'2000']]],
+    ['notifyFinish','Notify on finish','Bot sesh hole toast', 'toggle'],
+    ['notifyCrash','Notify on crash/stop','Bot theme gele toast', 'toggle'],
+    ['statsInterval','Stats refresh','CPU/RAM update interval', 'select', [[2000,'2s'],[4000,'4s'],[8000,'8s'],[15000,'15s']]]
+  ],
+  browser: [
+    ['vpcQuality','Screenshot quality','Kom = fast + kom RAM/bandwidth', 'range', [35,90,5]],
+    ['vpcRefresh','Screen refresh','VPC screen check interval', 'select', [[450,'Fast 450ms'],[650,'Normal 650ms'],[1200,'Slow 1.2s'],[2500,'Very slow 2.5s']]],
+    ['vpcTabCap','Tab cap','Max VPC tab (RAM bachate)', 'select', [[1,'1'],[2,'2'],[3,'3'],[5,'5']]],
+    ['vpcBlockAds','Block ads/trackers','Ads, tracker, autoplay media block', 'toggle'],
+    ['vpcIdleClose','Idle auto-close (min)','VPC chere gele Chromium bondho — RAM mukto. 0=off', 'select', [[0,'Off'],[5,'5 min'],[10,'10 min'],[20,'20 min']]]
+  ],
+  notifications: [
+    ['toastOn','Toast notifications','Sob toast on/off', 'toggle'],
+    ['toastSound','Notification sound','Toast ele chhoto beep', 'toggle'],
+    ['toastPos','Toast position','Kon corner-e asbe', 'select', [['bottom-end','Bottom right'],['bottom-start','Bottom left'],['top-end','Top right'],['top-start','Top left']]]
+  ],
+  performance: [
+    ['lowRam','Low RAM mode (default ON)','Polling lomba, blur cap, animation halka, hidden-e poll bondho', 'toggle'],
+    ['filePollInterval','File live-check interval','File/folder toiri live dekha', 'select', [[2500,'2.5s'],[3500,'3.5s'],[6000,'6s'],[10000,'10s']]],
+    ['processPollInterval','Process check interval','Bot running state check', 'select', [[3000,'3s'],[5000,'5s'],[10000,'10s']]],
+    ['notifPollInterval','Notification check','Announcement check interval', 'select', [[15000,'15s'],[30000,'30s'],[60000,'60s']]],
+    ['windowAnim','Window animation','Off korle CPU/RAM kom', 'toggle'],
+    ['vpcQuality','VPC quality','Screenshot quality (browser section-eo ache)', 'range', [35,90,5]],
+    ['logLines','Log limit','Log window line cap', 'select', [[200,'200'],[500,'500'],[1000,'1000']]]
+  ],
+  security: [
+    ['lockTimeout','Auto-lock (min)','Idle thakle lock overlay. 0=off', 'select', [[0,'Off'],[5,'5 min'],[15,'15 min'],[30,'30 min']]]
+  ],
+  accessibility: [
+    ['reduceMotion','Reduce motion','Animation/transition bondho', 'toggle'],
+    ['highContrast','High contrast','Text/border aro sposhto', 'toggle'],
+    ['largerText','Larger text','Boro lekha mode', 'toggle']
+  ]
+};
+function dxSettingRow(cat, row) {
+  const [key, label, desc, type, opts] = row;
+  const v = DXS[key];
+  let ctl = '';
+  if (type === 'toggle') ctl = '<button type="button" role="switch" aria-checked="' + !!v + '" data-set="' + key + '" class="dx-switch' + (v ? ' on' : '') + '"><span></span></button>';
+  else if (type === 'select') ctl = '<select data-set="' + key + '" class="dx-set-input">' + opts.map(o =>
+    '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  else if (type === 'range') ctl = '<span class="dx-range-wrap"><input type="range" data-set="' + key + '" min="' + opts[0] + '" max="' + opts[1] + '" step="' + opts[2] + '" value="' + v + '"><b data-range-val="' + key + '">' + v + '</b></span>';
+  else if (type === 'color') ctl = '<input type="color" data-set="' + key + '" value="' + v + '" class="dx-color-input">';
+  return '<div class="dx-set-row" data-search="' + escapeHtml((cat + ' ' + label + ' ' + desc + ' ' + key).toLowerCase()) + '">' +
+    '<div class="dx-set-txt"><b>' + label + '</b><small>' + desc + '</small></div>' + ctl + '</div>';
+}
+function dxSettingsExtra(cat) {
+  if (cat === 'security') return '<div class="dx-set-note">Session: <b id="dxSessionInfo">loading…</b><br>' +
+    'Password change: uporer Account Settings theke nije type kore save koro — password chat-e kokhono dio na. ' +
+    'Lock overlay asol logout na; Sign out Start menu-te.</div>';
+  if (cat === 'backup') return '<div class="dx-set-actions">' +
+    '<button class="btn btn-primary" onclick="dxExportSettings()"><i class="fas fa-download"></i> Export settings JSON</button>' +
+    '<label class="btn btn-gray" style="cursor:pointer"><i class="fas fa-upload"></i> Import settings<input type="file" accept=".json,application/json" class="hidden" onchange="dxImportSettings(this)"></label>' +
+    '<a class="btn btn-gray" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Download workspace zip</a>' +
+    '<button class="btn" style="background:#7f1d1d;color:#fff" onclick="dxResetSettings()"><i class="fas fa-rotate-left"></i> Reset settings</button></div>' +
+    '<p class="dx-set-note">Workspace zip-e tomar file thakbe (log/cache/node_modules bad, boro file cap ache). Server redeploy-e file muche jay bole backup rekho.</p>';
+  if (cat === 'system') return '<div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
+    '<div class="dx-set-note"><b>Shortcuts:</b> Win+E Files · Win+R Run · Win+D Desktop · Win+L Lock · Win+I Settings · ' +
+    'Alt+Tab Switch · Ctrl+Shift+Esc Task Manager · Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste</div>';
+  if (cat === 'appearance') return '<p class="dx-set-note">Wallpaper: uporer Desktop Wallpaper picker (photo + gradient). Light theme panel-e apply hoy; desktop photo wallpaper jemon ache temon thake.</p>';
+  if (cat === 'performance') return '<p class="dx-set-note">RAM bachano: hidden tab/window-e polling bondho, settings lazy-render, file list render cap, log/history cap, ' +
+    'wallpaper photo compress + static cache, VPC idle Chromium close, debounce save/search/autosave. Panel RAM System section-e real dekha jabe.</p>';
+  return '';
+}
+function dxRenderSettings() {
+  const nav = document.getElementById('dxSettingsNav'), body = document.getElementById('dxSettingsBody');
+  if (!nav || !body) return;
+  nav.innerHTML = DXS_CATS.map(c =>
+    '<button type="button" data-cat="' + c[0] + '" class="dx-set-nav' + (c[0] === dxSettingsCat ? ' active' : '') + '">' +
+    '<i class="fas ' + c[2] + '"></i><span>' + c[1] + '</span></button>').join('');
+  nav.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { dxSettingsCat = b.dataset.cat; dxRenderSettings(); });
+  const q = (document.getElementById('dxSettingsSearch') || {}).value || '';
+  let html = '';
+  if (q.trim()) {
+    const needle = q.trim().toLowerCase();
+    DXS_CATS.forEach(c => {
+      const rows = (DXS_ROWS[c[0]] || []).filter(r => (c[1] + ' ' + r[1] + ' ' + r[2]).toLowerCase().includes(needle));
+      if (rows.length) html += '<h4 class="dx-set-head">' + c[1] + '</h4>' + rows.map(r => dxSettingRow(c[0], r)).join('');
+    });
+    if (!html) html = '<p class="dx-set-note">Kichu pai ni — onno word diye search koro.</p>';
+  } else {
+    const cat = DXS_CATS.find(c => c[0] === dxSettingsCat) || DXS_CATS[0];
+    html = '<h4 class="dx-set-head"><i class="fas ' + cat[2] + '"></i> ' + cat[1] + '</h4>' +
+      (DXS_ROWS[cat[0]] || []).map(r => dxSettingRow(cat[0], r)).join('') + dxSettingsExtra(cat[0]);
+  }
+  body.innerHTML = html; // lazy: shudhu active/search result DOM-e
+  body.querySelectorAll('[data-set]').forEach(el => {
+    const key = el.dataset.set;
+    if (el.classList.contains('dx-switch')) {
+      el.onclick = () => { const nv = !DXS[key]; el.classList.toggle('on', nv); el.setAttribute('aria-checked', nv); dxSet(key, nv); };
+    } else {
+      el.oninput = () => {
+        let v = el.value;
+        if (el.type === 'range' || /Interval|Quality|Cap|Lines|Font|Scale|Blur|Alpha|Timeout|Tab|Scrollback|Refresh|Close/.test(key)) v = Number(v);
+        const lab = body.querySelector('[data-range-val="' + key + '"]');
+        if (lab) lab.textContent = v;
+        dxSet(key, v);
+      };
+    }
+  });
+  if (dxSettingsCat === 'system' && !q) dxLoadSystemInfo();
+  if (dxSettingsCat === 'security' && !q) dxLoadSessionInfo();
+}
+let dxSysInfoCache = null;
+function dxLoadSystemInfo() {
+  const el = document.getElementById('dxSystemInfo'); if (!el) return;
+  const render = d => {
+    const R = d.real || {}, V = d.versions || {};
+    const mb = n => n == null ? '—' : (n / 1048576).toFixed(1) + ' MB';
+    el.innerHTML = '<b>Real system</b><br>CPU: ' + (R.cpu_percent ?? '—') + '% · RAM: ' + mb(R.ram_used_bytes) +
+      ' / ' + mb(R.ram_limit_bytes) + ' (' + (R.ram_percent ?? '—') + '%) · ' + escapeHtml(R.ram_source||'') + '<br>Load: ' + (R.load ? R.load.join(' / ') : '—') +
+      ' · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) + '<br>Python ' + escapeHtml(V.python || '—') +
+      ' · Node ' + escapeHtml(V.node || '—') + '<br>ffmpeg: ' + escapeHtml(V.ffmpeg || '—') +
+      '<br>yt-dlp: ' + escapeHtml(V.yt_dlp || '—') + '<br>' + escapeHtml(V.platform || '') +
+      ' · Shell: ' + escapeHtml(V.shell || '—') + ' · User: ' + escapeHtml(d.user || '—');
+  };
+  if (dxSysInfoCache) { render(dxSysInfoCache); return; }
+  fetch('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
+    .catch(() => { el.textContent = 'System info load fail.'; });
+}
+function dxLoadSessionInfo() {
+  const el = document.getElementById('dxSessionInfo'); if (!el) return;
+  fetch('/api/system-info').then(r => r.json()).then(d => {
+    dxSysInfoCache = d;
+    el.textContent = (d.user || '—') + ' · ' + location.host + ' · panel uptime ' + fmtDurJS((d.real || {}).panel_uptime_sec);
+  }).catch(() => { el.textContent = location.host; });
+}
+function dxExportSettings() {
+  const blob = new Blob([JSON.stringify(DXS, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'developerx-settings.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function dxImportSettings(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    Object.keys(DXS_DEFAULTS).forEach(k => { if (k in data) DXS[k] = data[k]; });
+    localStorage.setItem('dxSettings', JSON.stringify(DXS));
+    dxApplySettings(); dxRenderSettings();
+    fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({settings: DXS})}).catch(()=>{});
+    Toast.fire({icon:'success', title:'Settings import hoyeche'});
+  }).catch(() => Toast.fire({icon:'error', title:'Settings file thik nai'}));
+  inp.value = '';
+}
+function dxResetSettings() {
+  Swal.fire({title:'Reset settings?', text:'Sob setting default hobe (file/bot muche jabe na).', icon:'warning',
+    background:'#12141c', color:'#fff', showCancelButton:true, confirmButtonColor:'#e53e3e'})
+  .then(r => {
+    if (!r.isConfirmed) return;
+    DXS = {...DXS_DEFAULTS}; window.DXS = DXS;
+    localStorage.setItem('dxSettings', JSON.stringify(DXS));
+    dxApplySettings(); dxRenderSettings();
+    fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({settings: DXS})}).catch(()=>{});
+    Toast.fire({icon:'success', title:'Settings reset'});
+  });
+}
+/* Preview pane (Files) */
+function dxUpdatePreviewPane(rel, isDir) {
+  const pane = document.getElementById('dxPreviewPane');
+  if (!pane || !DXS.previewPane) return;
+  const e = (typeof fileList !== 'undefined' ? fileList.find(x => x.rel_path === rel) : null) || {};
+  let inner = '<b>' + escapeHtml(rel.split('/').pop()) + '</b><br><small>' +
+    (isDir ? 'Folder' : (e.size_h || '') + ' · ' + (e.mtime || '')) + '<br>' + escapeHtml(rel) + '</small>';
+  if (!isDir && typeof IMG_EXT !== 'undefined' && IMG_EXT.includes(extOf(rel)))
+    inner += '<img src="/preview/' + encodeURI(rel) + '" alt="" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-top:8px">';
+  pane.innerHTML = inner;
+}
+/* Init: local first (fast), backend merge pore (debounced, ekbar) */
+dxApplySettings();
+document.addEventListener('DOMContentLoaded', () => {
+  dxApplySettings(); dxArmLockTimer(); dxRestartFileWatcher();
+  const search = document.getElementById('dxSettingsSearch');
+  if (search) {
+    let t = null;
+    search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(dxRenderSettings, 160); });
+  }
+  fetch('/api/settings').then(r => r.json()).then(d => {
+    if (d && d.settings) {
+      const local = {...DXS};
+      DXS = {...DXS_DEFAULTS, ...d.settings, ...local}; // ei browser-er choice priority
+      window.DXS = DXS; dxApplySettings();
+      const v = document.getElementById('viewProfile');
+      if (v && !v.classList.contains('hidden')) dxRenderSettings();
+    }
+  }).catch(()=>{});
+});
+
+</script>
+<script src="/static/macos.js"></script>
+<script src="/static/tunnel.js"></script>
 </body>
 </html>

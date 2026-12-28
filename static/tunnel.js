@@ -1,0 +1,177 @@
+/* DeveloperX Tunnel Manager — Cloudflare/localtunnel/serveo/localhost.run/bore/ngrok
+   Low RAM: poll shudhu window khola thakle, log cap backend-e. */
+(function () {
+'use strict';
+if (window.parent !== window) return; // iframe view-te na, shudhu main desktop-e
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let pollT = null, state = {providers: [], tunnels: [], panel_port: null};
+
+const css = document.createElement('style');
+css.textContent = `
+#dxTunnelWin{position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.45);backdrop-filter:blur(6px)}
+#dxTunnelWin.open{display:flex}
+.dx-tun-card{width:min(680px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,rgba(28,30,42,.97),rgba(16,18,30,.97));border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);color:#e5e7eb;font-family:system-ui,-apple-system,sans-serif}
+.dx-tun-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;background:inherit;border-radius:18px 18px 0 0}
+.dx-tun-head h2{font-size:16px;margin:0;flex:1}
+.dx-tun-body{padding:16px 18px}
+.dx-tun-warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin-bottom:14px}
+.dx-tun-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.dx-tun-row label{font-size:11px;color:#9ca3af;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.dx-tun-row input,.dx-tun-row select{background:#0c0e16;border:1px solid #262b3a;color:#e5e7eb;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;color-scheme:dark}
+.dx-tun-row input:focus,.dx-tun-row select:focus{border-color:#38bdf8}
+.dx-tun-btn{border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;font-size:13.5px}
+.dx-tun-start{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff}
+.dx-tun-stop{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+.dx-tun-btn:disabled{opacity:.45;cursor:not-allowed}
+.dx-tun-prov{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;margin-bottom:14px}
+.dx-tun-p{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;cursor:pointer;background:rgba(255,255,255,.03)}
+.dx-tun-p.sel{border-color:#38bdf8;background:rgba(56,189,248,.1)}
+.dx-tun-p b{font-size:13px;display:block;margin-bottom:4px}
+.dx-tun-p small{color:#9ca3af;font-size:11px;line-height:1.5;display:block}
+.dx-tun-badge{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,.18);color:#6ee7b7}
+.dx-tun-badge.no{background:rgba(239,68,68,.16);color:#fca5a5}
+.dx-tun-badge.tok{background:rgba(245,158,11,.18);color:#fcd34d}
+.dx-tun-url{display:flex;gap:8px;align-items:center;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.4);border-radius:12px;padding:11px 13px;margin-bottom:12px;flex-wrap:wrap}
+.dx-tun-url a{color:#6ee7b7;font-weight:700;word-break:break-all;flex:1;min-width:200px}
+.dx-tun-log{background:#07090f;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:11px 13px;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.65;color:#a5b4fc;max-height:190px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.dx-tun-x{background:rgba(255,255,255,.08);border:none;color:#e5e7eb;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px}
+`;
+document.head.appendChild(css);
+
+const win = document.createElement('div');
+win.id = 'dxTunnelWin';
+win.innerHTML = `<div class="dx-tun-card" role="dialog" aria-label="Tunnel Manager">
+  <div class="dx-tun-head"><span style="font-size:20px">🌐</span><h2>Tunnel Manager</h2>
+  <span id="dxTunStatus" style="font-size:12px;color:#9ca3af"></span>
+  <button class="dx-tun-x" id="dxTunClose" title="Close">✕</button></div>
+  <div class="dx-tun-body">
+    <div class="dx-tun-warn">⚠️ <b>Public URL mane link jana jekeu dhukte parbe.</b> Website-er port (3000/8000) expose koro. Panel-er nijer port expose korle login page-o public hobe — tokhon alada confirm chaibe. Tunnel default <b>off</b>, Stop dile URL sathe sathe more jabe.</div>
+    <div class="dx-tun-prov" id="dxTunProv"></div>
+    <div class="dx-tun-row">
+      <div><label>Provider</label><select id="dxTunSel"></select></div>
+      <div><label>Website port</label><input id="dxTunPort" type="number" value="3000" min="1024" max="65535" style="width:120px"></div>
+      <button class="dx-tun-btn dx-tun-start" id="dxTunStart">▶ Start Tunnel</button>
+      <button class="dx-tun-btn dx-tun-stop" id="dxTunStop" disabled>■ Stop</button>
+    </div>
+    <div id="dxTunUrl"></div>
+    <label style="font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em">Logs</label>
+    <div class="dx-tun-log" id="dxTunLog">Tunnel off ache. Provider + port choose kore Start dao.</div>
+  </div></div>`;
+document.body.appendChild(win);
+
+const $ = id => document.getElementById(id);
+function toast(msg, ok) {
+  if (window.Toast) Toast.fire({icon: ok === false ? 'error' : 'success', title: msg});
+}
+function current() {
+  const p = $('dxTunSel').value, port = parseInt($('dxTunPort').value || '0', 10);
+  return state.tunnels.find(t => t.provider === p && t.port === port) ||
+         state.tunnels.find(t => t.status === 'running' || t.status === 'starting');
+}
+function render() {
+  const prov = $('dxTunProv'), sel = $('dxTunSel'), keep = sel.value;
+  prov.innerHTML = state.providers.map(p => `
+    <div class="dx-tun-p ${p.id === (keep || 'cloudflare') ? 'sel' : ''}" data-p="${p.id}">
+      <b>${esc(p.name)} ${p.token
+        ? `<span class="dx-tun-badge tok">${p.token_set ? 'token set ✓' : 'token lagbe'}</span>`
+        : '<span class="dx-tun-badge">token lage na</span>'}
+      ${p.installed ? '' : '<span class="dx-tun-badge no">binary nai</span>'}</b>
+      <small>${esc(p.note)}</small></div>`).join('');
+  sel.innerHTML = state.providers.map(p =>
+    `<option value="${p.id}">${esc(p.name)}${p.token ? ' (token)' : ''}</option>`).join('');
+  sel.value = keep && state.providers.some(p => p.id === keep) ? keep : 'cloudflare';
+  prov.querySelectorAll('.dx-tun-p').forEach(el => el.onclick = () => { sel.value = el.dataset.p; render(); });
+  const t = current();
+  const running = t && (t.status === 'running' || t.status === 'starting');
+  $('dxTunStart').disabled = !!running;
+  $('dxTunStop').disabled = !running;
+  $('dxTunStatus').textContent = running ? (t.url ? '● Live' : '● Start hocche…') : '○ Off';
+  $('dxTunStatus').style.color = running ? '#6ee7b7' : '#9ca3af';
+  $('dxTunUrl').innerHTML = t && t.url ? `<div class="dx-tun-url">
+      <a href="${esc(t.url.startsWith('http') ? t.url : 'http://' + t.url)}" target="_blank" rel="noopener">${esc(t.url)}</a>
+      <button class="dx-tun-btn dx-tun-start" id="dxTunCopy">Copy</button></div>` : '';
+  const cp = $('dxTunCopy');
+  if (cp) cp.onclick = async () => {
+    try { await navigator.clipboard.writeText(t.url); toast('Tunnel URL copy hoyeche'); }
+    catch (e) { prompt('Copy koro:', t.url); }
+  };
+  if (t && t.logs && t.logs.length) {
+    const log = $('dxTunLog');
+    log.textContent = t.logs.join('\n');
+    log.scrollTop = log.scrollHeight;
+  }
+}
+async function refresh() {
+  try {
+    const r = await fetch('/api/tunnels');
+    const d = await r.json();
+    if (d.status === 'success') { state = d; render(); }
+  } catch (e) {}
+}
+async function start(confirmPanel) {
+  const provider = $('dxTunSel').value, port = parseInt($('dxTunPort').value || '0', 10);
+  $('dxTunStart').disabled = true;
+  $('dxTunLog').textContent = 'Tunnel start hocche… URL ashte 5–15 second lagte pare.';
+  try {
+    const r = await fetch('/api/tunnels/start', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({provider, port, confirm_panel: !!confirmPanel})});
+    const d = await r.json();
+    if (d.need_confirm) {
+      if (confirm(d.msg)) return start(true);
+      $('dxTunStart').disabled = false; return;
+    }
+    if (d.status !== 'success') { toast(d.msg || 'Tunnel start hoyni', false); $('dxTunLog').textContent = d.msg || ''; }
+    else if (d.tunnel && d.tunnel.url) toast('Tunnel live: ' + d.tunnel.url);
+    else if (d.tunnel && d.tunnel.status === 'exited') toast('Tunnel beriye geche — log dekho', false);
+  } catch (e) { toast('Network error', false); }
+  await refresh();
+}
+async function stop() {
+  const t = current(); if (!t) return;
+  try {
+    await fetch('/api/tunnels/stop', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({provider: t.provider, port: t.port})});
+    toast('Tunnel bondho — public URL ar kaj korbe na');
+  } catch (e) {}
+  await refresh();
+}
+function open() {
+  win.classList.add('open');
+  refresh();
+  clearInterval(pollT);
+  pollT = setInterval(() => { if (!document.hidden && win.classList.contains('open')) refresh(); }, 2500);
+}
+function close() { win.classList.remove('open'); clearInterval(pollT); }
+$('dxTunClose').onclick = close;
+win.addEventListener('click', e => { if (e.target === win) close(); });
+$('dxTunStart').onclick = () => start(false);
+$('dxTunStop').onclick = stop;
+$('dxTunSel').onchange = render;
+$('dxTunPort').onchange = render;
+window.dxTunnel = open;
+
+/* Desktop icon + Dock button (macOS shell thakle dock-e, na hole desktop-e) */
+function addLaunchers() {
+  const desk = document.querySelector('.pc-icons, #pcIcons, .desktop-icons');
+  if (desk && !desk.querySelector('[data-app="tunnel"]')) {
+    const ic = document.createElement('div');
+    ic.className = 'pc-icon'; ic.dataset.app = 'tunnel'; ic.title = 'Double-click to open';
+    ic.innerHTML = '<div class="pc-ico bg-gradient-to-br from-[#f97316] to-[#db2777]"><i class="fas fa-globe"></i></div><span>Tunnel</span>';
+    ic.ondblclick = open; ic.onclick = e => { if (e.detail === 0) open(); };
+    desk.appendChild(ic);
+  }
+  const dock = document.getElementById('macDockPinned');
+  if (dock && !dock.querySelector('[data-tunnel]')) {
+    const b = document.createElement('button');
+    b.className = 'mac-dock-item dock-agent'; b.dataset.tunnel = '1';
+    b.dataset.label = 'Tunnel'; b.setAttribute('aria-label', 'Tunnel');
+    b.innerHTML = '<i class="fas fa-globe"></i><span class="dot"></span>';
+    b.onclick = open;
+    const sep = dock.querySelector('.mac-dock-sep');
+    dock.insertBefore(b, sep || null);
+  }
+}
+addLaunchers();
+new MutationObserver(() => addLaunchers()).observe(document.body, {childList: true, subtree: false});
+setTimeout(addLaunchers, 800);
+})();

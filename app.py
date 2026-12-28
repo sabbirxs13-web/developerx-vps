@@ -1,11 +1,11 @@
-import os, subprocess, signal, threading, time, json, shutil
+import os, subprocess, signal, threading, time, json, shutil, io, zipfile, platform, tempfile
 try:
     import resource  # Linux-only
 except ImportError:
     resource = None
 import shlex
 import sys
-from flask import Flask, render_template, jsonify, request, redirect, url_for, session, send_file
+from flask import Flask, render_template, jsonify, request, redirect, url_for, session, send_file, after_this_request
 from datetime import datetime, timedelta
 import pytz
 import re
@@ -23,7 +23,7 @@ app = Flask(__name__)
 @app.after_request
 def _static_cache(resp):
     if request.path.startswith('/static/'):
-        resp.headers['Cache-Control'] = 'public, max-age=86400'
+        resp.headers['Cache-Control'] = 'public, max-age=604800, immutable'
     return resp
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 
@@ -411,11 +411,17 @@ def get_user_path():
                        'node_website.js', 'python_website.py',
                        'python_programme.py', 'run_python.bat', 'interactive_test.py',
                        'video_downloader.py', 'automation_click.py',
-                       'automation_buy.py'):
+                       'automation_buy.py', 'WinClean.bat', 'winclean.py'):
         _seed = os.path.join(BASE_DIR, _seed_name)
         _dest = os.path.join(path, _seed_name)
         if os.path.exists(_seed) and not os.path.exists(_dest):
             try: shutil.copyfile(_seed, _dest)
+            except Exception: pass
+        elif _seed_name in ('WinClean.bat', 'winclean.py') and os.path.exists(_seed) and os.path.exists(_dest):
+            try:
+                with open(_dest, 'r', errors='ignore') as _f: _old = _f.read()
+                if 'dx-seed-winclean-v1' not in _old:
+                    shutil.copyfile(_seed, _dest)
             except Exception: pass
         elif _seed_name == 'automation_buy.py' and os.path.exists(_seed) and os.path.exists(_dest):
             try:
@@ -1686,10 +1692,146 @@ def get_dir_size_cached(path, ttl=30):
 # --- ২. তোমার ফিক্সড করা স্ট্যাটাস রুট ---
 import os  # Eta jeno thake
 
+
+# ── Settings (per-user, lightweight JSON; no secrets) ──
+_DX_SETTINGS_LOCK = threading.Lock()
+_DX_SETTINGS_DEFAULTS = {
+    'lowRam': True, 'statsInterval': 4000, 'filePollInterval': 3500,
+    'vpcQuality': 60, 'vpcTabCap': 3, 'vpcBlockAds': True,
+    'botAutoRestart': True, 'logLines': 500,
+}
+def _dx_settings_path(user_dir=None):
+    return os.path.join(user_dir or get_user_path(), '.dx_settings.json')
+def _dx_load_settings(user_dir=None):
+    out = dict(_DX_SETTINGS_DEFAULTS)
+    try:
+        with open(_dx_settings_path(user_dir), encoding='utf-8') as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            for k, v in data.items():
+                if isinstance(k, str) and len(k) <= 64 and isinstance(v, (str, int, float, bool)) and not isinstance(v, str) or (isinstance(v, str) and len(v) <= 200):
+                    out[k] = v
+    except Exception:
+        pass
+    return out
+def _dx_save_settings(data, user_dir=None):
+    clean = {}
+    if isinstance(data, dict):
+        for k, v in list(data.items())[:160]:
+            if not isinstance(k, str) or len(k) > 64:
+                continue
+            if isinstance(v, bool) or isinstance(v, (int, float)):
+                clean[k] = v
+            elif isinstance(v, str) and len(v) <= 200 and not any(x in k.lower() for x in ('password','token','secret','key')):
+                clean[k] = v
+    path = _dx_settings_path(user_dir)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with _DX_SETTINGS_LOCK:
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(clean, f, ensure_ascii=False, separators=(',', ':'))
+        os.replace(tmp, path)
+    return {**_DX_SETTINGS_DEFAULTS, **clean}
+
+@app.route('/api/settings', methods=['GET', 'POST'])
+def api_settings():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        saved = _dx_save_settings(data.get('settings', data))
+        try:
+            VPC_STATE['quality'] = max(30, min(92, int(saved.get('vpcQuality', 60))))
+            VPC_STATE['tab_cap'] = max(1, min(6, int(saved.get('vpcTabCap', 3))))
+            VPC_STATE['block_ads'] = bool(saved.get('vpcBlockAds', True))
+        except Exception:
+            pass
+        return jsonify({'status': 'success', 'settings': saved})
+    return jsonify({'status': 'success', 'settings': _dx_load_settings()})
+
+_VERSION_CACHE = {'at': 0, 'data': None}
+def _tool_version(cmd):
+    exe = shutil.which(cmd[0])
+    if not exe:
+        return 'not installed'
+    try:
+        r = subprocess.run([exe] + cmd[1:], capture_output=True, text=True, timeout=4, env=_clean_env())
+        txt = (r.stdout or r.stderr or '').strip().splitlines()
+        return txt[0][:120] if txt else 'installed'
+    except Exception:
+        return 'installed (version check failed)'
+
+@app.route('/api/system-info')
+def api_system_info():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    now = time.time()
+    if not _VERSION_CACHE['data'] or now - _VERSION_CACHE['at'] > 300:
+        _VERSION_CACHE['data'] = {
+            'python': platform.python_version(),
+            'node': _tool_version(['node', '--version']),
+            'ffmpeg': _tool_version(['ffmpeg', '-version']),
+            'yt_dlp': _tool_version(['yt-dlp', '--version']),
+            'platform': platform.system() + ' ' + platform.release(),
+            'shell': os.environ.get('SHELL') or ('PowerShell/CMD' if os.name == 'nt' else '/bin/sh'),
+        }
+        _VERSION_CACHE['at'] = now
+    rs = _real_stats()
+    return jsonify({'status': 'success', 'user': session.get('username'),
+                    'versions': _VERSION_CACHE['data'], 'real': rs})
+
+@app.route('/api/workspace-backup.zip')
+def api_workspace_backup():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    user_dir = get_user_path()
+    _tmp = tempfile.NamedTemporaryFile(prefix='dx-backup-', suffix='.zip', delete=False)
+    _tmp_path = _tmp.name; _tmp.close()
+    total = 0; count = 0
+    with zipfile.ZipFile(_tmp_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for root, dirs, files in os.walk(user_dir):
+            dirs[:] = [d for d in dirs if d not in ('__pycache__', 'node_modules', '.venv', 'automation_preview')]
+            for name in files:
+                if name.endswith(('.log', '.pyc')) or name == '.dx_settings.json.tmp':
+                    continue
+                full = os.path.join(root, name)
+                try:
+                    size = os.path.getsize(full)
+                except OSError:
+                    continue
+                if size > 50 * 1024 * 1024 or total + size > 200 * 1024 * 1024:
+                    continue
+                z.write(full, os.path.relpath(full, user_dir))
+                total += size; count += 1
+    @after_this_request
+    def _cleanup(resp):
+        try: os.remove(_tmp_path)
+        except OSError: pass
+        return resp
+    resp = send_file(_tmp_path, mimetype='application/zip', as_attachment=True,
+                     download_name='developerx-workspace-backup.zip')
+    resp.headers['X-Backup-Files'] = str(count)
+    return resp
+
 @app.route('/stats')
 def stats():
     if 'username' not in session:
         return jsonify({"status": "error"}), 401
+
+    # WinClean signal: idle VPC Chromium bondho + panel gc/malloc_trim (real RAM free)
+    try:
+        _sig = os.path.join(get_user_path(), '.winclean_signal')
+        if os.path.exists(_sig):
+            os.remove(_sig)
+            try: VPC_CMD_Q.put(VPC_STOP)
+            except Exception: pass
+            VPC_STATE['ready'] = False; VPC_STATE['tabs'] = 0
+            import gc as _gc; _gc.collect()
+            try:
+                import ctypes as _ct; _ct.CDLL('libc.so.6').malloc_trim(0)
+            except Exception: pass
+    except Exception:
+        pass
 
     users = load_users()
     user = session.get('username')
@@ -2790,7 +2932,7 @@ def get_logs(filename):
             with open(log_file_path, "r", encoding="utf-8") as f:
                 content = f.read()
                 # শেষ ২০ হাজার ক্যারেক্টার দেখানো হচ্ছে যাতে ওয়েবসাইট ফাস্ট থাকে
-                return jsonify({"logs": content[-20000:] if len(content) > 20000 else content})
+                return jsonify({"logs": content[-max(2000, min(120000, int(request.args.get('chars') or _dx_load_settings(user_dir).get('logLines', 500)) * 120)):]})
         except:
             return jsonify({"logs": "Eʀʀᴏʀ 404!"})
     
@@ -3077,7 +3219,7 @@ def vpc_worker():
             return
         try:
             path = os.path.join(d, 'vpc_screen.jpg')
-            pages[active[0]].screenshot(path=path, type='jpeg', quality=70, animations='disabled')
+            _q=max(30,min(92,int(VPC_STATE.get('quality',60)))); pages[active[0]].screenshot(path=path, type='jpeg', quality=_q, animations='disabled')
             VPC_STATE['shot_path'] = path
             VPC_STATE['seq'] = VPC_STATE.get('seq', 0) + 1
             VPC_WORK['last_shot'] = _tm.time()
@@ -3140,10 +3282,10 @@ def vpc_worker():
         def _vpc_route(route):
             try:
                 u = route.request.url.lower()
-                if route.request.resource_type == 'media' or any(d in u for d in (
+                if VPC_STATE.get('block_ads', True) and (route.request.resource_type == 'media' or any(d in u for d in (
                     'doubleclick.net','googlesyndication.com','google-analytics.com',
                     'googletagmanager.com','facebook.net/tr','connect.facebook.net',
-                    'hotjar.com','clarity.ms')):
+                    'hotjar.com','clarity.ms'))):
                     return route.abort()
             except Exception:
                 pass
@@ -3255,7 +3397,7 @@ def vpc_worker():
                     pass  # partial load still gets a tab + screenshot
                 np.wait_for_timeout(80)
                 pages.append(np)
-                while len(pages) > 3:  # free RAM: cap tabs, close oldest inactive
+                while len(pages) > max(1,min(6,int(VPC_STATE.get('tab_cap',3)))):  # free RAM: cap tabs
                     _old = 0 if active[0] != 0 else 1
                     try:
                         pages[_old].close()
@@ -4590,6 +4732,199 @@ def api_process_input():
         return jsonify({"status": "error", "msg": "Process input nite parlo na (stdin bondho)"}), 409
     _append_bot_log(user_dir, filename, f"> {line}\n")
     return jsonify({"status": "success", "msg": "input pathano hoyeche"})
+
+
+
+# ═══════════ TUNNEL MANAGER (Cloudflare / localtunnel / serveo / localhost.run / bore / ngrok) ═══════════
+# Default OFF. Website port expose korar jonno; panel port expose korte alada confirm lage.
+# Public URL pele link jana jekeu dhukte parbe — UI-te warning dekhano hoy.
+_tunnels = {}          # (user, provider, port) -> dict(proc, url, logs[], started, provider, port)
+_tunnels_lock = threading.Lock()
+_TUNNEL_URL_RES = [
+    re.compile(r'https://[a-z0-9][a-z0-9-]*\.trycloudflare\.com'),
+    re.compile(r'https://[a-z0-9-]+\.loca\.lt'),
+    re.compile(r'https://[a-z0-9-]+\.serveo\.net'),
+    re.compile(r'https://[a-z0-9-]+\.lhr\.life'),
+    re.compile(r'https://[a-z0-9-]+\.ngrok[-\w]*\.(?:app|dev|io)'),
+    re.compile(r'bore\.pub:\d+'),
+]
+
+def _tunnel_providers():
+    """Provider list + binary ache kina + token lagbe kina (secret value kokhono na)."""
+    return [
+        {'id': 'cloudflare', 'name': 'Cloudflare Quick Tunnel', 'token': False,
+         'installed': bool(shutil.which('cloudflared')),
+         'note': 'Account/token lage na · random trycloudflare URL · protibar notun URL · 200 in-flight limit · SSE chole na'},
+        {'id': 'localtunnel', 'name': 'localtunnel (loca.lt)', 'token': False,
+         'installed': bool(shutil.which('npx') or shutil.which('lt')),
+         'note': 'Account lage na · visitor-ke tunnel password (public IP) chaibe · majhe majhe slow'},
+        {'id': 'serveo', 'name': 'Serveo (SSH)', 'token': False,
+         'installed': bool(shutil.which('ssh')),
+         'note': 'Account/install lage na, SSH diye · serveo.net URL'},
+        {'id': 'localhostrun', 'name': 'localhost.run (SSH)', 'token': False,
+         'installed': bool(shutil.which('ssh')),
+         'note': 'Account lage na free-te · lhr.life URL · URL majhe majhe bodlay'},
+        {'id': 'bore', 'name': 'bore.pub (TCP)', 'token': False,
+         'installed': bool(shutil.which('bore')),
+         'note': 'Account lage na · HTTP URL na, bore.pub:port TCP address · khub halka (2.7MB)'},
+        {'id': 'ngrok', 'name': 'ngrok', 'token': True,
+         'installed': bool(shutil.which('ngrok')),
+         'token_set': bool(os.environ.get('NGROK_AUTHTOKEN', '').strip()),
+         'note': 'Account + authtoken lagbei (token chara chole na) · Render Environment-e NGROK_AUTHTOKEN set koro, chat-e dio na'},
+    ]
+
+def _tunnel_cmd(provider, port):
+    if provider == 'cloudflare':
+        return ['cloudflared', 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{port}']
+    if provider == 'localtunnel':
+        if shutil.which('lt'):
+            return ['lt', '--port', str(port), '--local-host', '127.0.0.1']
+        return ['npx', '--yes', 'localtunnel', '--port', str(port), '--local-host', '127.0.0.1']
+    if provider == 'serveo':
+        return ['ssh', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null',
+                '-o', 'ServerAliveInterval=30', '-o', 'ExitOnForwardFailure=yes',
+                '-R', f'80:127.0.0.1:{port}', 'serveo.net']
+    if provider == 'localhostrun':
+        return ['ssh', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null',
+                '-o', 'ServerAliveInterval=30', '-o', 'ExitOnForwardFailure=yes',
+                '-R', f'80:127.0.0.1:{port}', 'nokey@localhost.run']
+    if provider == 'bore':
+        return ['bore', 'local', str(port), '--to', 'bore.pub']
+    if provider == 'ngrok':
+        return ['ngrok', 'http', str(port), '--log', 'stdout']
+    return None
+
+def _tunnel_reader(key, proc):
+    try:
+        for raw in proc.stdout:
+            line = raw.decode('utf-8', errors='replace').rstrip()
+            if not line:
+                continue
+            with _tunnels_lock:
+                t = _tunnels.get(key)
+                if not t or t['proc'] is not proc:
+                    return
+                t['logs'] = (t['logs'] + [line])[-60:]   # log cap: RAM halka
+                if not t['url']:
+                    for rx in _TUNNEL_URL_RES:
+                        m = rx.search(line)
+                        if m and 'api.trycloudflare' not in m.group(0):
+                            t['url'] = m.group(0)
+                            t['status'] = 'running'
+                            break
+    except Exception:
+        pass
+    with _tunnels_lock:
+        t = _tunnels.get(key)
+        if t and t['proc'] is proc and t['status'] != 'stopped':
+            t['status'] = 'exited'
+            t['logs'] = (t['logs'] + [f"[tunnel sesh, exit={proc.poll()}]"])[-60:]
+
+def _tunnel_public(t):
+    return {'provider': t['provider'], 'port': t['port'], 'url': t['url'],
+            'status': t['status'], 'started': t['started'],
+            'pid': t['proc'].pid if t['proc'] else None,
+            'logs': t['logs'][-25:]}
+
+@app.route('/api/tunnels')
+def api_tunnels():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    user = session['username']
+    with _tunnels_lock:
+        mine = [_tunnel_public(t) for k, t in _tunnels.items() if k[0] == user]
+    return jsonify({"status": "success", "providers": _tunnel_providers(),
+                    "tunnels": mine,
+                    "panel_port": int(os.environ.get("PORT", 15029))})
+
+@app.route('/api/tunnels/start', methods=['POST'])
+def api_tunnel_start():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    provider = str(data.get('provider') or 'cloudflare').strip().lower()
+    try:
+        port = int(data.get('port') or 3000)
+    except Exception:
+        return jsonify({"status": "error", "msg": "Port thik na"}), 400
+    panel_port = int(os.environ.get("PORT", 15029))
+    if port < 1024 or port > 65535:
+        return jsonify({"status": "error", "msg": "Port 1024–65535 er moddhe dao"}), 400
+    if port == panel_port and not data.get('confirm_panel'):
+        return jsonify({"status": "error", "need_confirm": True,
+                        "msg": "Eta panel-er nijer port! Public URL pele link jana jekeu login page dekhbe. Sure hole confirm kore abar Start dao."}), 400
+    prov = {p['id']: p for p in _tunnel_providers()}.get(provider)
+    if not prov:
+        return jsonify({"status": "error", "msg": "Unknown tunnel provider"}), 400
+    if provider == 'ngrok' and not prov.get('token_set'):
+        return jsonify({"status": "error",
+                        "msg": "ngrok token chara chole na. Render Environment-e NGROK_AUTHTOKEN set koro (chat-e dio na), tarpor abar try koro."}), 400
+    if not prov['installed']:
+        return jsonify({"status": "error",
+                        "msg": f"{prov['name']} binary server-e nai — Docker image-e add kore redeploy lagbe."}), 400
+    user = session['username']
+    key = (user, provider, port)
+    with _tunnels_lock:
+        old = _tunnels.get(key)
+        if old and old['proc'] and old['proc'].poll() is None:
+            return jsonify({"status": "success", "msg": "Tunnel already cholche",
+                            "tunnel": _tunnel_public(old)})
+    env = _clean_env()
+    if provider == 'ngrok':
+        env['NGROK_AUTHTOKEN'] = os.environ.get('NGROK_AUTHTOKEN', '')
+    try:
+        proc = subprocess.Popen(_tunnel_cmd(provider, port), stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                env=env, cwd=get_user_path(),
+                                start_new_session=(os.name != 'nt'))
+    except Exception as e:
+        return jsonify({"status": "error", "msg": f"Tunnel start hoyni: {e}"}), 500
+    t = {'proc': proc, 'url': '', 'logs': [f"▶ {prov['name']} → 127.0.0.1:{port} start hocche…"],
+         'status': 'starting', 'started': int(time.time()), 'provider': provider, 'port': port}
+    with _tunnels_lock:
+        _tunnels[key] = t
+    threading.Thread(target=_tunnel_reader, args=(key, proc), daemon=True).start()
+    # URL asha porjonto halka wait (max ~12s), na ele UI poll kore pabe
+    for _ in range(24):
+        if t['url'] or proc.poll() is not None:
+            break
+        time.sleep(0.5)
+    if proc.poll() is not None and not t['url']:
+        t['status'] = 'exited'
+    return jsonify({"status": "success", "tunnel": _tunnel_public(t)})
+
+@app.route('/api/tunnels/stop', methods=['POST'])
+def api_tunnel_stop():
+    if 'username' not in session:
+        return jsonify({"status": "error", "msg": "Unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    provider = str(data.get('provider') or '').strip().lower()
+    try:
+        port = int(data.get('port') or 0)
+    except Exception:
+        port = 0
+    key = (session['username'], provider, port)
+    with _tunnels_lock:
+        t = _tunnels.get(key)
+    if not t:
+        return jsonify({"status": "error", "msg": "Tunnel paoa jayni"}), 404
+    proc = t['proc']
+    t['status'] = 'stopped'
+    try:
+        if proc and proc.poll() is None:
+            if os.name != 'nt':
+                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+            else:
+                proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                proc.kill()
+    except Exception:
+        pass
+    t['logs'] = (t['logs'] + ["⛔ Tunnel bondho kora hoyeche — public URL ekhon ar kaj korbe na."])[-60:]
+    t['url'] = ''
+    return jsonify({"status": "success", "tunnel": _tunnel_public(t)})
 
 
 @app.route('/api/copy-move', methods=['POST'])

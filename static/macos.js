@@ -1,0 +1,295 @@
+/* DeveloperX macOS-like shell — lightweight layer over existing features */
+(function(){
+'use strict';
+const topWin = window.parent===window;
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const APPS=[
+ ['files','Finder','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
+ ['vpc','Browser','fa-chrome','dock-browser'],['processes','Activity Monitor','fa-microchip','dock-processes'],
+ ['agent','Agent','fa-robot','dock-agent'],['profile','System Settings','fa-gear','dock-settings'],['github','GitHub','fa-github','dock-terminal'],['activity','Activity','fa-clock-rotate-left','dock-processes'],['requirements','Requirements','fa-cubes','dock-agent'],['calc','Calculator','fa-calculator','dock-processes']];
+const NAMES={pc:'Finder',files:'Finder',console:'Terminal',vpc:'Browser',processes:'Activity Monitor',agent:'Agent',profile:'System Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
+let activeApp='Finder', batteryTxt='';
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openMacApp(id){ if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
+function setActive(n){activeApp=n;const e=$('#macActiveApp');if(e)e.textContent=n;document.title=n+' — DeveloperX';}
+function toast(t){ if(window.Toast) Toast.fire({icon:'info',title:t}); }
+function closePops(){ $$('.mac-menu-pop,.mac-side-panel').forEach(e=>e.remove()); $$('#macMenuBar button.open').forEach(e=>e.classList.remove('open')); }
+function activeWindow(){ return $('.pc-window.focused')||$('.run-window.focused')||$$('.pc-window,.run-window').filter(e=>e.style.display!=='none').pop(); }
+function winAction(a){ const w=activeWindow(); if(!w)return toast('Kono window open nai');
+ if(w.classList.contains('pc-window')){const id=w.id.replace('win-',''); if(a==='close')closeWin(id); else if(a==='min')minWin(id); else if(a==='max')maxWin(id);}
+ else { const b=w.querySelector('[data-a="'+a+'"]'); if(b)b.click(); } }
+function about(){ if(window.Swal) Swal.fire({title:'DeveloperX',html:'macOS-like desktop<br><small>Python · Node.js · Terminal · Finder · Browser</small>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
+function shortcuts(){ if(window.Swal) Swal.fire({title:'Keyboard Shortcuts',html:'<div style="text-align:left;font-size:13px;line-height:2">⌘ Space — Spotlight<br>⌘ Tab — App switcher<br>⌘ W — Close window<br>⌘ M — Minimize<br>⌘ L — Lock<br>⌘ E — Finder<br>⌘ , — System Settings</div>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
+const MENUS={
+ apple:[['About DeveloperX','',about],['System Settings…','⌘,',()=>openMacApp('profile')],['sep'],['Lock Screen','⌘L',()=>window.dxLock&&dxLock()],['Log Out…','',()=>location.href='/logout']],
+ file:[['New Finder Window','⌘N',()=>openMacApp('files')],['New Terminal Window','',()=>openMacApp('console')],['sep'],['Close Window','⌘W',()=>winAction('close')]],
+ edit:[['Copy Path','',()=>window.copyCurrentPath?copyCurrentPath():toast('Finder open kore path copy koro')],['Paste','⌘V',()=>window.pasteFiles&&pasteFiles()],['Select All','⌘A',()=>window.selectAllFiles&&selectAllFiles()]],
+ view:[['Launchpad','',launchpad],['Spotlight','⌘Space',spotlight],['Wallpaper…','',()=>window.dxWallpaper&&dxWallpaper()],['Show Desktop','',()=>window.dxShowDesktop&&dxShowDesktop()]],
+ window:[['Minimize','⌘M',()=>winAction('min')],['Zoom','',()=>winAction('max')],['Close','⌘W',()=>winAction('close')],['sep'],...APPS.map(a=>[a[1],'',()=>openMacApp(a[0])])],
+ help:[['Keyboard Shortcuts','',shortcuts],['About DeveloperX','',about]]
+};
+function menuPop(btn,key){ const old=$('.mac-menu-pop'); const was=old&&old.dataset.key===key; closePops(); if(was)return;
+ btn.classList.add('open'); const m=document.createElement('div');m.className='mac-menu-pop';m.dataset.key=key;
+ m.innerHTML=MENUS[key].map((it,i)=>it[0]==='sep'?'<div class="sep"></div>':'<button data-i="'+i+'"><span>'+esc(it[0])+'</span>'+(it[1]?'<small>'+esc(it[1])+'</small>':'')+'</button>').join('');
+ document.body.appendChild(m); const r=btn.getBoundingClientRect(); m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px';
+ m.querySelectorAll('button').forEach(b=>b.onclick=()=>{closePops();MENUS[key][+b.dataset.i][2]();}); }
+function clockTxt(){const d=new Date();return d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})+'  '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}
+function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createElement('div');bar.id='macMenuBar';
+ bar.innerHTML='<button class="mac-logo" data-menu="apple" aria-label="Apple menu"><i class="fab fa-apple"></i></button><button id="macActiveApp">Finder</button>'+
+  ['File','Edit','View','Window','Help'].map(n=>'<button class="mac-menu-name" data-menu="'+n.toLowerCase()+'">'+n+'</button>').join('')+
+  '<span class="spacer"></span><button id="macWifi" title="Wi-Fi"><i class="fas fa-wifi"></i></button><button id="macBattery" title="Battery"><i class="fas fa-battery-three-quarters"></i></button>'+
+  '<button id="macControlBtn" title="Control Center"><i class="fas fa-sliders"></i></button><button id="macSpotBtn" title="Spotlight (⌘Space)"><i class="fas fa-magnifying-glass"></i></button>'+
+  '<button id="macMenuClock" title="Notification Center"></button>';
+ document.body.appendChild(bar);
+ bar.querySelectorAll('[data-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();menuPop(b,b.dataset.menu);});
+ $('#macActiveApp').onclick=e=>{e.stopPropagation();menuPop(e.currentTarget,'window');};
+ $('#macSpotBtn').onclick=spotlight; $('#macControlBtn').onclick=controlCenter; $('#macMenuClock').onclick=notificationCenter;
+ $('#macWifi').onclick=()=>toast(navigator.onLine?'Wi-Fi: Online':'Wi-Fi: Offline');
+ $('#macBattery').onclick=()=>toast(batteryTxt||'Battery info paoa jayni');
+ const tick=()=>{const c=$('#macMenuClock');if(c)c.textContent=clockTxt();const w=$('#macWifi i');if(w)w.style.opacity=navigator.onLine?1:.35;};
+ tick(); setInterval(()=>{if(!document.hidden)tick();},15000);
+ if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>batteryTxt='Battery '+Math.round(b.level*100)+'%'+(b.charging?' · Charging':'');u();b.onlevelchange=u;b.onchargingchange=u;}).catch(()=>{});
+ document.addEventListener('click',e=>{if(!e.target.closest('.mac-menu-pop,.mac-side-panel,#macMenuBar'))closePops();});
+}
+
+function dockPins(){ try{const v=JSON.parse(localStorage.getItem('dxDockPins')||'null');if(Array.isArray(v))return v;}catch(e){} return APPS.map(a=>a[0]); }
+function savePins(v){localStorage.setItem('dxDockPins',JSON.stringify(v));}
+function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
+ try{PC_APPS.github=['GitHub','fa-github'];PC_APPS.activity=['Activity','fa-clock-rotate-left'];PC_APPS.requirements=['Requirements','fa-cubes'];}catch(e){}
+ const start=$('#pcStartBtn'); if(start){start.innerHTML='<i class="fas fa-border-all"></i>';start.title='Launchpad';start.dataset.label='Launchpad';start.onclick=launchpad;}
+ let pin=$('#macDockPinned'); if(!pin){pin=document.createElement('div');pin.id='macDockPinned';bar.insertBefore(pin,$('#pcTaskApps'));}
+ const clock=$('#pcClock'); if(clock)clock.remove(); $$('#pcTaskbar > .pc-task-btn').forEach(b=>b.remove());
+ function render(){
+  const pins=dockPins(); const running=APPS.map(a=>a[0]).filter(id=>document.getElementById('win-'+id));
+  const ids=[...pins,...running.filter(id=>!pins.includes(id))];
+  pin.innerHTML=ids.map(id=>{const a=APPS.find(x=>x[0]===id);if(!a)return '';
+   return '<button class="mac-dock-item '+a[3]+(running.includes(id)?' running':'')+'" data-app="'+id+'" data-label="'+a[1]+'" aria-label="'+a[1]+'"><i class="fas '+a[2]+'"></i><span class="mac-dock-badge" data-badge="'+id+'"></span><span class="dot"></span></button>';}).join('')+
+   '<span class="mac-dock-sep"></span><button class="mac-dock-item dock-trash" data-trash="1" data-label="Trash" aria-label="Trash"><i class="fas fa-trash"></i><span class="dot"></span></button>';
+  pin.querySelectorAll('[data-app]').forEach(b=>{const id=b.dataset.app;
+   b.onclick=()=>{ if(id==='calc'){window.dxCalculator&&dxCalculator();return;}
+     const w=document.getElementById('win-'+id);
+     if(w){ if(w.style.display==='none'||!w.classList.contains('focused'))focusWin(id); else minWin(id); }
+     else openMacApp(id); setTimeout(render,60); };
+   b.oncontextmenu=e=>{e.preventDefault();const pinned=dockPins().includes(id);const w=document.getElementById('win-'+id);
+     const items=[['open','fa-arrow-up-right-from-square','Open',()=>b.click()],
+       ['show','fa-window-restore','Show Windows',()=>{if(w)focusWin(id);else b.click();}],
+       [pinned?'unpin':'pin','fa-thumbtack',pinned?'Unpin from Dock':'Pin to Dock',()=>{let v=dockPins();v=pinned?v.filter(x=>x!==id):[...v,id];savePins(v);render();toast((pinned?'Unpinned: ':'Pinned: ')+b.dataset.label);}],
+       ['sep'],['quit','fa-xmark','Quit',()=>{if(w)closeWin(id);setTimeout(render,60);} ]];
+     if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);};});
+  const tr=pin.querySelector('[data-trash]'); if(tr)tr.onclick=()=>{openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);};
+  updateProcBadge();
+ }
+ async function updateProcBadge(){ const badge=pin.querySelector('[data-badge="processes"]'); if(!badge||document.hidden)return;
+  try{const r=await fetch('/api/processes');const d=await r.json();const n=(d.processes||[]).filter(x=>x.alive).length;
+   badge.textContent=n;badge.classList.toggle('show',n>0);badge.title=n+' running process';}catch(e){} }
+ render(); window.__macDockRender=render;
+ new MutationObserver(()=>render()).observe($('#pcWindows')||document.body,{childList:true});
+ setInterval(updateProcBadge,5000);
+}
+
+function transformWindow(w){ if(w.dataset.macDone)return; const title=w.querySelector('.pc-win-title,.run-win-title'); if(!title)return; w.dataset.macDone='1';
+ const name=title.querySelector('span'); if(name){name.classList.add('mac-win-name');}
+ const btns=$$('button',title); const pick=(txt,attr)=>btns.find(b=>(attr&&b.dataset.a===attr)||b.textContent.trim()===txt||(b.title||'').toLowerCase().startsWith(txt.toLowerCase()));
+ const close=pick('✕','close')||pick('Close'), min=pick('–','min')||pick('Minimize'), max=btns.find(b=>b.dataset.a==='max')||pick('Maximize');
+ const lights=document.createElement('div');lights.className='mac-lights';
+ [[close,'mac-light-close','×'],[min,'mac-light-min','−'],[max,'mac-light-max','+']].forEach(([b,cls,g])=>{if(b){b.className=cls;b.innerHTML=g;lights.appendChild(b);}});
+ title.insertBefore(lights,title.firstChild);
+ const extra=document.createElement('div');extra.className='mac-win-extra';
+ $$('button',title).filter(b=>!lights.contains(b)).forEach(b=>extra.appendChild(b)); title.appendChild(extra);
+ w.addEventListener('pointerdown',()=>{const n=name?name.textContent.trim():'';if(n)setActive(n.replace(/ —.*/,''));},true);
+}
+function watchWindows(){ $$('.pc-window,.run-window').forEach(transformWindow);
+ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('.pc-window,.run-window'))transformWindow(n);$$('.pc-window,.run-window',n).forEach(transformWindow);}}))).observe(document.body,{childList:true,subtree:true}); }
+function overlay(id,html){ closeOverlay(); const o=document.createElement('div');o.id=id;o.className='mac-overlay';o.innerHTML=html;document.body.appendChild(o);
+ o.addEventListener('click',e=>{if(e.target===o)closeOverlay();}); return o; }
+function closeOverlay(){ $$('.mac-overlay').forEach(e=>e.remove()); }
+function launchpad(){ const extra=[['calc','Calculator','fa-calculator','dock-processes'],['wall','Wallpaper','fa-image','dock-agent'],['trash','Trash','fa-trash','dock-trash']];
+ const o=overlay('macLaunchpad','<input id="macLaunchSearch" placeholder="Search" autocomplete="off"><div class="mac-launch-grid" id="macLaunchGrid"></div>');
+ const all=[...APPS,...extra]; const grid=$('#macLaunchGrid',o);
+ const render=q=>{grid.innerHTML=all.filter(a=>a[1].toLowerCase().includes(q)).map(a=>'<button class="mac-launch-app" data-id="'+a[0]+'"><span class="ico '+a[3]+'"><i class="fas '+a[2]+'"></i></span>'+a[1]+'</button>').join('');
+  grid.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeOverlay();const id=b.dataset.id;
+   if(id==='calc'&&window.dxCalculator)dxCalculator(); else if(id==='wall'&&window.dxWallpaper)dxWallpaper();
+   else if(id==='trash')$('[data-trash]')?.click(); else openMacApp(id);});};
+ render(''); beautifyIcons(); const inp=$('#macLaunchSearch',o); inp.oninput=()=>render(inp.value.toLowerCase()); setTimeout(()=>inp.focus(),30); }
+async function spotlight(){ const o=overlay('macSpotlight','<div class="mac-spot-box"><input id="macSpotInput" placeholder="Spotlight Search" autocomplete="off"><div class="mac-spot-results" id="macSpotResults"></div></div>');
+ const inp=$('#macSpotInput',o), box=$('#macSpotResults',o); let files=[];
+ try{const r=await fetch('/api/list?path=');const d=await r.json();if(d.status==='success')files=(d.entries||[]).map(e=>e.rel_path);}catch(e){}
+ const items=[...APPS.map(a=>({label:a[1],icon:a[2],fn:()=>openMacApp(a[0])})),
+  {label:'Calculator',icon:'fa-calculator',fn:()=>window.dxCalculator&&dxCalculator()},
+  {label:'Wallpaper',icon:'fa-image',fn:()=>window.dxWallpaper&&dxWallpaper()},
+  ...files.map(f=>({label:f,icon:'fa-file',fn:()=>{openMacApp('files');if(window.runFile&&/\.(py|js|bat|sh)$/i.test(f))setTimeout(()=>runFile(f),500);}}))];
+ const render=q=>{const list=items.filter(x=>x.label.toLowerCase().includes(q)).slice(0,12);
+  box.innerHTML=list.map((x,i)=>'<button data-i="'+items.indexOf(x)+'" class="'+(i===0?'sel':'')+'"><i class="fas '+x.icon+'"></i>'+esc(x.label)+'</button>').join('')||'<div style="padding:14px;color:#a1a1aa">No results</div>';
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeOverlay();items[+b.dataset.i].fn();});};
+ render(''); inp.oninput=()=>render(inp.value.toLowerCase());
+ inp.onkeydown=e=>{if(e.key==='Enter'){const b=box.querySelector('button');if(b)b.click();}}; setTimeout(()=>inp.focus(),30); }
+function sidePanel(id,html){ const old=document.getElementById(id); const was=!!old; closePops(); if(was)return null;
+ const p=document.createElement('div');p.id=id;p.className='mac-side-panel';p.innerHTML=html;document.body.appendChild(p); return p; }
+function controlCenter(){ const low=localStorage.getItem('dxLowRam')!=='0', motion=localStorage.getItem('dxReduceMotion')==='1';
+ const p=sidePanel('macControl','<h3>Control Center</h3><div class="mac-toggle-grid">'+
+  '<button class="mac-toggle '+(navigator.onLine?'on':'')+'" data-t="wifi"><i class="fas fa-wifi"></i>Wi-Fi<br><small>'+(navigator.onLine?'Online':'Offline')+'</small></button>'+
+  '<button class="mac-toggle on" data-t="dark"><i class="fas fa-moon"></i>Dark Mode<br><small>On</small></button>'+
+  '<button class="mac-toggle '+(low?'on':'')+'" data-t="low"><i class="fas fa-leaf"></i>Low RAM<br><small>'+(low?'On':'Off')+'</small></button>'+
+  '<button class="mac-toggle '+(motion?'on':'')+'" data-t="motion"><i class="fas fa-person-running"></i>Reduce Motion<br><small>'+(motion?'On':'Off')+'</small></button></div>'+
+  '<div class="mac-widget" style="margin-top:10px"><b>System</b><div style="color:#a1a1aa;font-size:12px;margin-top:6px">CPU '+esc($('#sb-cpu')?.textContent||'—')+' · RAM '+esc($('#sb-ram')?.textContent||'—')+'<br>'+esc(batteryTxt||'Battery —')+'</div></div>'+
+  '<button class="mac-toggle" data-t="wall" style="width:100%"><i class="fas fa-image"></i>Wallpaper…</button>');
+ if(!p)return; p.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;
+  if(t==='low'){const v=localStorage.getItem('dxLowRam')==='0';localStorage.setItem('dxLowRam',v?'1':'0');try{if(typeof DXS!=='undefined'){DXS.lowRam=v;localStorage.setItem('dxSettings',JSON.stringify(DXS));if(window.dxApplySettings)dxApplySettings();}}catch(e){}applyPrefs();controlCenter();controlCenter();}
+  else if(t==='motion'){const v=localStorage.getItem('dxReduceMotion')!=='1';localStorage.setItem('dxReduceMotion',v?'1':'0');applyPrefs();controlCenter();controlCenter();}
+  else if(t==='wall'){closePops();window.dxWallpaper&&dxWallpaper();}
+  else if(t==='wifi')toast(navigator.onLine?'Wi-Fi Online':'Wi-Fi Offline'); else toast('Dark Mode on ache');}); }
+function notificationCenter(){ const now=new Date(), first=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7, days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+ let cells='';for(let i=0;i<first;i++)cells+='<span></span>';for(let d=1;d<=days;d++)cells+='<span class="'+(d===now.getDate()?'today':'')+'">'+d+'</span>';
+ sidePanel('macNotify','<div style="font-size:30px;font-weight:700">'+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'</div><div style="color:#a1a1aa;margin-bottom:12px">'+now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})+'</div>'+
+ '<div class="mac-widget"><div class="mac-cal">'+cells+'</div></div>'+
+ '<div class="mac-widget"><b>System</b><div style="color:#a1a1aa;font-size:12px;margin-top:6px">CPU '+esc($('#sb-cpu')?.textContent||'—')+' · RAM '+esc($('#sb-ram')?.textContent||'—')+'<br>'+esc($('#sb-detail')?.textContent||'')+'</div></div>'+
+ '<div class="mac-widget"><b>Notifications</b><div style="color:#a1a1aa;font-size:12px;margin-top:6px">Notun notification nai</div></div>'); }
+function settingsNav(){ const v=$('#viewProfile'); if(!v||$('#macSettingsNav'))return; const wrap=v.firstElementChild; if(!wrap)return;
+ const nav=document.createElement('div');nav.id='macSettingsNav';
+ nav.innerHTML=[['Account','fa-user'],['Wallpaper','fa-image'],['System','fa-microchip'],['Support','fa-life-ring']].map((x,i)=>'<button data-i="'+i+'"><i class="fas '+x[1]+'"></i> '+x[0]+'</button>').join('');
+ wrap.insertBefore(nav,wrap.firstChild);
+ nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{const panels=$$(':scope > .panel, :scope > .grid',wrap);const t=panels[+b.dataset.i]||panels[panels.length-1];if(t)t.scrollIntoView({behavior:'smooth',block:'start'});}); }
+function applyPrefs(){ document.body.classList.toggle('mac-low-ram',localStorage.getItem('dxLowRam')!=='0');
+ document.body.classList.toggle('mac-reduce-motion',localStorage.getItem('dxReduceMotion')==='1'); }
+function renameDesktop(){ const map={vpc:'Browser',console:'Terminal',files:'Finder',processes:'Activity Monitor',agent:'Agent',profile:'Settings'};
+ $$('.pc-icon').forEach(ic=>{const s=ic.querySelector('span');if(s&&map[ic.dataset.app])s.textContent=map[ic.dataset.app];});
+ try{PC_APPS.files[0]='Finder';PC_APPS.processes[0]='Activity Monitor';PC_APPS.profile[0]='System Settings';}catch(e){} }
+document.addEventListener('keydown',e=>{ const mod=e.metaKey||e.ctrlKey;
+ if(mod&&e.code==='Space'){e.preventDefault();spotlight();}
+ else if(e.key==='Escape'){closeOverlay();closePops();}
+ else if(mod&&e.key.toLowerCase()==='w'&&document.body.classList.contains('pc-mode')){e.preventDefault();winAction('close');}
+ else if(mod&&e.key.toLowerCase()==='m'&&document.body.classList.contains('pc-mode')){e.preventDefault();winAction('min');}
+ else if(mod&&e.key===','){e.preventDefault();openMacApp('profile');}
+});
+
+function finderDecor(){ const panel=$('#viewFiles .panel'); if(panel&&!$('#macFinderSide')){const side=document.createElement('div');side.id='macFinderSide';
+ side.innerHTML='<h4>Favourites</h4>'+[['','Home','fa-house'],['Downloads','Downloads','fa-download'],['automation_preview','Automation','fa-robot'],['.recycle_bin','Trash','fa-trash']].map(x=>'<button data-path="'+x[0]+'"><i class="fas '+x[2]+'"></i>'+x[1]+'</button>').join('')+
+ '<h4>Tags</h4>'+[['#ff453a','Python','.py'],['#0a84ff','JavaScript','.js'],['#30d158','Scripts','.sh'],['#bf5af2','Images','.png']].map(x=>'<button data-tag="'+x[2]+'"><span class="mac-tag" style="background:'+x[0]+'"></span>'+x[1]+'</button>').join('');
+ panel.appendChild(side);
+ side.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>{side.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(window.loadFiles)loadFiles(b.dataset.path);});
+ side.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const inp=$('#fileSearch')||$('input[placeholder*="Search files"]');if(inp){inp.value=b.dataset.tag;inp.dispatchEvent(new Event('input',{bubbles:true}));}}); }
+ const h=$('#viewProcesses h2'); if(h)h.textContent='Activity Monitor';
+}
+
+/* ── Desktop icons: drag reposition (persist), rubber-band select, right-click ── */
+function desktopIcons(){
+ const desk=$('#pcDesktop'), wrap=$('#pcIcons'); if(!desk||!wrap||desk.dataset.dxIcons)return; desk.dataset.dxIcons='1';
+ const GW=92, GH=98, TOP=46;
+ const loadPos=()=>{try{return JSON.parse(localStorage.getItem('dxIconPos')||'{}')}catch(e){return{}}};
+ const savePos=p=>localStorage.setItem('dxIconPos',JSON.stringify(p));
+ const icons=()=>$$('.pc-icon',wrap);
+ function defaultPos(i){const cols=Math.max(1,Math.floor((desk.clientHeight-TOP-110)/GH));const col=Math.floor(i/cols),row=i%cols;
+  return [Math.max(8,desk.clientWidth-104-col*GW),TOP+row*GH];}
+ function place(ic,i){const p=loadPos()[ic.dataset.app]||defaultPos(i);
+  ic.style.left=Math.max(4,Math.min(p[0],desk.clientWidth-84))+'px';
+  ic.style.top=Math.max(TOP,Math.min(p[1],desk.clientHeight-120))+'px';}
+ function placeAll(){icons().forEach(place);}
+ placeAll();
+ new MutationObserver(()=>placeAll()).observe(wrap,{childList:true});
+ let resizeT; addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(placeAll,150);});
+ const snapOn=()=>localStorage.getItem('dxSnapIcons')!=='0';
+ function persist(){const p=loadPos();icons().forEach(ic=>p[ic.dataset.app]=[ic.offsetLeft,ic.offsetTop]);savePos(p);}
+ function cleanUp(sortByName){localStorage.removeItem('dxIconPos');
+  const list=icons(); if(sortByName)list.sort((a,b)=>a.textContent.trim().localeCompare(b.textContent.trim()));
+  list.forEach((ic,i)=>{const p=defaultPos(i);ic.style.left=p[0]+'px';ic.style.top=p[1]+'px';});persist();}
+ // Drag icons (selected group eksathe move)
+ wrap.addEventListener('pointerdown',e=>{
+  const ic=e.target.closest('.pc-icon'); if(!ic||e.button!==0)return;
+  if(!ic.classList.contains('selected')&&!e.metaKey&&!e.ctrlKey)icons().forEach(x=>x.classList.toggle('selected',x===ic));
+  else ic.classList.add('selected');
+  const group=icons().filter(x=>x.classList.contains('selected'));
+  const sx=e.clientX,sy=e.clientY,orig=group.map(x=>[x,x.offsetLeft,x.offsetTop]);let moved=false;
+  const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+   if(!moved&&Math.hypot(dx,dy)<5)return; moved=true;
+   group.forEach(x=>x.classList.add('dx-dragging'));
+   orig.forEach(([x,ox,oy])=>{x.style.left=Math.max(4,Math.min(ox+dx,desk.clientWidth-84))+'px';
+    x.style.top=Math.max(TOP,Math.min(oy+dy,desk.clientHeight-120))+'px';});};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+   group.forEach(x=>x.classList.remove('dx-dragging'));
+   if(moved){ if(snapOn())group.forEach(x=>{x.style.left=Math.round(x.offsetLeft/GW)*GW+8+'px';
+      x.style.top=TOP+Math.round((x.offsetTop-TOP)/GH)*GH+'px';});
+    persist(); desk.dataset.dxSuppressClick='1'; setTimeout(()=>delete desk.dataset.dxSuppressClick,250);} };
+  addEventListener('pointermove',mv); addEventListener('pointerup',up);
+ });
+ wrap.addEventListener('click',e=>{if(desk.dataset.dxSuppressClick){e.stopPropagation();e.preventDefault();}},true);
+ // Rubber-band select on empty desktop
+ desk.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.target.closest('.pc-icon,.pc-window,.run-window,#pcTaskbar'))return;
+  const r=desk.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;let band=null;
+  const mv=ev=>{const x=ev.clientX-r.left,y=ev.clientY-r.top;
+   if(!band&&Math.hypot(x-sx,y-sy)<5)return;
+   if(!band){band=document.createElement('div');band.id='dxRubberBand';desk.appendChild(band);
+    if(!ev.metaKey&&!ev.ctrlKey)icons().forEach(i=>i.classList.remove('selected'));}
+   const l=Math.min(sx,x),t=Math.min(sy,y),w=Math.abs(x-sx),h=Math.abs(y-sy);
+   band.style.cssText='left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px';
+   icons().forEach(ic=>{const ix=ic.offsetLeft,iy=ic.offsetTop;
+    ic.classList.toggle('selected',ix+ic.offsetWidth>l&&ix<l+w&&iy+ic.offsetHeight>t&&iy<t+h);});};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+   if(band)band.remove(); else icons().forEach(i=>i.classList.remove('selected'));};
+  addEventListener('pointermove',mv); addEventListener('pointerup',up);
+ });
+ // Right-click desktop + icon
+ desk.addEventListener('contextmenu',e=>{
+  if(e.target.closest('.pc-window,.run-window,#pcTaskbar'))return;
+  e.preventDefault(); const ic=e.target.closest('.pc-icon');
+  const items=[];
+  if(ic){items.push(['open','fa-arrow-up-right-from-square','Open',()=>ic.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))],
+    ['rename','fa-pen','Rename Icon…',()=>{const s=ic.querySelector('span');const old=s?s.textContent:'';
+      if(window.Swal)Swal.fire({title:'Rename Icon',input:'text',inputValue:old,background:'#2c2c34',color:'#fff',showCancelButton:true})
+       .then(r=>{if(r.value&&s){s.textContent=r.value;const m=JSON.parse(localStorage.getItem('dxIconNames')||'{}');m[ic.dataset.app]=r.value;localStorage.setItem('dxIconNames',JSON.stringify(m));}});}],
+    ['sep']);}
+  items.push(
+   ['wall','fa-image','Change Wallpaper…',()=>window.dxWallpaper&&dxWallpaper()],
+   ['newfolder','fa-folder-plus','New Folder',()=>window.actionPrompt&&actionPrompt('folder')],
+   ['newfile','fa-file-circle-plus','New File',()=>window.actionPrompt&&actionPrompt('file')],
+   ['sep'],
+   ['sort','fa-arrow-down-a-z','Sort Icons by Name',()=>cleanUp(true)],
+   ['clean','fa-broom','Clean Up Icons',()=>cleanUp(false)],
+   ['snap','fa-border-all',(snapOn()?'✓ ':'')+'Snap to Grid',()=>{localStorage.setItem('dxSnapIcons',snapOn()?'0':'1');toast('Snap to Grid '+(snapOn()?'ON':'OFF'));}],
+   ['sep'],
+   ['refresh','fa-rotate-right','Refresh',()=>{placeAll();if(window.loadFiles)loadFiles(window.curPath||'');toast('Desktop refreshed');}]);
+  if(window.dxCtxMenu)dxCtxMenu(e.clientX,e.clientY,items);
+ });
+ // saved custom icon names
+ try{const m=JSON.parse(localStorage.getItem('dxIconNames')||'{}');
+  icons().forEach(ic=>{if(m[ic.dataset.app]){const s=ic.querySelector('span');if(s)s.textContent=m[ic.dataset.app];}});}catch(e){}
+}
+
+/* ── Detailed SVG icon glyphs (inline, low RAM) ── */
+const GLYPH={
+files:'<svg viewBox="0 0 48 48"><path d="M24 4v40" stroke="rgba(255,255,255,.55)" stroke-width="2"/><circle cx="15" cy="19" r="3.2" fill="#fff"/><circle cx="33" cy="19" r="3.2" fill="#fff"/><path d="M11 32c4 5 22 5 26 0" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg>',
+console:'<svg viewBox="0 0 48 48"><path d="M10 14l12 10-12 10" stroke="#4ade80" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 36h14" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
+vpc:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#2563eb" stroke-width="3.4"/><polygon points="32,13 27,27 15,35 20,21" fill="#ef4444"/><polygon points="32,13 27,27 20,21" fill="#f8fafc"/><circle cx="24" cy="24" r="2.6" fill="#1e3a8a"/></svg>',
+processes:'<svg viewBox="0 0 48 48"><path d="M6 30h9l5-16 7 24 5-12h10" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+agent:'<svg viewBox="0 0 48 48"><path d="M24 4l4.5 14L43 22l-14.5 4L24 40l-4.5-14L5 22l14.5-4z" fill="#fff"/><circle cx="38" cy="38" r="4" fill="#fde68a"/></svg>',
+profile:'<svg viewBox="0 0 48 48"><g fill="#f8fafc"><circle cx="24" cy="24" r="7"/><g id="gt"><rect x="21" y="4" width="6" height="11" rx="2.4"/></g><use href="#gt" transform="rotate(45 24 24)"/><use href="#gt" transform="rotate(90 24 24)"/><use href="#gt" transform="rotate(135 24 24)"/><use href="#gt" transform="rotate(180 24 24)"/><use href="#gt" transform="rotate(225 24 24)"/><use href="#gt" transform="rotate(270 24 24)"/><use href="#gt" transform="rotate(315 24 24)"/></g><circle cx="24" cy="24" r="3.4" fill="#64748b"/></svg>',
+winclean:'<svg viewBox="0 0 48 48"><path d="M31 5l6 6-13 15-6-6z" fill="#fef3c7"/><path d="M18 20l-9 17c7 3 15 1 20-5l-5-7z" fill="#fff"/><path d="M13 33l4 4M19 30l4 4" stroke="#22c55e" stroke-width="2.6" stroke-linecap="round"/><path d="M38 30l1.6 4L44 36l-4.4 1.6L38 42l-1.6-4.4L32 36l4.4-2z" fill="#fde68a"/></svg>',
+tunnel:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="3.6"/><ellipse cx="24" cy="24" rx="8.5" ry="18" fill="none" stroke="#fff" stroke-width="3"/><path d="M6.5 19h35M6.5 29h35" stroke="#fff" stroke-width="3"/></svg>',
+trash:'<svg viewBox="0 0 48 48"><path d="M12 14h24l-2.4 27a4 4 0 0 1-4 3.6H18.4a4 4 0 0 1-4-3.6z" fill="#f8fafc" stroke="#6b7280" stroke-width="2"/><path d="M8 14h32M19 14V8h10v6" stroke="#4b5563" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M19 21v15M24 21v15M29 21v15" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/></svg>',
+calc:'<svg viewBox="0 0 48 48"><rect x="10" y="5" width="28" height="38" rx="5" fill="#1f2937"/><rect x="15" y="10" width="18" height="8" rx="2" fill="#a7f3d0"/><g fill="#fff"><circle cx="17" cy="25" r="2.6"/><circle cx="24" cy="25" r="2.6"/><circle cx="31" cy="25" r="2.6"/><circle cx="17" cy="33" r="2.6"/><circle cx="24" cy="33" r="2.6"/></g><circle cx="31" cy="33" r="3" fill="#f97316"/></svg>',
+launchpad:'<svg viewBox="0 0 48 48"><g><rect x="6" y="6" width="15" height="15" rx="4.5" fill="#f87171"/><rect x="27" y="6" width="15" height="15" rx="4.5" fill="#fbbf24"/><rect x="6" y="27" width="15" height="15" rx="4.5" fill="#34d399"/><rect x="27" y="27" width="15" height="15" rx="4.5" fill="#60a5fa"/></g></svg>',
+github:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#111827"/><path d="M24 12a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-3c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 24 12z" fill="#fff"/></svg>'};
+function beautifyIcons(){
+ $$('#pcIcons .pc-icon').forEach(ic=>{const g=GLYPH[ic.dataset.app];const box=ic.querySelector('.pc-ico');
+  if(g&&box&&!box.dataset.svg){box.dataset.svg='1';box.innerHTML=g;}});
+ $$('#macDockPinned [data-app],#macDockPinned [data-trash]').forEach(b=>{
+  const id=b.dataset.trash?'trash':b.dataset.app;const g=GLYPH[id];
+  if(g&&!b.dataset.svg){b.dataset.svg='1';const dot=b.querySelector('.dot'),badge=b.querySelector('.mac-dock-badge');
+   b.innerHTML=g;if(badge)b.appendChild(badge);if(dot)b.appendChild(dot);}});
+ const start=$('#pcStartBtn'); if(start&&!start.dataset.svg){start.dataset.svg='1';start.innerHTML=GLYPH.launchpad;}
+ $$('.mac-launch-app').forEach(b=>{const g=GLYPH[b.dataset.id]||(b.dataset.id==='trash'?GLYPH.trash:null);
+  const ico=b.querySelector('.ico');if(g&&ico&&!ico.dataset.svg){ico.dataset.svg='1';ico.innerHTML=g;}});
+}
+
+document.addEventListener('DOMContentLoaded',()=>{ finderDecor();
+ applyPrefs();
+ if(!topWin)return; // iframe app windows: shudhu styling, shell na
+ buildMenuBar(); buildDock(); watchWindows(); renameDesktop(); desktopIcons(); beautifyIcons();
+ const dockEl=$('#macDockPinned'); if(dockEl)new MutationObserver(()=>beautifyIcons()).observe(dockEl,{childList:true});
+ const iconsEl=$('#pcIcons'); if(iconsEl)new MutationObserver(()=>beautifyIcons()).observe(iconsEl,{childList:true});
+ window.pcStartMenu=launchpad; window.macSpotlight=spotlight; window.macLaunchpad=launchpad;
+ const params=new URLSearchParams(location.search);
+ if(!params.get('view') && typeof showTab==='function') showTab('pc');
+ setActive('Finder');
+});
+})();
