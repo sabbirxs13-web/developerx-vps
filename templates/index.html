@@ -643,13 +643,15 @@
                         <div class="pc-icon" data-app="agent" onclick="pcIconClick(event,'agent')" ondblclick="openApp('agent')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#a855f7] to-[#d946ef]"><i class="fas fa-robot"></i></div><span>Agent</span></div>
                         <div class="pc-icon" data-app="tunnel" onclick="pcIconClick(event,'tunnel')" ondblclick="dxTunnel()" title="Double-click to open Tunnel"><div class="pc-ico"><i class="fas fa-globe"></i></div><span>Tunnel</span></div>
                         <div class="pc-icon" data-app="profile" onclick="pcIconClick(event,'profile')" ondblclick="openApp('profile')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-user-cog"></i></div><span>Settings</span></div>
+                        <div class="pc-icon" data-app="calc" onclick="pcIconClick(event,'calc')" ondblclick="dxCalculator()" title="Double-click to open Calculator"><div class="pc-ico"><i class="fas fa-calculator"></i></div><span>Calculator</span></div>
+                        <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
                 </div>
                 <div id="pcTaskbar">
                     <button id="pcStartBtn" onclick="pcStartMenu()" title="Start Menu"><i class="fas fa-th-large"></i></button>
                     <div id="pcTaskApps"></div>
-                    <div id="pcClock" onclick="dxClockFlyout()" title="Clock / Calendar" style="cursor:pointer"></div><button class="pc-task-btn" title="Show desktop (Win+D)" onclick="dxShowDesktop()"><i class="fas fa-desktop"></i></button>
+                    <div id="pcClock" onclick="dxClockFlyout()" title="Clock / Calendar" style="cursor:pointer"></div><button class="pc-task-btn" title="Show desktop" onclick="dxShowDesktop()"><i class="fas fa-desktop"></i></button>
                 </div>
             </div>
 
@@ -3222,7 +3224,7 @@ function pcStartMenu() {
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
-      '<button data-act="lock"><i class="fas fa-lock"></i>Lock (Win+L)</button>'+
+      '<button data-act="lock"><i class="fas fa-lock"></i>Lock</button>'+
       '<button data-act="logout"><i class="fas fa-right-from-bracket"></i>Sign out</button>'+
       '<button data-act="classic"><i class="fas fa-border-all"></i>Classic Panel View</button>';
     document.body.appendChild(m);
@@ -3362,11 +3364,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ev.preventDefault();
         dxCtxMenu(ev.clientX, ev.clientY, [
             ['refresh','fa-rotate','Refresh desktop',()=>{dxApplyWallpaper();Toast.fire({icon:'success',title:'Desktop refreshed'});}],
-            ['files','fa-folder-open','Open Files (Win+E)',()=>openApp('files')],
+            ['files','fa-folder-open','Open Files',()=>openApp('files')],
             ['term','fa-terminal','Open Terminal',()=>openApp('console')],
             ['calc','fa-calculator','Calculator',()=>dxCalculator()],
             ['wall','fa-image','Wallpaper / Theme',()=>dxWallpaper()],
-            ['lock','fa-lock','Lock (Win+L)',()=>dxLock()],
+            ['lock','fa-lock','Lock',()=>dxLock()],
         ]);
     });
     const bar=document.getElementById('pcTaskApps');
@@ -3692,9 +3694,9 @@ function dxSettingsExtra(cat) {
     '<a class="btn btn-gray" href="/api/workspace-backup.zip"><i class="fas fa-file-zipper"></i> Download workspace zip</a>' +
     '<button class="btn" style="background:#7f1d1d;color:#fff" onclick="dxResetSettings()"><i class="fas fa-rotate-left"></i> Reset settings</button></div>' +
     '<p class="dx-set-note">Workspace zip-e tomar file thakbe (log/cache/node_modules bad, boro file cap ache). Server redeploy-e file muche jay bole backup rekho.</p>';
-  if (cat === 'system') return '<div class="dx-set-note"><b>Storage:</b> Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
-    '<div class="dx-set-note"><b>Shortcuts:</b> Win+E Files · Win+R Run · Win+D Desktop · Win+L Lock · Win+I Settings · ' +
-    'Alt+Tab Switch · Ctrl+Shift+Esc Task Manager · Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste</div>';
+  if (cat === 'system') return '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
+     '<div class="dx-set-note"><b>Shortcuts:</b> Ctrl+Esc Start · Esc Close menu · Ctrl+Shift+Esc Task Manager · Ctrl/Cmd+K Search · ' +
+    'Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste</div>';
   if (cat === 'appearance') return '<p class="dx-set-note">Wallpaper: uporer Desktop Wallpaper picker (photo + gradient). Light theme panel-e apply hoy; desktop photo wallpaper jemon ache temon thake.</p>';
   if (cat === 'performance') return '<p class="dx-set-note">RAM bachano: hidden tab/window-e polling bondho, settings lazy-render, file list render cap, log/history cap, ' +
     'wallpaper photo compress + static cache, VPC idle Chromium close, debounce save/search/autosave. Panel RAM System section-e real dekha jabe.</p>';
@@ -3762,6 +3764,7 @@ function dxLoadSystemInfo() {
       '<br>Python ' + escapeHtml(V.python || '—') + ' · Node ' + escapeHtml(V.node || '—') +
       '<br>ffmpeg: ' + escapeHtml(V.ffmpeg || '—') + '<br>yt-dlp: ' + escapeHtml(V.yt_dlp || '—') +
       '<br>' + escapeHtml(V.platform || '') + ' · Shell: ' + escapeHtml(V.shell || '—') + ' · User: ' + escapeHtml(d.user || '—');
+    const st=document.getElementById('dxStorageInfo'); if(st)st.innerHTML='<b>Storage:</b> Workspace used '+(d.workspace_used_mb==null?'—':Number(d.workspace_used_mb).toFixed(1)+' MB')+' · Ephemeral (resets on deploy)';
   };
   const load = () => {
     const v = document.getElementById('viewProfile');

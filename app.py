@@ -1779,6 +1779,37 @@ def _tool_version(cmd):
     except Exception:
         return 'installed (version check failed)'
 
+_WORKSPACE_DU_CACHE = {}
+def _workspace_used_mb(user_dir):
+    now = time.time(); hit = _WORKSPACE_DU_CACHE.get(user_dir)
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    deadline = now + 2.0; total = 0; stack = [user_dir]
+    try:
+        while stack:
+            if time.time() > deadline:
+                return hit[1] if hit else None
+            cur = stack.pop()
+            try:
+                with os.scandir(cur) as entries:
+                    for e in entries:
+                        try:
+                            if e.is_symlink():
+                                continue
+                            if e.is_dir(follow_symlinks=False):
+                                stack.append(e.path)
+                            elif e.is_file(follow_symlinks=False):
+                                total += e.stat(follow_symlinks=False).st_size
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+    except Exception:
+        return hit[1] if hit else None
+    val = round(total / (1024 * 1024), 2)
+    _WORKSPACE_DU_CACHE[user_dir] = (now, val)
+    return val
+
 @app.route('/api/system-info')
 def api_system_info():
     if 'username' not in session:
@@ -1796,7 +1827,8 @@ def api_system_info():
         _VERSION_CACHE['at'] = now
     rs = _real_stats()
     return jsonify({'status': 'success', 'user': session.get('username'),
-                    'versions': _VERSION_CACHE['data'], 'real': rs})
+                    'versions': _VERSION_CACHE['data'], 'real': rs,
+                    'workspace_used_mb': _workspace_used_mb(get_user_path())})
 
 @app.route('/api/workspace-backup.zip')
 def api_workspace_backup():

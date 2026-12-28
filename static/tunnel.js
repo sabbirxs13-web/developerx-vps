@@ -23,7 +23,7 @@ css.textContent = `
 .dx-tun-warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin-bottom:14px}
 .dx-tun-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
 .dx-tun-row label{font-size:11px;color:#9ca3af;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
-.dx-tun-row input,.dx-tun-row select{background:#0c0e16;border:1px solid #262b3a;color:#e5e7eb;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;color-scheme:dark}
+.dx-tun-row select{min-width:min(230px,72vw);flex:1 1 220px}.dx-tun-row input,.dx-tun-row select{background:#0c0e16;border:1px solid #262b3a;color:#e5e7eb;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;color-scheme:dark}
 .dx-tun-row input:focus,.dx-tun-row select:focus{border-color:#38bdf8}
 .dx-tun-btn{border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;font-size:13.5px}
 .dx-tun-start{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff}
@@ -109,19 +109,26 @@ function visibleProviders() {
 function render() {
   const prov = $('dxTunProv'), sel = $('dxTunSel'), keep = sel.value;
   const providers = visibleProviders();
-  prov.innerHTML = providers.map(p => `
-    <div class="dx-tun-p ${p.id === (keep || 'cloudflare') ? 'sel' : ''}" data-p="${p.id}">
+  const available = providers.filter(p => p.installed && (p.id !== 'ngrok' || p.token_set));
+  const selected = available.some(p => p.id === keep) ? keep : (available[0] ? available[0].id : '');
+  prov.innerHTML = (providers.length ? (available.length ? '' : '<div class="dx-tun-p" aria-disabled="true"><b>No tunnel providers available</b><small>Ei server-e usable tunnel provider nai.</small></div>') + providers.map(p => {
+    const ok = p.installed && (p.id !== 'ngrok' || p.token_set);
+    return `<div class="dx-tun-p ${p.id === selected ? 'sel' : ''}" data-p="${p.id}" ${ok ? '' : 'aria-disabled="true" style="opacity:.55;cursor:not-allowed"'}>
       <b>${esc(p.name)}${p.token ? ' <span class="dx-tun-badge tok">token set</span>' : ''}${p.installed ? '' : ' <span class="dx-tun-badge no">unavailable</span>'}</b>
-      <small>${esc(p.note)}</small></div>`).join('');
-  sel.innerHTML = providers.map(p =>
-    `<option value="${p.id}">${esc(p.name)}${p.token ? ' (token)' : ''}</option>`).join('');
-  sel.value = keep && providers.some(p => p.id === keep) ? keep : 'cloudflare';
-  prov.querySelectorAll('.dx-tun-p').forEach(el => el.onclick = () => { sel.value = el.dataset.p; render(); });
+      <small>${esc(p.note)}</small></div>`;}).join('')
+    : '<div class="dx-tun-p" aria-disabled="true"><b>No tunnel providers available</b><small>Ei server-e kono tunnel binary/provider paoa jayni.</small></div>');
+  sel.innerHTML = available.length ? available.map(p =>
+    `<option value="${p.id}">${esc(p.name)}${p.token ? ' (token)' : ''}</option>`).join('')
+    : '<option value="">No providers available</option>';
+  sel.value = selected; sel.disabled = !available.length;
+  prov.querySelectorAll('.dx-tun-p[data-p]').forEach(el => el.onclick = () => {
+    if (!available.some(p => p.id === el.dataset.p)) return;
+    sel.value = el.dataset.p; render(); });
   const t = current();
   const running = t && (t.status === 'running' || t.status === 'starting');
-  $('dxTunStart').disabled = !!running;
+  $('dxTunStart').disabled = !!running || !available.length;
   $('dxTunStop').disabled = !running;
-  $('dxTunStatus').textContent = running ? (t.url ? '● Live' : '● Start hocche…') : '○ Off';
+  $('dxTunStatus').textContent = running ? (t.url ? '● Live' : '● Start hocche…') : (available.length ? '○ Off' : '○ No providers');
   $('dxTunStatus').style.color = running ? '#6ee7b7' : '#9ca3af';
   const fwd = t && (t.forwarded_url || t.url);
   const bar = $('dxTunUrlBar'), barIn = $('dxTunUrlInput');
@@ -160,6 +167,7 @@ async function refresh() {
 }
 async function start(confirmPanel) {
   const provider = $('dxTunSel').value, parsed = showParse();
+  if (!provider) { toast('No tunnel providers available', false); return; }
   if (parsed.error) { toast(parsed.error, false); return; }
   $('dxTunStart').disabled = true;
   $('dxTunLog').textContent = 'Tunnel start hocche… URL ashte 5–15 second lagte pare.';
@@ -221,16 +229,6 @@ function addLaunchers() {
     ic.innerHTML = '<div class="pc-ico bg-gradient-to-br from-[#f97316] to-[#db2777]"><i class="fas fa-globe"></i></div><span>Tunnel</span>';
     ic.ondblclick = open; ic.onclick = e => { if (e.detail === 0) open(); };
     desk.appendChild(ic);
-  }
-  const dock = document.getElementById('macDockPinned');
-  if (dock && !dock.querySelector('[data-tunnel]')) {
-    const b = document.createElement('button');
-    b.className = 'mac-dock-item dock-agent'; b.dataset.tunnel = '1';
-    b.dataset.label = 'Tunnel'; b.setAttribute('aria-label', 'Tunnel');
-    b.innerHTML = '<i class="fas fa-globe"></i><span class="dot"></span>';
-    b.onclick = open;
-    const sep = dock.querySelector('.mac-dock-sep');
-    dock.insertBefore(b, sep || null);
   }
 }
 addLaunchers();
