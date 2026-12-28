@@ -1227,10 +1227,16 @@ function loadFiles(path, opts) {
         .catch(() => { dxFilesBusy = false; if (!opts.watch && !samePath) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400 text-xs">Failed to load</td></tr>'; });
 }
 /* Live watcher: terminal/bot/onno jayga theke file/folder toiri hole manual refresh charai Files-e dekhabe */
-function dxFilesVisible() {
-    const v=document.getElementById('viewFiles');
-    return v && !v.classList.contains('hidden') && v.offsetParent !== null && document.visibilityState === 'visible';
+function dxViewVisible(id) {
+    const v=document.getElementById(id);
+    if (!v || v.classList.contains('hidden') || v.offsetParent === null || document.visibilityState !== 'visible') return false;
+    // App iframe minimized parent window-er vitore thakle nijeke visible mone kore — frame chain check
+    try { let e=window.frameElement; while (e) { const cs=getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false; e=e.parentElement; } } catch(err) {}
+    return true;
 }
+function dxFilesVisible() { return dxViewVisible('viewFiles'); }
+window.dxViewVisible = dxViewVisible;
 /* watcher interval Settings module theke (adaptive, hidden-e bondho) */
 
 function renderBreadcrumb(path) {
@@ -2113,7 +2119,7 @@ function startPcClock() {
     const upd = () => { const c = document.getElementById('pcClock');
         if (c) { const t = (typeof dxClockText === 'function') ? dxClockText() : new Date().toLocaleString();
             if (c.innerText !== t) c.innerText = t; } };
-    upd(); dxEvery('pcClock', 1000, upd); pcClockT = 1;
+    upd(); dxEvery('pcClock', 15000, upd); pcClockT = 1; // minute clock: 1s wake na
 }
 function stopPcClock() { dxEveryOff('pcClock'); pcClockT = null; }
 function pcStartMenu() {
@@ -2149,7 +2155,7 @@ let vpcLastSeq = -1;
 /* smart screen refresh: ছোট JSON (seq) check → শুধু বদল হলে ছবি fetch (ট্রাফিক/ফ্লিকার কম) */
 let vpcSeqBusy = false;
 function vpcSeqTick() {
-    if (vpcSeqBusy || document.hidden) return; vpcSeqBusy = true;
+    if (vpcSeqBusy || !dxViewVisible('viewVpc')) return; vpcSeqBusy = true;
     fetch('/vpc/seq').then(r => r.json()).then(d => {
         if (!d || d.status !== 'success') return;
         if (d.ready) {
@@ -2216,18 +2222,15 @@ function vpcSaveProxy() {
 function startVpcRefresh() {
     vpcSeqTick(); vpcTabsRender(); vpcAnonRefresh(); initVpcTouch();
     if (!vpcTimer) vpcTimer = setInterval(() => {
-        const v = document.getElementById('viewVpc');
-        if (!v || v.classList.contains('hidden')) return;
+        if (!dxViewVisible('viewVpc')) return;
         vpcTabsRender();
     }, 4000);
     if (!vpcSeqTimer) vpcSeqTimer = setInterval(() => {
-        const v = document.getElementById('viewVpc');
-        if (!v || v.classList.contains('hidden')) return;
+        if (!dxViewVisible('viewVpc')) return;
         vpcSeqTick();
     }, (typeof DXS !== 'undefined' ? +DXS.vpcRefresh : 650));
     if (!vpcAnonTimer) vpcAnonTimer = setInterval(() => {
-        const v = document.getElementById('viewVpc');
-        if (!v || v.classList.contains('hidden')) return;
+        if (!dxViewVisible('viewVpc')) return;
         vpcAnonRefresh(); vpcAnonTick();
     }, 6000);
     setTimeout(() => { const h = document.getElementById('vpcHint'); if (h) h.style.display = 'none'; }, 4000);
@@ -2726,7 +2729,7 @@ function toggleLiveView() {
     const show = lv.style.display === 'none';
     lv.style.display = show ? 'block' : 'none';
     if (show) {
-        const refresh = () => { img.src = '/live?t=' + Date.now(); };
+        const refresh = () => { if (document.hidden || !dxViewVisible('viewConsole')) return; img.src = '/live?t=' + Date.now(); };
         refresh();
         liveViewTimer = setInterval(refresh, 3000);
         try { if (termTabs[activeTermIdx]) termTabs[activeTermIdx].fit.fit(); } catch (e) {}
@@ -2796,7 +2799,7 @@ function initTerm() {
     window.addEventListener('load', () => { setTimeout(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} }, 300); });
     // ফন্ট load হওয়ার পর আবার fit — নাহলে scroll ঠিকমতো কাজ করে না
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} });
-    let dxTermTick=0; setInterval(() => { if (document.hidden) return; dxTermTick++; termTabs.forEach((t, i) => { if (t.busy || (i === activeTermIdx && dxTermTick % 5 === 0)) pollTerm(t); }); }, 300);
+    let dxTermTick=0; setInterval(() => { if (!dxViewVisible('viewConsole')) return; dxTermTick++; termTabs.forEach((t, i) => { if (t.busy || (i === activeTermIdx && dxTermTick % 5 === 0)) pollTerm(t); }); }, 300);
 }
 
 /* ═══════════ STATS + CHARTS ═══════════ */
@@ -2938,17 +2941,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const qv = new URLSearchParams(location.search).get('view');
     const clean = new URLSearchParams(location.search).get('clean') === '1';
     if (clean) document.body.classList.add('clean-mode');
-    showTab((qv && TAB_IDS.includes(qv)) ? qv : 'pc');
-    loadFiles('');
-    loadProcesses();
-    populateRunSelect();
-    initTerm();
-    cpuChart = makeChart('cpuChart', 'CPU', '#3b82f6');
-    ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
-    netChart = makeChart('netChart', 'NET', '#9d50bb');
-    syncRunningFiles();
+    const initTab = (qv && TAB_IDS.includes(qv)) ? qv : 'pc';
+    showTab(initTab);
+    if (initTab === 'files' || initTab === 'console') loadFiles('').then(populateRunSelect); else populateRunSelect();
+    if (initTab === 'console') initTerm();
+    if (initTab === 'processes' || initTab === 'profile') {
+      cpuChart = makeChart('cpuChart', 'CPU', '#3b82f6');
+      ramChart = makeChart('ramChart', 'RAM', '#06b6d4');
+      netChart = makeChart('netChart', 'NET', '#9d50bb');
+    }
+    if (initTab === 'files' || initTab === 'processes') syncRunningFiles();
     if (typeof dxStartPolling === 'function') dxStartPolling();
-    updateStats();
+    if (typeof dxStatsVisible === 'function' && dxStatsVisible()) updateStats();
 });
 
 /* ═══════════ WINDOWS-LIKE MODULE: separate run windows + desktop/explorer ═══════════
@@ -2988,7 +2992,7 @@ function dxMakeWindow(file, kind) {
     const icon = isBrowser ? 'fab fa-chrome' : 'fas fa-terminal';
     el.innerHTML =
       '<div class="run-win-title"><span><i class="' + icon + ' mr-1"></i>' + escapeHtml(title) + '</span><div>' +
-      '<button data-a="snapl" title="Snap left (Win+Left)">◧</button><button data-a="snapr" title="Snap right (Win+Right)">◨</button>' +
+      '<button data-a="snapl" title="Snap left">◧</button><button data-a="snapr" title="Snap right">◨</button>' +
       '<button data-a="min" title="Minimize">–</button><button data-a="max" title="Maximize / Restore"><i class="fas fa-square"></i></button>' +
       '<button data-a="close" title="Close window only — bot cholte thakbe. Stop korte File Manager-er stop button chap dao">✕</button></div></div>' +
       (isBrowser
@@ -3140,8 +3144,8 @@ function openLogs(file, fresh) {
     });
     body.addEventListener('click', () => { if (!inp.disabled) inp.focus(); });
     setTimeout(() => { if (!inp.disabled) inp.focus(); }, 60);
-    const tick = () => { if (document.hidden || el.style.display === 'none') return; fetch('/logs/' + encodeURI(file) + '?chars=' + ((typeof DXS !== 'undefined' ? +DXS.logLines : 500) * 120)).then(r => r.json()).then(d => {
-        const text = stripHtml(d.logs || '');
+    const tick = () => { if (document.hidden || el.style.display === 'none') return; const cap = (typeof DXS !== 'undefined' && DXS.lowRam) ? 200 : (typeof DXS !== 'undefined' ? +DXS.logLines : 500); fetch('/logs/' + encodeURI(file) + '?chars=' + (cap * 120)).then(r => r.json()).then(d => {
+        const lines = stripHtml(d.logs || '').split('\n'); const text = lines.slice(-cap).join('\n');
         const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
         body.textContent = text || 'Waiting for logs…';
         if (nearBottom) body.scrollTop = body.scrollHeight;
@@ -3867,7 +3871,7 @@ function dxApplySettings(changed) {
   b.classList.toggle('dx-taskbar-top', DXS.taskbarPos === 'top');
   b.classList.toggle('dx-taskbar-compact', DXS.taskbarSize === 'compact');
   b.classList.toggle('dx-taskbar-large', DXS.taskbarSize === 'large');
-  b.classList.toggle('dx-low-ram', !!DXS.lowRam);
+  b.classList.toggle('dx-low-ram', !!DXS.lowRam); b.classList.toggle('mac-low-ram', !!DXS.lowRam); try { localStorage.setItem('dxLowRam', DXS.lowRam ? '1' : '0'); } catch(e) {}
   root.style.setProperty('--dx-accent', DXS.accent || '#2563eb');
   root.style.setProperty('--dx-blur', (DXS.lowRam ? 4 : Math.min(+DXS.blur || 0, 14)) + 'px');
   root.style.setProperty('--dx-panel-alpha', String(Math.max(55, Math.min(100, +DXS.panelAlpha || 92)) / 100));
@@ -3924,14 +3928,17 @@ function dxPollMs(base, kind) {
   if (DXS.lowRam) return {stats:15000, file:15000, process:20000, notif:60000}[kind] || Math.max(base, 15000);
   return base;
 }
+function dxStatsVisible() {
+  const sb = document.getElementById('sb-cpu');
+  return (sb && sb.offsetParent !== null) || dxViewVisible('viewConsole') || dxViewVisible('viewProcesses') || dxViewVisible('viewProfile');
+}
 function dxStartPolling() {
-  dxEvery('stats', dxPollMs(+DXS.statsInterval || 15000, 'stats'), updateStats);
+  dxEvery('stats', dxPollMs(+DXS.statsInterval || 15000, 'stats'), () => { if (dxStatsVisible()) updateStats(); });
   dxEvery('procSync', dxPollMs(+DXS.processPollInterval || 20000, 'process'), () => {
-    syncRunningFiles();
-    const v = document.getElementById('viewProcesses');
-    if (v && !v.classList.contains('hidden')) loadProcesses();
+    if (dxViewVisible('viewProcesses')) loadProcesses(); // ek fetch-e running state-o sync
+    else if (dxFilesVisible()) syncRunningFiles();
   });
-  dxEvery('notif', dxPollMs(+DXS.notifPollInterval || 60000, 'notif'), checkNotifications);
+  if (window.top === window) dxEvery('notif', dxPollMs(+DXS.notifPollInterval || 60000, 'notif'), checkNotifications); else dxEveryOff('notif');
 }
 let dxFileWatchTimer = null;
 function dxRestartFileWatcher() {
@@ -3960,7 +3967,7 @@ function dxArmLockTimer() {
   document.addEventListener(ev, () => { if (+DXS.lockTimeout) dxArmLockTimer(); }, {passive:true}));
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { // fire ele ekbar refresh, hidden-e kono poll na
-    if (typeof updateStats === 'function') updateStats();
+    if (typeof updateStats === 'function' && dxStatsVisible()) updateStats();
     if (typeof dxFilesVisible === 'function' && dxFilesVisible()) loadFiles(curPath, {watch:true, quiet:true});
   }
 });
@@ -4072,7 +4079,8 @@ function dxSettingsExtra(cat) {
     '<p class="dx-set-note">Workspace zip-e tomar file thakbe (log/cache/node_modules bad, boro file cap ache). Server redeploy-e file muche jay bole backup rekho.</p>';
   if (cat === 'system') return '<div class="dx-set-note" id="dxStorageInfo"><b>Storage:</b> Workspace used loading… · Ephemeral (resets on deploy)</div><div id="dxSystemInfo" class="dx-set-note">Real system info loading…</div>' +
      '<div class="dx-set-note"><b>Shortcuts:</b> Ctrl+Esc Start · Esc Close menu · Ctrl+Shift+Esc Task Manager · Ctrl/Cmd+K Search · ' +
-    'Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste</div>';
+    'Ctrl+L Path · F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste · Ctrl+` Switch window<br>' +
+    'Win/Alt shortcut browser/OS intercept korte pare, tai guaranteed bola hoy na.</div>';
   if (cat === 'appearance') return '<p class="dx-set-note">Wallpaper: uporer Desktop Wallpaper picker (photo + gradient). Light theme panel-e apply hoy; desktop photo wallpaper jemon ache temon thake.</p>';
   if (cat === 'performance') return '<p class="dx-set-note">RAM bachano: hidden tab/window-e polling bondho, settings lazy-render, file list render cap, log/history cap, ' +
     'wallpaper photo compress + static cache, VPC idle Chromium close, debounce save/search/autosave. Panel RAM System section-e real dekha jabe.</p>';
@@ -4145,7 +4153,7 @@ function dxLoadSystemInfo() {
   };
   const load = () => {
     const v = document.getElementById('viewProfile');
-    if (document.hidden || !document.getElementById('dxSystemInfo') || (v && v.classList.contains('hidden'))) return;
+    if (!document.getElementById('dxSystemInfo') || !dxViewVisible('viewProfile')) return;
     dxFetchCold('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
       .catch(() => { el.textContent = 'System info load fail.'; });
   };

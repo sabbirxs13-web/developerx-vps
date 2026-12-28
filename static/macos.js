@@ -19,7 +19,7 @@ function winAction(a){ const w=activeWindow(); if(!w)return toast('Kono window o
  if(w.classList.contains('pc-window')){const id=w.id.replace('win-',''); if(a==='close')closeWin(id); else if(a==='min')minWin(id); else if(a==='max')maxWin(id);}
  else { const b=w.querySelector('[data-a="'+a+'"]'); if(b)b.click(); } }
 function about(){ if(window.Swal) Swal.fire({title:'DeveloperX',html:'<small>Python · Node.js · Terminal · Files · Browser</small>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
-function shortcuts(){ if(window.Swal) Swal.fire({title:'Keyboard Shortcuts',html:'<div style="text-align:left;font-size:13px;line-height:2">Ctrl+Esc — Start menu<br>Esc — Close menu / launcher<br>Ctrl+Shift+Esc — Task Manager (Processes)<br>Ctrl/Cmd+K — Search<br>Ctrl+L — Files path (Files open thakle)<br>F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste</div>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
+function shortcuts(){ if(window.Swal) Swal.fire({title:'Keyboard Shortcuts',html:'<div style="text-align:left;font-size:13px;line-height:2">Ctrl+Esc — Start menu<br>Esc — Close menu / launcher<br>Ctrl+Shift+Esc — Task Manager (Processes)<br>Ctrl/Cmd+K — Search<br>Ctrl+L — Files path (Files open thakle)<br>F2 Rename · F5 Refresh · Ctrl+C/X/V Copy/Cut/Paste<br>Ctrl+` — Switch window<br><small>Win/Alt shortcut browser/OS intercept korte pare, tai guaranteed na.</small></div>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
 const MENUS={
  file:[['New Files Window','⌘N',()=>openMacApp('files')],['New Terminal Window','',()=>openMacApp('console')],['sep'],['Close Window','⌘W',()=>winAction('close')]],
  edit:[['Copy Path','',()=>window.copyCurrentPath?copyCurrentPath():toast('Files open kore path copy koro')],['Paste','⌘V',()=>window.pasteFiles&&pasteFiles()],['Select All','⌘A',()=>window.selectAllFiles&&selectAllFiles()]],
@@ -107,9 +107,10 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
  }
  let _dockFitT=null; addEventListener('resize',()=>{clearTimeout(_dockFitT);_dockFitT=setTimeout(fitDock,120);});
  window.__dxFitDock=fitDock;
- async function updateProcBadge(){ const badge=pin.querySelector('[data-badge="processes"]'); if(!badge||document.hidden)return;
-  try{const r=await fetch('/api/processes');const d=await r.json();const n=(d.processes||[]).filter(x=>x.alive).length;
-   badge.textContent=n;badge.classList.toggle('show',n>0);badge.title=n+' running process';}catch(e){} }
+ function updateProcBadge(){ const badge=pin.querySelector('[data-badge="processes"]'); if(!badge||document.hidden)return;
+  // CPU-first: badge-er jonno alada fetch na; Files/Processes poll-er running state reuse
+  const n=(typeof runningFiles!=='undefined'&&runningFiles)?runningFiles.size:0;
+  badge.textContent=n;badge.classList.toggle('show',n>0);badge.title=n+' running process'; }
  render(); window.__macDockRender=render;
  new MutationObserver(()=>render()).observe($('#pcWindows')||document.body,{childList:true});
  window.__dxProcBadge=updateProcBadge; // menu-bar 15s tick theke 30s por por
