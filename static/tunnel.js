@@ -10,7 +10,7 @@ const css = document.createElement('style');
 css.textContent = `
 #dxTunnelWin{position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.45);backdrop-filter:blur(6px)}
 #dxTunnelWin.open{display:flex}
-.dx-tun-card{width:min(680px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,rgba(28,30,42,.97),rgba(16,18,30,.97));border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);color:#e5e7eb;font-family:system-ui,-apple-system,sans-serif}
+.dx-tun-card{width:min(680px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,rgba(30,34,48,.90),rgba(17,20,32,.92));backdrop-filter:blur(20px) saturate(1.25);border:1px solid rgba(255,255,255,.15);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);color:#e5e7eb;font-family:system-ui,-apple-system,sans-serif}
 .dx-tun-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;background:inherit;border-radius:18px 18px 0 0}
 .dx-tun-head h2{font-size:16px;margin:0;flex:1}
 .dx-tun-body{padding:16px 18px}
@@ -48,14 +48,19 @@ win.innerHTML = `<div class="dx-tun-card" role="dialog" aria-label="Tunnel Manag
     <div class="dx-tun-warn">⚠️ <b>Public URL mane link jana jekeu dhukte parbe.</b> Website-er port (3000/8000) expose koro. Panel-er nijer port expose korle login page-o public hobe — tokhon alada confirm chaibe. Tunnel default <b>off</b>, Stop dile URL sathe sathe more jabe.</div>
     <div class="dx-tun-prov" id="dxTunProv"></div>
     <div class="dx-tun-row">
-      <div><label>Provider</label><select id="dxTunSel"></select></div>
-      <div><label>Website port</label><input id="dxTunPort" type="number" value="3000" min="1024" max="65535" style="width:120px"></div>
-      <button class="dx-tun-btn dx-tun-start" id="dxTunStart">▶ Start Tunnel</button>
+      <div style="flex:1;min-width:240px"><label>Local URL (jekono)</label>
+        <input id="dxTunLocalUrl" type="text" value="http://localhost:3000" placeholder="http://localhost:3000/path ba 127.0.0.1:8000" style="width:100%;box-sizing:border-box" autocomplete="off" spellcheck="false">
+        <div id="dxTunParse" style="font-size:11.5px;color:#93c5fd;margin-top:6px"></div>
+        <div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">
+          ${[3000,8000,5000,5173].map(n=>`<button type="button" class="dx-tun-chip" data-port="${n}" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;border-radius:99px;padding:4px 11px;cursor:pointer;font-size:11.5px">localhost:${n}</button>`).join('')}
+        </div></div>
+      <div><label>Tunnel select</label><select id="dxTunSel"></select></div>
+      <button class="dx-tun-btn dx-tun-start" id="dxTunStart">▶ Run Tunnel</button>
       <button class="dx-tun-btn dx-tun-stop" id="dxTunStop" disabled>■ Stop</button>
     </div>
     <div id="dxTunUrl"></div>
     <label style="font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em">Logs</label>
-    <div class="dx-tun-log" id="dxTunLog">Tunnel off ache. Provider + port choose kore Start dao.</div>
+    <div class="dx-tun-log" id="dxTunLog">Tunnel off ache. Local URL likhe tunnel select kore Run dao.</div>
   </div></div>`;
 document.body.appendChild(win);
 
@@ -63,9 +68,31 @@ const $ = id => document.getElementById(id);
 function toast(msg, ok) {
   if (window.Toast) Toast.fire({icon: ok === false ? 'error' : 'success', title: msg});
 }
+function parseLocalUrl(raw) {
+  let v = String(raw || '').trim();
+  if (!v) return {error: 'Local URL dao, jemon http://localhost:3000'};
+  if (!v.includes('://')) v = 'http://' + v;
+  let u; try { u = new URL(v); } catch (e) { return {error: 'URL thik na — jemon http://localhost:3000/path'}; }
+  if (!['http:', 'https:'].includes(u.protocol)) return {error: 'Shudhu http/https local URL'};
+  const host = u.hostname.toLowerCase();
+  const priv = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local') ||
+    /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+  if (!priv) return {error: 'Shudhu local/private URL (localhost, 127.0.0.1, 192.168.x.x) — public site na'};
+  const port = u.port ? parseInt(u.port, 10) : (u.protocol === 'https:' ? 443 : 80);
+  const path = (u.pathname || '/') + u.search;
+  return {scheme: u.protocol.slice(0, -1), host, port, path,
+          target: u.protocol + '//' + host + ':' + port + path};
+}
+function showParse() {
+  const r = parseLocalUrl($('dxTunLocalUrl').value), el = $('dxTunParse');
+  el.textContent = r.error ? '⚠️ ' + r.error
+    : 'Forward hobe → ' + r.target + '  (host ' + r.host + ' · port ' + r.port + ' · path ' + r.path + ')';
+  el.style.color = r.error ? '#fca5a5' : '#93c5fd';
+  return r;
+}
 function current() {
-  const p = $('dxTunSel').value, port = parseInt($('dxTunPort').value || '0', 10);
-  return state.tunnels.find(t => t.provider === p && t.port === port) ||
+  const p = $('dxTunSel').value, r = parseLocalUrl($('dxTunLocalUrl').value);
+  return state.tunnels.find(t => t.provider === p && !r.error && t.port === r.port && t.host === r.host) ||
          state.tunnels.find(t => t.status === 'running' || t.status === 'starting');
 }
 function render() {
@@ -87,13 +114,17 @@ function render() {
   $('dxTunStop').disabled = !running;
   $('dxTunStatus').textContent = running ? (t.url ? '● Live' : '● Start hocche…') : '○ Off';
   $('dxTunStatus').style.color = running ? '#6ee7b7' : '#9ca3af';
+  const fwd = t && (t.forwarded_url || t.url);
   $('dxTunUrl').innerHTML = t && t.url ? `<div class="dx-tun-url">
-      <a href="${esc(t.url.startsWith('http') ? t.url : 'http://' + t.url)}" target="_blank" rel="noopener">${esc(t.url)}</a>
-      <button class="dx-tun-btn dx-tun-start" id="dxTunCopy">Copy</button></div>` : '';
+      <div style="flex:1;min-width:220px"><a href="${esc(fwd.startsWith('http') ? fwd : 'http://' + fwd)}" target="_blank" rel="noopener">${esc(fwd)}</a>
+      <div style="font-size:11.5px;color:#a7f3d0;margin-top:4px">↪ forward hocche: ${esc(t.target || '')} · ${esc(t.path_note || '')}</div></div>
+      <button class="dx-tun-btn dx-tun-start" id="dxTunCopy">Copy</button>
+      <a class="dx-tun-btn dx-tun-start" style="text-decoration:none" href="${esc(fwd.startsWith('http') ? fwd : 'http://' + fwd)}" target="_blank" rel="noopener">Open</a></div>`
+    : (t && t.target ? `<div style="font-size:12px;color:#93c5fd;margin-bottom:10px">↪ ${esc(t.provider)} → ${esc(t.target)} start hocche…</div>` : '');
   const cp = $('dxTunCopy');
   if (cp) cp.onclick = async () => {
-    try { await navigator.clipboard.writeText(t.url); toast('Tunnel URL copy hoyeche'); }
-    catch (e) { prompt('Copy koro:', t.url); }
+    try { await navigator.clipboard.writeText(fwd); toast('Tunnel URL copy hoyeche'); }
+    catch (e) { prompt('Copy koro:', fwd); }
   };
   if (t && t.logs && t.logs.length) {
     const log = $('dxTunLog');
@@ -109,12 +140,13 @@ async function refresh() {
   } catch (e) {}
 }
 async function start(confirmPanel) {
-  const provider = $('dxTunSel').value, port = parseInt($('dxTunPort').value || '0', 10);
+  const provider = $('dxTunSel').value, parsed = showParse();
+  if (parsed.error) { toast(parsed.error, false); return; }
   $('dxTunStart').disabled = true;
   $('dxTunLog').textContent = 'Tunnel start hocche… URL ashte 5–15 second lagte pare.';
   try {
     const r = await fetch('/api/tunnels/start', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({provider, port, confirm_panel: !!confirmPanel})});
+      body: JSON.stringify({provider, local_url: parsed.target, confirm_panel: !!confirmPanel})});
     const d = await r.json();
     if (d.need_confirm) {
       if (confirm(d.msg)) return start(true);
@@ -130,7 +162,7 @@ async function stop() {
   const t = current(); if (!t) return;
   try {
     await fetch('/api/tunnels/stop', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({provider: t.provider, port: t.port})});
+      body: JSON.stringify({provider: t.provider, port: t.port, local_url: t.target})});
     toast('Tunnel bondho — public URL ar kaj korbe na');
   } catch (e) {}
   await refresh();
@@ -147,7 +179,10 @@ win.addEventListener('click', e => { if (e.target === win) close(); });
 $('dxTunStart').onclick = () => start(false);
 $('dxTunStop').onclick = stop;
 $('dxTunSel').onchange = render;
-$('dxTunPort').onchange = render;
+$('dxTunLocalUrl').oninput = () => { showParse(); };
+document.querySelectorAll('.dx-tun-chip').forEach(c => c.onclick = () => {
+  $('dxTunLocalUrl').value = 'http://localhost:' + c.dataset.port; showParse(); render(); });
+showParse();
 window.dxTunnel = open;
 
 /* Desktop icon + Dock button (macOS shell thakle dock-e, na hole desktop-e) */

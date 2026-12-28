@@ -4,11 +4,11 @@
 const topWin = window.parent===window;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const APPS=[
- ['files','Finder','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
- ['vpc','Browser','fa-chrome','dock-browser'],['processes','Activity Monitor','fa-microchip','dock-processes'],
- ['agent','Agent','fa-robot','dock-agent'],['profile','System Settings','fa-gear','dock-settings'],['github','GitHub','fa-github','dock-terminal'],['activity','Activity','fa-clock-rotate-left','dock-processes'],['requirements','Requirements','fa-cubes','dock-agent'],['calc','Calculator','fa-calculator','dock-processes']];
-const NAMES={pc:'Finder',files:'Finder',console:'Terminal',vpc:'Browser',processes:'Activity Monitor',agent:'Agent',profile:'System Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
-let activeApp='Finder', batteryTxt='';
+ ['files','Files','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
+ ['vpc','Browser','fa-chrome','dock-browser'],['processes','Processes','fa-microchip','dock-processes'],
+ ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['github','GitHub','fa-github','dock-terminal'],['activity','Activity','fa-clock-rotate-left','dock-processes'],['requirements','Requirements','fa-cubes','dock-agent'],['calc','Calculator','fa-calculator','dock-processes']];
+const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
+let activeApp='DeveloperX', batteryTxt='';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openMacApp(id){ if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
 function setActive(n){activeApp=n;const e=$('#macActiveApp');if(e)e.textContent=n;document.title=n+' — DeveloperX';}
@@ -18,12 +18,11 @@ function activeWindow(){ return $('.pc-window.focused')||$('.run-window.focused'
 function winAction(a){ const w=activeWindow(); if(!w)return toast('Kono window open nai');
  if(w.classList.contains('pc-window')){const id=w.id.replace('win-',''); if(a==='close')closeWin(id); else if(a==='min')minWin(id); else if(a==='max')maxWin(id);}
  else { const b=w.querySelector('[data-a="'+a+'"]'); if(b)b.click(); } }
-function about(){ if(window.Swal) Swal.fire({title:'DeveloperX',html:'macOS-like desktop<br><small>Python · Node.js · Terminal · Finder · Browser</small>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
-function shortcuts(){ if(window.Swal) Swal.fire({title:'Keyboard Shortcuts',html:'<div style="text-align:left;font-size:13px;line-height:2">⌘ Space — Spotlight<br>⌘ Tab — App switcher<br>⌘ W — Close window<br>⌘ M — Minimize<br>⌘ L — Lock<br>⌘ E — Finder<br>⌘ , — System Settings</div>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
+function about(){ if(window.Swal) Swal.fire({title:'DeveloperX',html:'<small>Python · Node.js · Terminal · Files · Browser</small>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
+function shortcuts(){ if(window.Swal) Swal.fire({title:'Keyboard Shortcuts',html:'<div style="text-align:left;font-size:13px;line-height:2">⌘ Space — Spotlight<br>⌘ Tab — App switcher<br>⌘ W — Close window<br>⌘ M — Minimize<br>⌘ L — Lock<br>⌘ E — Files<br>⌘ , — Settings</div>',background:'#2c2c34',color:'#fff',confirmButtonColor:'#0a84ff'}); }
 const MENUS={
- apple:[['About DeveloperX','',about],['System Settings…','⌘,',()=>openMacApp('profile')],['sep'],['Lock Screen','⌘L',()=>window.dxLock&&dxLock()],['Log Out…','',()=>location.href='/logout']],
- file:[['New Finder Window','⌘N',()=>openMacApp('files')],['New Terminal Window','',()=>openMacApp('console')],['sep'],['Close Window','⌘W',()=>winAction('close')]],
- edit:[['Copy Path','',()=>window.copyCurrentPath?copyCurrentPath():toast('Finder open kore path copy koro')],['Paste','⌘V',()=>window.pasteFiles&&pasteFiles()],['Select All','⌘A',()=>window.selectAllFiles&&selectAllFiles()]],
+ file:[['New Files Window','⌘N',()=>openMacApp('files')],['New Terminal Window','',()=>openMacApp('console')],['sep'],['Close Window','⌘W',()=>winAction('close')]],
+ edit:[['Copy Path','',()=>window.copyCurrentPath?copyCurrentPath():toast('Files open kore path copy koro')],['Paste','⌘V',()=>window.pasteFiles&&pasteFiles()],['Select All','⌘A',()=>window.selectAllFiles&&selectAllFiles()]],
  view:[['Launchpad','',launchpad],['Spotlight','⌘Space',spotlight],['Wallpaper…','',()=>window.dxWallpaper&&dxWallpaper()],['Show Desktop','',()=>window.dxShowDesktop&&dxShowDesktop()]],
  window:[['Minimize','⌘M',()=>winAction('min')],['Zoom','',()=>winAction('max')],['Close','⌘W',()=>winAction('close')],['sep'],...APPS.map(a=>[a[1],'',()=>openMacApp(a[0])])],
  help:[['Keyboard Shortcuts','',shortcuts],['About DeveloperX','',about]]
@@ -35,7 +34,7 @@ function menuPop(btn,key){ const old=$('.mac-menu-pop'); const was=old&&old.data
  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{closePops();MENUS[key][+b.dataset.i][2]();}); }
 function clockTxt(){const d=new Date();return d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})+'  '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}
 function buildMenuBar(){ if($('#macMenuBar'))return; const bar=document.createElement('div');bar.id='macMenuBar';
- bar.innerHTML='<button class="mac-logo" data-menu="apple" aria-label="Apple menu"><i class="fab fa-apple"></i></button><button id="macActiveApp">Finder</button>'+
+ bar.innerHTML='<button id="macActiveApp">DeveloperX</button>'+
   ['File','Edit','View','Window','Help'].map(n=>'<button class="mac-menu-name" data-menu="'+n.toLowerCase()+'">'+n+'</button>').join('')+
   '<span class="spacer"></span><button id="macWifi" title="Wi-Fi"><i class="fas fa-wifi"></i></button><button id="macBattery" title="Battery"><i class="fas fa-battery-three-quarters"></i></button>'+
   '<button id="macControlBtn" title="Control Center"><i class="fas fa-sliders"></i></button><button id="macSpotBtn" title="Spotlight (⌘Space)"><i class="fas fa-magnifying-glass"></i></button>'+
@@ -88,15 +87,36 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
 }
 
 function transformWindow(w){ if(w.dataset.macDone)return; const title=w.querySelector('.pc-win-title,.run-win-title'); if(!title)return; w.dataset.macDone='1';
- const name=title.querySelector('span'); if(name){name.classList.add('mac-win-name');}
- const btns=$$('button',title); const pick=(txt,attr)=>btns.find(b=>(attr&&b.dataset.a===attr)||b.textContent.trim()===txt||(b.title||'').toLowerCase().startsWith(txt.toLowerCase()));
- const close=pick('✕','close')||pick('Close'), min=pick('–','min')||pick('Minimize'), max=btns.find(b=>b.dataset.a==='max')||pick('Maximize');
- const lights=document.createElement('div');lights.className='mac-lights';
- [[close,'mac-light-close','×'],[min,'mac-light-min','−'],[max,'mac-light-max','+']].forEach(([b,cls,g])=>{if(b){b.className=cls;b.innerHTML=g;lights.appendChild(b);}});
- title.insertBefore(lights,title.firstChild);
- const extra=document.createElement('div');extra.className='mac-win-extra';
- $$('button',title).filter(b=>!lights.contains(b)).forEach(b=>extra.appendChild(b)); title.appendChild(extra);
+ const name=title.querySelector('span');
  w.addEventListener('pointerdown',()=>{const n=name?name.textContent.trim():'';if(n)setActive(n.replace(/ —.*/,''));},true);
+}
+function genieMinimize(w,appId){ if(!w||w.style.display==='none'||w.dataset.dxMinimizing)return;
+ const target=document.querySelector('#macDockPinned [data-app="'+appId+'"]')||$('#pcStartBtn');
+ const finish=()=>{w.style.display='none';delete w.dataset.dxMinimizing;};
+ if(!target||!w.animate||localStorage.getItem('dxReduceMotion')==='1'){finish();return;}
+ w.dataset.dxMinimizing='1'; const r=w.getBoundingClientRect(),t=target.getBoundingClientRect();
+ const dx=(t.left+t.width/2)-(r.left+r.width/2), dy=(t.top+t.height/2)-(r.top+r.height/2);
+ w.classList.add('dx-genie');
+ const anim=w.animate([
+  {transform:'translate(0,0) scale(1,1)',opacity:1,borderRadius:'12px'},
+  {transform:'translate('+(dx*.55)+'px,'+(dy*.62)+'px) scale(.55,.42) skewX(-4deg)',opacity:.92,borderRadius:'18px',offset:.55},
+  {transform:'translate('+dx+'px,'+dy+'px) scale(.10,.06) skewX(-8deg)',opacity:.25,borderRadius:'24px'}
+ ],{duration:430,easing:'cubic-bezier(.45,-0.05,.25,1)'});
+ anim.onfinish=finish; anim.oncancel=finish; setTimeout(()=>{if(w.dataset.dxMinimizing)finish();},650);
+}
+function restorePop(w){ if(!w||!w.animate||localStorage.getItem('dxReduceMotion')==='1')return;
+ w.animate([{transform:'translateY(46px) scale(.86)',opacity:.35},{transform:'translateY(0) scale(1)',opacity:1}],
+  {duration:300,easing:'cubic-bezier(.2,.9,.3,1.15)'}); }
+function installMinimizeEffect(){
+ const origMin=window.minWin;
+ if(typeof origMin==='function'&&!origMin.__dxGenie){ const wrapped=function(id){const w=document.getElementById('win-'+id);
+   if(w)genieMinimize(w,id); else origMin(id);}; wrapped.__dxGenie=1; window.minWin=wrapped; }
+ const origFocus=window.focusWin;
+ if(typeof origFocus==='function'&&!origFocus.__dxPop){ const wrapped=function(id){const w=document.getElementById('win-'+id);
+   const wasHidden=w&&w.style.display==='none'; origFocus(id); if(wasHidden)restorePop(w);};
+  wrapped.__dxPop=1; window.focusWin=wrapped; }
+ document.addEventListener('click',e=>{const b=e.target.closest('.run-win-title [data-a="min"]'); if(!b)return;
+  const w=b.closest('.run-window'); if(w){e.preventDefault();e.stopPropagation();genieMinimize(w,'console');}},true);
 }
 function watchWindows(){ $$('.pc-window,.run-window').forEach(transformWindow);
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('.pc-window,.run-window'))transformWindow(n);$$('.pc-window,.run-window',n).forEach(transformWindow);}}))).observe(document.body,{childList:true,subtree:true}); }
@@ -151,9 +171,9 @@ function settingsNav(){ const v=$('#viewProfile'); if(!v||$('#macSettingsNav'))r
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{const panels=$$(':scope > .panel, :scope > .grid',wrap);const t=panels[+b.dataset.i]||panels[panels.length-1];if(t)t.scrollIntoView({behavior:'smooth',block:'start'});}); }
 function applyPrefs(){ document.body.classList.toggle('mac-low-ram',localStorage.getItem('dxLowRam')!=='0');
  document.body.classList.toggle('mac-reduce-motion',localStorage.getItem('dxReduceMotion')==='1'); }
-function renameDesktop(){ const map={vpc:'Browser',console:'Terminal',files:'Finder',processes:'Activity Monitor',agent:'Agent',profile:'Settings'};
+function renameDesktop(){ const map={vpc:'Browser',console:'Terminal',files:'Files',processes:'Processes',agent:'Agent',profile:'Settings'};
  $$('.pc-icon').forEach(ic=>{const s=ic.querySelector('span');if(s&&map[ic.dataset.app])s.textContent=map[ic.dataset.app];});
- try{PC_APPS.files[0]='Finder';PC_APPS.processes[0]='Activity Monitor';PC_APPS.profile[0]='System Settings';}catch(e){} }
+ try{PC_APPS.files[0]='Files';PC_APPS.processes[0]='Processes';PC_APPS.profile[0]='Settings';}catch(e){} }
 document.addEventListener('keydown',e=>{ const mod=e.metaKey||e.ctrlKey;
  if(mod&&e.code==='Space'){e.preventDefault();spotlight();}
  else if(e.key==='Escape'){closeOverlay();closePops();}
@@ -162,14 +182,7 @@ document.addEventListener('keydown',e=>{ const mod=e.metaKey||e.ctrlKey;
  else if(mod&&e.key===','){e.preventDefault();openMacApp('profile');}
 });
 
-function finderDecor(){ const panel=$('#viewFiles .panel'); if(panel&&!$('#macFinderSide')){const side=document.createElement('div');side.id='macFinderSide';
- side.innerHTML='<h4>Favourites</h4>'+[['','Home','fa-house'],['Downloads','Downloads','fa-download'],['automation_preview','Automation','fa-robot'],['.recycle_bin','Trash','fa-trash']].map(x=>'<button data-path="'+x[0]+'"><i class="fas '+x[2]+'"></i>'+x[1]+'</button>').join('')+
- '<h4>Tags</h4>'+[['#ff453a','Python','.py'],['#0a84ff','JavaScript','.js'],['#30d158','Scripts','.sh'],['#bf5af2','Images','.png']].map(x=>'<button data-tag="'+x[2]+'"><span class="mac-tag" style="background:'+x[0]+'"></span>'+x[1]+'</button>').join('');
- panel.appendChild(side);
- side.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>{side.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(window.loadFiles)loadFiles(b.dataset.path);});
- side.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const inp=$('#fileSearch')||$('input[placeholder*="Search files"]');if(inp){inp.value=b.dataset.tag;inp.dispatchEvent(new Event('input',{bubbles:true}));}}); }
- const h=$('#viewProcesses h2'); if(h)h.textContent='Activity Monitor';
-}
+function finderDecor(){ /* File Manager/Terminal ager design-i thakbe — mac sidebar/tags na */ }
 
 /* ── Desktop icons: drag reposition (persist), rubber-band select, right-click ── */
 function desktopIcons(){
@@ -284,12 +297,12 @@ function beautifyIcons(){
 document.addEventListener('DOMContentLoaded',()=>{ finderDecor();
  applyPrefs();
  if(!topWin)return; // iframe app windows: shudhu styling, shell na
- buildMenuBar(); buildDock(); watchWindows(); renameDesktop(); desktopIcons(); beautifyIcons();
+ buildMenuBar(); buildDock(); watchWindows(); installMinimizeEffect(); renameDesktop(); desktopIcons(); beautifyIcons();
  const dockEl=$('#macDockPinned'); if(dockEl)new MutationObserver(()=>beautifyIcons()).observe(dockEl,{childList:true});
  const iconsEl=$('#pcIcons'); if(iconsEl)new MutationObserver(()=>beautifyIcons()).observe(iconsEl,{childList:true});
  window.pcStartMenu=launchpad; window.macSpotlight=spotlight; window.macLaunchpad=launchpad;
  const params=new URLSearchParams(location.search);
  if(!params.get('view') && typeof showTab==='function') showTab('pc');
- setActive('Finder');
+ setActive('DeveloperX');
 });
 })();

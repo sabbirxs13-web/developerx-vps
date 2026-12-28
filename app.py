@@ -4773,25 +4773,66 @@ def _tunnel_providers():
          'note': 'Account + authtoken lagbei (token chara chole na) · Render Environment-e NGROK_AUTHTOKEN set koro, chat-e dio na'},
     ]
 
-def _tunnel_cmd(provider, port):
+def _parse_local_url(raw, fallback_port=None):
+    """Jekono local URL parse: http://localhost:3000/path, 127.0.0.1:8000.
+    Shudhu local/private host allow — public site tunnel kora jabe na."""
+    raw = str(raw or '').strip()
+    if not raw:
+        if fallback_port:
+            raw = f'http://127.0.0.1:{fallback_port}'
+        else:
+            return None, 'Local URL dao, jemon http://localhost:3000'
+    if '://' not in raw:
+        raw = 'http://' + raw
+    try:
+        from urllib.parse import urlparse
+        u = urlparse(raw)
+        scheme = (u.scheme or 'http').lower()
+        host = (u.hostname or '').lower()
+        port = u.port or (443 if scheme == 'https' else 80)
+    except Exception:
+        return None, 'Local URL ta thik na — jemon http://localhost:3000/path dao'
+    if scheme not in ('http', 'https'):
+        return None, 'Shudhu http/https local URL cholbe'
+    if u.username or u.password:
+        return None, 'URL-e username/password rekho na'
+    local = host in ('localhost', '127.0.0.1', '::1', '0.0.0.0') or host.endswith('.local')
+    if not local:
+        try:
+            import ipaddress
+            ip = ipaddress.ip_address(host)
+            local = ip.is_private or ip.is_loopback
+        except Exception:
+            local = False
+    if not local:
+        return None, 'Shudhu local/private URL tunnel hobe (localhost, 127.0.0.1, 192.168.x.x) — public website na'
+    if port < 1 or port > 65535:
+        return None, 'Port 1–65535 er moddhe dao'
+    path = u.path or '/'
+    if u.query:
+        path += '?' + u.query
+    target = f'{scheme}://{host}:{port}{path}'
+    return {'scheme': scheme, 'host': host, 'port': port, 'path': path, 'target': target}, None
+
+def _tunnel_cmd(provider, port, host='127.0.0.1', scheme='http'):
     if provider == 'cloudflare':
-        return ['cloudflared', 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{port}']
+        return ['cloudflared', 'tunnel', '--no-autoupdate', '--url', f'{scheme}://{host}:{port}']
     if provider == 'localtunnel':
         if shutil.which('lt'):
-            return ['lt', '--port', str(port), '--local-host', '127.0.0.1']
-        return ['npx', '--yes', 'localtunnel', '--port', str(port), '--local-host', '127.0.0.1']
+            return ['lt', '--port', str(port), '--local-host', host]
+        return ['npx', '--yes', 'localtunnel', '--port', str(port), '--local-host', host]
     if provider == 'serveo':
         return ['ssh', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null',
                 '-o', 'ServerAliveInterval=30', '-o', 'ExitOnForwardFailure=yes',
-                '-R', f'80:127.0.0.1:{port}', 'serveo.net']
+                '-R', f'80:{host}:{port}', 'serveo.net']
     if provider == 'localhostrun':
         return ['ssh', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null',
                 '-o', 'ServerAliveInterval=30', '-o', 'ExitOnForwardFailure=yes',
-                '-R', f'80:127.0.0.1:{port}', 'nokey@localhost.run']
+                '-R', f'80:{host}:{port}', 'nokey@localhost.run']
     if provider == 'bore':
-        return ['bore', 'local', str(port), '--to', 'bore.pub']
+        return ['bore', 'local', str(port), '--to', 'bore.pub', '--local-host', host]
     if provider == 'ngrok':
-        return ['ngrok', 'http', str(port), '--log', 'stdout']
+        return ['ngrok', 'http', f'{host}:{port}', '--log', 'stdout']
     return None
 
 def _tunnel_reader(key, proc):
@@ -4821,7 +4862,15 @@ def _tunnel_reader(key, proc):
             t['logs'] = (t['logs'] + [f"[tunnel sesh, exit={proc.poll()}]"])[-60:]
 
 def _tunnel_public(t):
+    path = t.get('path') or '/'
+    fwd = ''
+    if t['url']:
+        # HTTP provider-e path public URL-e jog hoy; bore TCP bole root-only
+        fwd = t['url'] if t['provider'] == 'bore' else t['url'].rstrip('/') + (path if path != '/' else '')
     return {'provider': t['provider'], 'port': t['port'], 'url': t['url'],
+            'target': t.get('target', ''), 'host': t.get('host', '127.0.0.1'),
+            'path': path, 'forwarded_url': fwd,
+            'path_note': 'bore TCP — path nai, root address' if t['provider'] == 'bore' else 'path shoho forward hobe',
             'status': t['status'], 'started': t['started'],
             'pid': t['proc'].pid if t['proc'] else None,
             'logs': t['logs'][-25:]}
@@ -4843,14 +4892,12 @@ def api_tunnel_start():
         return jsonify({"status": "error", "msg": "Unauthorized"}), 401
     data = request.get_json(silent=True) or {}
     provider = str(data.get('provider') or 'cloudflare').strip().lower()
-    try:
-        port = int(data.get('port') or 3000)
-    except Exception:
-        return jsonify({"status": "error", "msg": "Port thik na"}), 400
+    parsed, perr = _parse_local_url(data.get('local_url') or data.get('target'), data.get('port'))
+    if perr:
+        return jsonify({"status": "error", "msg": perr}), 400
+    port, host, scheme, path, target = parsed['port'], parsed['host'], parsed['scheme'], parsed['path'], parsed['target']
     panel_port = int(os.environ.get("PORT", 15029))
-    if port < 1024 or port > 65535:
-        return jsonify({"status": "error", "msg": "Port 1024–65535 er moddhe dao"}), 400
-    if port == panel_port and not data.get('confirm_panel'):
+    if port == panel_port and host in ('localhost', '127.0.0.1', '::1', '0.0.0.0') and not data.get('confirm_panel'):
         return jsonify({"status": "error", "need_confirm": True,
                         "msg": "Eta panel-er nijer port! Public URL pele link jana jekeu login page dekhbe. Sure hole confirm kore abar Start dao."}), 400
     prov = {p['id']: p for p in _tunnel_providers()}.get(provider)
@@ -4863,7 +4910,7 @@ def api_tunnel_start():
         return jsonify({"status": "error",
                         "msg": f"{prov['name']} binary server-e nai — Docker image-e add kore redeploy lagbe."}), 400
     user = session['username']
-    key = (user, provider, port)
+    key = (user, provider, port, host)
     with _tunnels_lock:
         old = _tunnels.get(key)
         if old and old['proc'] and old['proc'].poll() is None:
@@ -4873,14 +4920,15 @@ def api_tunnel_start():
     if provider == 'ngrok':
         env['NGROK_AUTHTOKEN'] = os.environ.get('NGROK_AUTHTOKEN', '')
     try:
-        proc = subprocess.Popen(_tunnel_cmd(provider, port), stdout=subprocess.PIPE,
+        proc = subprocess.Popen(_tunnel_cmd(provider, port, host, scheme), stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 env=env, cwd=get_user_path(),
                                 start_new_session=(os.name != 'nt'))
     except Exception as e:
         return jsonify({"status": "error", "msg": f"Tunnel start hoyni: {e}"}), 500
-    t = {'proc': proc, 'url': '', 'logs': [f"▶ {prov['name']} → 127.0.0.1:{port} start hocche…"],
-         'status': 'starting', 'started': int(time.time()), 'provider': provider, 'port': port}
+    t = {'proc': proc, 'url': '', 'logs': [f"▶ {prov['name']} → {target} forward start hocche…"],
+         'status': 'starting', 'started': int(time.time()), 'provider': provider, 'port': port,
+         'host': host, 'scheme': scheme, 'path': path, 'target': target}
     with _tunnels_lock:
         _tunnels[key] = t
     threading.Thread(target=_tunnel_reader, args=(key, proc), daemon=True).start()
@@ -4903,9 +4951,16 @@ def api_tunnel_stop():
         port = int(data.get('port') or 0)
     except Exception:
         port = 0
-    key = (session['username'], provider, port)
+    parsed, _ = _parse_local_url(data.get('local_url') or data.get('target'), port or None)
+    host = parsed['host'] if parsed else '127.0.0.1'
+    if parsed:
+        port = parsed['port']
+    key = (session['username'], provider, port, host)
     with _tunnels_lock:
         t = _tunnels.get(key)
+        if not t:  # purono key / host mismatch hole provider+port diye khujo
+            t = next((v for k, v in _tunnels.items()
+                      if k[0] == session['username'] and k[1] == provider and k[2] == port), None)
     if not t:
         return jsonify({"status": "error", "msg": "Tunnel paoa jayni"}), 404
     proc = t['proc']
