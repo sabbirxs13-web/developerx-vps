@@ -217,14 +217,14 @@
         #editor::selection { background: rgba(59,130,246,.38); }
         #highlight-layer { z-index: 1; pointer-events: none; background: transparent; color: #cbd5e1; scrollbar-width: none; }
         #highlight-layer::-webkit-scrollbar { display: none; }
-        #editor-find { background: rgba(10,15,30,.92); border: 1px solid rgba(96,165,250,.35); color: #e2e8f0;
+        #editor-find,#editor-replace { background: rgba(10,15,30,.92); border: 1px solid rgba(96,165,250,.35); color: #e2e8f0;
             border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none; width: 170px; }
-        #editor-find:focus { border-color: #38bdf8; }
+        #editor-find:focus,#editor-replace:focus { border-color: #38bdf8; }
         #editor-dirty { color: #fbbf24; }
         @media (max-width: 640px) {
             #editor-gutter { width: 40px; padding-right: 7px; font-size: 11.5px; }
             #highlight-layer, #editor { left: 40px; width: calc(100% - 40px); padding: 12px !important; font-size: 11.5px !important; }
-            #editor-find { width: 105px; }
+            #editor-find,#editor-replace { width: 105px; }
         }
         .ai-text-content pre { background: #040508; padding: 12px; border-radius: 8px; border: 1px solid #1b2030; overflow-x: auto; }
         .ai-text-content code { font-family: 'Fira Code', monospace !important; font-size: 12px !important; }
@@ -588,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r17">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r18">
 </head>
 <body class="min-h-screen">
 
@@ -679,6 +679,7 @@
                         <div class="pc-icon" data-app="tunnel" onclick="pcIconClick(event,'tunnel')" ondblclick="dxTunnel()" title="Double-click to open Tunnel"><div class="pc-ico"><i class="fas fa-globe"></i></div><span>Tunnel</span></div>
                         <div class="pc-icon" data-app="profile" onclick="pcIconClick(event,'profile')" ondblclick="openApp('profile')" title="Double-click to open"><div class="pc-ico bg-gradient-to-br from-[#64748b] to-[#334155]"><i class="fas fa-gear"></i></div><span>Settings</span></div>
                         <div class="pc-icon" data-app="calc" onclick="pcIconClick(event,'calc')" ondblclick="dxCalculator()" title="Double-click to open Calculator"><div class="pc-ico"><i class="fas fa-calculator"></i></div><span>Calculator</span></div>
+                        <div class="pc-icon" data-app="clock" onclick="pcIconClick(event,'clock')" ondblclick="dxClock()" title="Double-click to open Clock"><div class="pc-ico"><i class="fas fa-clock"></i></div><span>Clock</span></div>
                         <div class="pc-icon" data-app="trash" onclick="pcIconClick(event,'trash')" ondblclick="openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700)" title="Double-click to open Trash"><div class="pc-ico"><i class="fas fa-trash"></i></div><span>Trash</span></div>
                     </div>
                     <div id="pcWindows"></div>
@@ -1063,6 +1064,10 @@
                     <span id="editor-dirty" class="hidden" aria-live="polite">● Unsaved</span>
                     <span id="editor-status" class="text-emerald-400" aria-live="polite"></span>
                     <input id="editor-find" type="search" placeholder="Find… (Enter)" aria-label="Find in file" onkeydown="editorFindKey(event)">
+                    <input id="editor-replace" type="text" placeholder="Replace…" aria-label="Replace with" onkeydown="editorReplaceKey(event)">
+                    <button onclick="editorReplace(false)" class="text-cyan-300 hover:text-cyan-200" title="Replace next">Replace</button>
+                    <button onclick="editorReplace(true)" class="text-cyan-300 hover:text-cyan-200" title="Replace all">All</button>
+                    <span id="editor-count" class="text-gray-500" aria-live="polite"></span>
                     <span id="lang-label" class="text-cyan-300">AUTO</span>
                     <button onclick="closeEdit()" class="text-red-500 hover:text-red-400" title="Close" aria-label="Close editor"><i class="fas fa-times text-lg"></i></button>
                 </div>
@@ -1621,10 +1626,16 @@ function previewFile(rel) {
         body.innerHTML = '<img id="previewImg" src="' + url + '" alt="' + escapeHtml(rel) + '" style="max-width:100%;max-height:74vh;object-fit:contain;transition:transform .15s" ondblclick="zoomPreview(1)">';
     } else if (e === 'pdf') {
         body.innerHTML = '<iframe src="' + url + '" style="width:100%;height:74vh;border:0;background:#fff"></iframe>';
-    } else if (MEDIA_EXT[e] === 'audio') {
-        body.innerHTML = '<audio controls autoplay src="' + url + '" style="width:min(560px,100%)"></audio>';
-    } else if (MEDIA_EXT[e] === 'video') {
-        body.innerHTML = '<video controls autoplay src="' + url + '" style="max-width:100%;max-height:74vh"></video>';
+    } else if (MEDIA_EXT[e] === 'audio' || MEDIA_EXT[e] === 'video') {
+        const tag = MEDIA_EXT[e];
+        body.innerHTML = '<div style="width:min(760px,100%)"><' + tag + ' id="previewMedia" controls autoplay playsinline preload="metadata" src="' + url + '" style="width:100%;max-height:70vh"></' + tag + '>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;padding:8px 0 2px">' +
+          '<button class="icon-btn" title="Back 10 seconds" aria-label="Back 10 seconds" onclick="dxMediaSeek(-10)"><i class="fas fa-rotate-left"></i> 10s</button>' +
+          '<button class="icon-btn" title="Forward 10 seconds" aria-label="Forward 10 seconds" onclick="dxMediaSeek(10)">10s <i class="fas fa-rotate-right"></i></button>' +
+          '<select id="dxMediaSpeed" aria-label="Playback speed" onchange="dxMediaSpeed(this.value)" style="background:#12141c;color:#e2e8f0;border:1px solid #2b3245;border-radius:8px;padding:5px"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>' +
+          '<button class="icon-btn" id="dxMediaLoop" title="Loop" aria-label="Toggle loop" aria-pressed="false" onclick="dxMediaLoop()"><i class="fas fa-repeat"></i> Loop</button>' +
+          (tag === 'video' ? '<button class="icon-btn" title="Picture in picture" aria-label="Picture in picture" onclick="dxMediaPip()"><i class="fas fa-clone"></i> PiP</button>' : '') +
+          '</div></div>';
     } else {
         body.innerHTML = '<p class="text-gray-400 text-xs">Preview support nai — Download koro.</p>';
     }
@@ -1632,6 +1643,11 @@ function previewFile(rel) {
     const cb=document.querySelector('#previewModal button[onclick="closePreview()"]');
     if(cb){cb.setAttribute('aria-label','Close preview'); try{cb.focus({preventScroll:true});}catch(e){}}
 }
+function dxMediaEl(){ return document.getElementById('previewMedia'); }
+function dxMediaSeek(d){ const m=dxMediaEl(); if(m&&isFinite(m.duration)) m.currentTime=Math.min(m.duration,Math.max(0,m.currentTime+d)); }
+function dxMediaSpeed(v){ const m=dxMediaEl(); if(m) m.playbackRate=+v||1; }
+function dxMediaLoop(){ const m=dxMediaEl(), b=document.getElementById('dxMediaLoop'); if(!m)return; m.loop=!m.loop; if(b){b.setAttribute('aria-pressed',m.loop); b.style.color=m.loop?'#38bdf8':'';} }
+function dxMediaPip(){ const m=dxMediaEl(); if(m&&document.pictureInPictureEnabled){ (document.pictureInPictureElement?document.exitPictureInPicture():m.requestPictureInPicture()).catch(()=>Toast.fire({icon:'warning',title:'PiP support nai'})); } }
 function zoomPreview(d) {
     previewZoom = d === 0 ? 1 : Math.min(4, Math.max(0.25, previewZoom + d * 0.25));
     const img = document.getElementById('previewImg');
@@ -1911,7 +1927,7 @@ function syncEditor() {
     c.className = 'language-' + info.lang;
     if (window.Prism && info.lang !== 'none' && Prism.languages[info.lang]) Prism.highlightElement(c);
     if (g) { const n = code.split('\n').length; g.textContent = Array.from({length:n}, (_,i) => i+1).join('\n'); }
-    setEditorDirty(); syncScroll();
+    setEditorDirty(); syncScroll(); dxEditorCount();
     if (typeof DXS !== 'undefined' && DXS.editorAutosave && editingFileName) {
         clearTimeout(window.dxEditorSaveT);
         window.dxEditorSaveT = setTimeout(() => { if (setEditorDirty()) saveFile(); }, 1200);
@@ -1921,6 +1937,7 @@ function editorKeydown(ev) {
     const e = ev.target;
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); saveFile(); return; }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f') { ev.preventDefault(); document.getElementById('editor-find').focus(); document.getElementById('editor-find').select(); return; }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'h') { ev.preventDefault(); document.getElementById('editor-replace').focus(); document.getElementById('editor-replace').select(); return; }
     if (ev.key === 'Tab') {
         ev.preventDefault();
         const start = e.selectionStart, end = e.selectionEnd;
@@ -1939,18 +1956,52 @@ function editorKeydown(ev) {
         syncEditor();
     }
 }
-function editorFindKey(ev) {
-    if (ev.key !== 'Enter') return;
-    ev.preventDefault();
-    const q = ev.target.value; if (!q) return;
-    const e = document.getElementById('editor');
-    let idx = e.value.indexOf(q, editorFindIdx + 1);
-    if (idx < 0) idx = e.value.indexOf(q);
-    const status = document.getElementById('editor-status');
-    if (idx < 0) { status.innerText = 'Not found'; status.className = 'text-red-400'; return; }
-    editorFindIdx = idx; status.innerText = ''; e.focus(); e.setSelectionRange(idx, idx + q.length);
+function dxEditorCount() { /* debounce: boro file-e prottek keystroke-e word scan na */
+    clearTimeout(window.dxCountT);
+    window.dxCountT = setTimeout(() => {
+        const e = document.getElementById('editor'), el = document.getElementById('editor-count');
+        if (!e || !el) return;
+        const v = e.value, words = v.length < 300000 ? ((v.match(/\S+/g) || []).length) : '—';
+        el.textContent = words + ' words · ' + v.length + ' chars · ' + (v ? v.split('\n').length : 0) + ' lines';
+    }, 300);
+}
+function editorFindStep(back) {
+    const q = document.getElementById('editor-find').value; if (!q) return false;
+    const e = document.getElementById('editor'), status = document.getElementById('editor-status');
+    const total = e.value.split(q).length - 1;
+    let idx;
+    if (back) { idx = e.value.lastIndexOf(q, Math.max(0, (editorFindIdx > 0 ? editorFindIdx : e.value.length) - 1)); if (idx < 0) idx = e.value.lastIndexOf(q); }
+    else { idx = e.value.indexOf(q, editorFindIdx + 1); if (idx < 0) idx = e.value.indexOf(q); }
+    if (idx < 0) { status.innerText = 'Not found'; status.className = 'text-red-400'; return false; }
+    editorFindIdx = idx;
+    const nth = e.value.slice(0, idx + q.length).split(q).length - 1;
+    status.innerText = nth + '/' + total + ' match'; status.className = 'text-cyan-300';
+    e.focus(); e.setSelectionRange(idx, idx + q.length);
     const line = e.value.slice(0, idx).split('\n').length - 1;
     e.scrollTop = Math.max(0, line * 20.625 - 80); syncScroll();
+    return true;
+}
+function editorFindKey(ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); document.getElementById('editor').focus(); return; }
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault(); editorFindStep(ev.shiftKey);
+}
+function editorReplaceKey(ev) { if (ev.key === 'Enter') { ev.preventDefault(); editorReplace(ev.shiftKey); } }
+function editorReplace(all) {
+    const q = document.getElementById('editor-find').value, r = document.getElementById('editor-replace').value;
+    const e = document.getElementById('editor'), status = document.getElementById('editor-status');
+    if (!q) { status.innerText = 'Age Find-e lekho'; status.className = 'text-red-400'; return; }
+    if (all) {
+        const n = e.value.split(q).length - 1;
+        if (!n) { status.innerText = 'Not found'; status.className = 'text-red-400'; return; }
+        e.value = e.value.split(q).join(r); editorFindIdx = -1; syncEditor();
+        status.innerText = n + ' replaced'; status.className = 'text-emerald-400'; e.focus(); return;
+    }
+    const sel = e.value.slice(e.selectionStart, e.selectionEnd);
+    if (sel !== q && !editorFindStep(false)) return;
+    const start = e.selectionStart;
+    e.setRangeText(r, start, start + q.length, 'end'); editorFindIdx = start + r.length - 1; syncEditor();
+    status.innerText = '1 replaced'; status.className = 'text-emerald-400'; e.focus();
 }
 
 /* ═══════════ NOTIFICATIONS ═══════════ */
@@ -3628,6 +3679,7 @@ function dxRunDialog() {
     .then(res=>{ if(!res.value) return; const v=res.value.trim().toLowerCase();
       const apps={files:'files',explorer:'files',terminal:'console',cmd:'console',powershell:'console',browser:'vpc',chrome:'vpc',processes:'processes','task manager':'processes',settings:'profile',agent:'agent'};
       if (v==='calculator'||v==='calc') return dxCalculator();
+      if (v==='clock'||v==='timer'||v==='stopwatch') return dxClock();
       if (v==='notepad') { showTab('files'); Toast.fire({icon:'info',title:'Notepad = Code Editor — file double-click koro'}); return; }
       if (apps[v]) { if(!document.getElementById('viewPc').classList.contains('hidden')) openApp(apps[v]); else showTab(apps[v]); return; }
       if (/^https?:\/\//.test(v)) { window.open(res.value.trim(),'_blank'); return; }
@@ -3637,23 +3689,101 @@ function dxRunDialog() {
 }
 function dxCalculator() {
     const file='Calculator'; const e=dxEntry(file);
-    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); return; }
-    const el=dxMakeWindow(file,'log'); el.style.width='320px'; el.style.height='440px';
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); const d=e.log.el.querySelector('#calcDisp'); if(d)d.focus(); return; }
+    const el=dxMakeWindow(file,'log'); el.style.width='340px'; el.style.height='560px'; el.style.top='64px';
     el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-calculator mr-1"></i>Calculator';
-    const body=el.querySelector('.run-log-body'); body.remove();
-    const wrap=document.createElement('div');
-    wrap.innerHTML='<div id="calcDisp" style="padding:16px;font-size:26px;font-weight:800;text-align:right;font-family:monospace;color:#fff">0</div>'+
-      '<div class="calc-grid">'+['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','0','.','⌫','='].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('')+'</div>';
+    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-calculator"></i> Calculator';
+    const wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0';
+    wrap.innerHTML='<div id="calcHist" aria-label="Calculator history" style="max-height:92px;overflow:auto;padding:8px 14px 0;font-size:12px;color:#94a3b8;text-align:right;font-family:monospace"></div>'+
+      '<div id="calcDisp" tabindex="0" aria-label="Calculator display. Type numbers and operators, Enter equals, Escape clear" style="padding:10px 16px;font-size:26px;font-weight:800;text-align:right;font-family:monospace;color:#fff;overflow-x:auto;white-space:nowrap;outline:none">0</div>'+
+      '<div class="calc-grid">'+['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','%','0','.','⌫','='].map(k=>'<button data-k="'+k+'" aria-label="'+(k==='⌫'?'Backspace':k==='C'?'Clear':k==='='?'Equals':k)+'">'+k+'</button>').join('')+'</div>'+
+      '<button id="calcHistClear" style="margin:0 12px 12px;padding:6px;border-radius:8px;background:transparent;border:1px solid #262c36;color:#94a3b8;cursor:pointer">History clear</button>';
     el.appendChild(wrap);
-    let expr=''; const disp=wrap.querySelector('#calcDisp');
-    wrap.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-      const k=b.dataset.k;
-      if(k==='C')expr=''; else if(k==='⌫')expr=expr.slice(0,-1);
-      else if(k==='='){ try{ if(!/^[0-9+\-*/(). %]+$/.test(expr)) throw 0; expr=String(Function('return ('+expr+')')()); }catch(err){ expr='Error'; } }
+    let expr=''; const disp=wrap.querySelector('#calcDisp'), histEl=wrap.querySelector('#calcHist');
+    let hist=[]; try{hist=JSON.parse(localStorage.getItem('dxCalcHist')||'[]');if(!Array.isArray(hist))hist=[];}catch(err){}
+    const renderHist=()=>{ histEl.innerHTML=hist.slice(-8).map(h=>'<div>'+escapeHtml(h)+'</div>').join(''); histEl.scrollTop=histEl.scrollHeight; };
+    renderHist();
+    wrap.querySelector('#calcHistClear').onclick=()=>{hist=[];try{localStorage.removeItem('dxCalcHist');}catch(err){}renderHist();disp.focus();};
+    const press=k=>{
+      if(k==='C')expr='';
+      else if(k==='⌫')expr=expr.slice(0,-1);
+      else if(k==='='){
+        if(!expr||expr==='Error')return;
+        try{
+          if(!/^[0-9+\-*/(). %]+$/.test(expr)) throw 0;
+          const val=Function('return ('+expr.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)')+')')();
+          if(typeof val!=='number'||!isFinite(val)) throw 0;
+          const out=String(Math.round(val*1e12)/1e12);
+          hist.push(expr+' = '+out); hist=hist.slice(-20);
+          try{localStorage.setItem('dxCalcHist',JSON.stringify(hist));}catch(err){}
+          renderHist(); expr=out;
+        }catch(err){ expr='Error'; }
+      }
       else expr=(expr==='Error'?'':expr)+k;
-      disp.textContent=expr||'0';
+      disp.textContent=expr||'0'; disp.scrollLeft=disp.scrollWidth;
+    };
+    wrap.querySelectorAll('.calc-grid button').forEach(b=>b.onclick=()=>{press(b.dataset.k);disp.focus();});
+    wrap.addEventListener('keydown',ev=>{
+      if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+      const map={Enter:'=', '=':'=',Escape:'C',Backspace:'⌫',Delete:'C'};
+      const k=map[ev.key]||(/^[0-9+\-*/().%]$/.test(ev.key)?ev.key:null);
+      if(k){ev.preventDefault();ev.stopPropagation();press(k);}
     });
     e.log={el,timer:null,ports:new Set(),baseline:true};
+    setTimeout(()=>disp.focus(),60);
+}
+function dxClock() {
+    const file='Clock'; const e=dxEntry(file);
+    if (e.log) { e.log.el.style.display='flex'; dxFocusRun(e.log.el); return; }
+    const el=dxMakeWindow(file,'log'); el.style.width='360px'; el.style.height='520px'; el.style.top='64px';
+    el.querySelector('.run-win-title span').innerHTML='<i class="fas fa-clock mr-1"></i>Clock';
+    el.querySelectorAll('.run-log-body,.run-input-bar,.run-site-bar').forEach(x=>x.remove()); if(el._dockBtn)el._dockBtn.innerHTML='<i class="fas fa-clock"></i> Clock';
+    const wrap=document.createElement('div');
+    wrap.style.cssText='padding:16px;color:#e2e8f0;display:flex;flex-direction:column;gap:14px;overflow:auto';
+    const btn='padding:8px 12px;border-radius:9px;background:#161b22;border:1px solid #262c36;color:#e2e8f0;font-weight:700;cursor:pointer';
+    wrap.innerHTML=
+      '<div style="text-align:center"><div id="dxClockNow" style="font-size:34px;font-weight:800;font-family:monospace;color:#fff">--:--:--</div><div id="dxClockDate" style="color:#94a3b8;font-size:12px"></div></div>'+
+      '<div><div style="font-weight:800;margin-bottom:6px">Stopwatch</div><div id="dxSwDisp" style="font-size:26px;font-family:monospace;text-align:center;color:#fff">00:00.0</div>'+
+      '<div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button id="dxSwToggle" style="'+btn+'">Start</button><button id="dxSwLap" style="'+btn+'">Lap</button><button id="dxSwReset" style="'+btn+'">Reset</button></div>'+
+      '<div id="dxSwLaps" style="max-height:84px;overflow:auto;font-family:monospace;font-size:12px;color:#94a3b8;margin-top:8px;text-align:center"></div></div>'+
+      '<div><div style="font-weight:800;margin-bottom:6px">Timer</div><div id="dxTmDisp" style="font-size:26px;font-family:monospace;text-align:center;color:#fff">05:00</div>'+
+      '<div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px"><input id="dxTmMin" type="number" min="0" max="999" value="5" aria-label="Timer minutes" style="width:70px;padding:8px;border-radius:9px;background:#0c0e14;border:1px solid #262c36;color:#fff"> min'+
+      '<button id="dxTmToggle" style="'+btn+'">Start</button><button id="dxTmReset" style="'+btn+'">Reset</button></div></div>';
+    el.appendChild(wrap);
+    const $=id=>wrap.querySelector('#'+id);
+    const fmt=ms=>{ms=Math.max(0,ms);const t=Math.floor(ms/100),m=Math.floor(t/600),sec=Math.floor(t/10)%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'.'+(t%10);};
+    const fmtTm=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+    let swRun=false,swBase=0,swStart=0,laps=[];
+    let tmRun=false,tmLeft=5*60000,tmEnd=0;
+    const swNow=()=>swBase+(swRun?Date.now()-swStart:0);
+    const tmNow=()=>tmRun?tmEnd-Date.now():tmLeft;
+    function beep(){ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.7);}catch(err){} }
+    function tick(){
+      const now=new Date();
+      if(el.style.display!=='none'&&!document.hidden){
+        $('dxClockNow').textContent=now.toLocaleTimeString([],{hour12:false});
+        $('dxClockDate').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+        $('dxSwDisp').textContent=fmt(swNow());
+        $('dxTmDisp').textContent=fmtTm(tmNow());
+      }
+      if(tmRun&&tmNow()<=0){ tmRun=false;tmLeft=0;$('dxTmToggle').textContent='Start';$('dxTmDisp').textContent='00:00';beep();Toast.fire({icon:'success',title:'Timer sesh! ⏰'}); }
+      /* Low RAM: kichu na cholle 1s (clock), cholle 250ms; window bondho hole interval-i nai */
+      e.log.timer=setTimeout(tick,(swRun||tmRun)?250:1000);
+    }
+    $('dxSwToggle').onclick=()=>{ if(swRun){swBase=swNow();swRun=false;$('dxSwToggle').textContent='Start';}else{swStart=Date.now();swRun=true;$('dxSwToggle').textContent='Pause';} };
+    $('dxSwLap').onclick=()=>{ if(!swNow())return; laps.push(fmt(swNow())); laps=laps.slice(-20);
+      $('dxSwLaps').innerHTML=laps.map((l,i)=>'<div>Lap '+(i+1)+' — '+l+'</div>').join(''); };
+    $('dxSwReset').onclick=()=>{swRun=false;swBase=0;laps=[];$('dxSwToggle').textContent='Start';$('dxSwDisp').textContent='00:00.0';$('dxSwLaps').innerHTML='';};
+    $('dxTmToggle').onclick=()=>{
+      if(tmRun){tmLeft=Math.max(0,tmNow());tmRun=false;$('dxTmToggle').textContent='Start';return;}
+      if(tmLeft<=0)tmLeft=Math.max(0,(+$('dxTmMin').value||0))*60000;
+      if(tmLeft<=0){Toast.fire({icon:'warning',title:'Age minute dao'});return;}
+      tmEnd=Date.now()+tmLeft;tmRun=true;$('dxTmToggle').textContent='Pause';
+    };
+    $('dxTmReset').onclick=()=>{tmRun=false;tmLeft=Math.max(0,(+$('dxTmMin').value||0))*60000;$('dxTmToggle').textContent='Start';$('dxTmDisp').textContent=fmtTm(tmLeft);};
+    $('dxTmMin').addEventListener('change',()=>{ if(!tmRun){tmLeft=Math.max(0,(+$('dxTmMin').value||0))*60000;$('dxTmDisp').textContent=fmtTm(tmLeft);} });
+    e.log={el,timer:null,ports:new Set(),baseline:true};
+    tick();
 }
 /* Enhanced Start menu: search + pinned + recent + power (overrides earlier pcStartMenu) */
 function pcStartMenu() {
@@ -3666,6 +3796,7 @@ function pcStartMenu() {
       (recent.length?'<div style="font-size:10px;font-weight:800;color:#64748b;padding:6px 8px 2px">RECENT</div>'+recent.map(r=>'<button data-recent="'+escapeHtml(r)+'"><i class="fas fa-clock-rotate-left"></i>'+escapeHtml(r)+'</button>').join(''):'')+
       '<div class="pc-start-sep"></div>'+
       '<button data-act="calc"><i class="fas fa-calculator"></i>Calculator</button>'+
+      '<button data-act="clock"><i class="fas fa-clock"></i>Clock</button>'+
       '<button data-act="bin"><i class="fas fa-trash"></i>Recycle Bin</button>'+
       '<button data-act="wall"><i class="fas fa-image"></i>Wallpaper / Theme</button>'+
       '<div class="pc-start-sep"></div>'+
@@ -3682,6 +3813,7 @@ function pcStartMenu() {
     m.querySelectorAll('[data-recent]').forEach(b=>b.onclick=()=>{m.remove();runFile(b.dataset.recent);});
     m.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{ const a=b.dataset.act; m.remove();
         if(a==='calc')dxCalculator();
+        else if(a==='clock')dxClock();
         else if(a==='bin'){openApp('files');setTimeout(()=>{try{document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);}
         else if(a==='wall')dxWallpaper();
         else if(a==='lock')dxLock();
@@ -4394,14 +4526,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r17"></script>
+<script src="/static/macos.js?v=20261228r18"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){
   if (window.__dxTunnelLoading) return;
   window.__dxTunnelLoading = true;
   const s = document.createElement('script');
-  s.src = '/static/tunnel.js?v=20261228r17';
+  s.src = '/static/tunnel.js?v=20261228r18';
   s.onload = () => { window.__dxTunnelLoading = false; const pending = window.__dxTunnelPending; window.__dxTunnelPending = null; if (pending === 'toggle' && window.dxTunnelToggle) window.dxTunnelToggle(); else if (window.dxTunnelOpen) window.dxTunnelOpen(); };
   s.onerror = () => { window.__dxTunnelLoading = false; };
   document.head.appendChild(s);

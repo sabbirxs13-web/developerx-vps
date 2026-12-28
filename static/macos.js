@@ -6,11 +6,11 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const APPS=[
  ['files','Files','fa-folder-open','dock-finder'],['console','Terminal','fa-terminal','dock-terminal'],
  ['vpc','Browser','fa-globe','dock-browser'],['processes','Processes','fa-microchip','dock-processes'],
- ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc'],['trash','Trash','fa-trash','dock-trash']];
+ ['agent','Agent','fa-robot','dock-agent'],['profile','Settings','fa-gear','dock-settings'],['tunnel','Tunnel','fa-globe','dock-tunnel'],['winclean','WinClean','fa-broom','dock-winclean'],['github','GitHub','fa-code-branch','dock-github'],['activity','Activity','fa-clock-rotate-left','dock-activity'],['requirements','Requirements','fa-cubes','dock-requirements'],['calc','Calculator','fa-calculator','dock-calc'],['clock','Clock','fa-clock','dock-clock'],['trash','Trash','fa-trash','dock-trash']];
 const NAMES={pc:'DeveloperX',files:'Files',console:'Terminal',vpc:'Browser',processes:'Processes',agent:'Agent',profile:'Settings',github:'GitHub',activity:'Activity',requirements:'Requirements'};
 let activeApp='DeveloperX', batteryTxt='';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openMacApp(id){ if(id==='tunnel'){window.dxTunnel&&dxTunnel();setActive('Tunnel');return;} if(id==='winclean'){window.runFile&&runFile('WinClean.bat');setActive('WinClean');return;} if(id==='calc'){window.dxCalculator&&dxCalculator();setActive('Calculator');return;} if(id==='trash'){openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);return;} if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
+function openMacApp(id){ if(id==='tunnel'){window.dxTunnel&&dxTunnel();setActive('Tunnel');return;} if(id==='winclean'){window.runFile&&runFile('WinClean.bat');setActive('WinClean');return;} if(id==='calc'){window.dxCalculator&&dxCalculator();setActive('Calculator');return;} if(id==='clock'){window.dxClock&&dxClock();setActive('Clock');return;} if(id==='trash'){openMacApp('files');setTimeout(()=>{try{$$('iframe').forEach(f=>{try{f.contentWindow.loadFiles('.recycle_bin')}catch(e){}})}catch(e){}},700);return;} if(typeof openApp==='function' && document.body.classList.contains('pc-mode')) openApp(id); else if(typeof showTab==='function') showTab(id); setActive(NAMES[id]||id); }
 function setActive(n){activeApp=n;const e=$('#macActiveApp');if(e)e.textContent=n;document.title=n+' — DeveloperX';}
 function toast(t){ if(window.Toast) Toast.fire({icon:'info',title:t}); }
 function closePops(){ $$('.mac-menu-pop,.mac-side-panel').forEach(e=>e.remove()); $$('#macMenuBar button.open').forEach(e=>e.classList.remove('open')); }
@@ -73,7 +73,7 @@ function buildDock(){ const bar=$('#pcTaskbar'); if(!bar)return;
    return '<button class="mac-dock-item '+a[3]+(running.includes(id)?' running':'')+'" data-app="'+id+'" data-label="'+a[1]+'" aria-label="'+a[1]+'"><i class="fas '+a[2]+'"></i><span class="mac-dock-badge" data-badge="'+id+'"></span><span class="dot"></span></button>';}).join('')+
    ''; // Trash dock-e na, desktop rail-e
   pin.querySelectorAll('[data-app]').forEach(b=>{const id=b.dataset.app;
-   b.onclick=()=>{ if(id==='calc'||id==='winclean'||id==='tunnel'){openMacApp(id);setTimeout(render,60);return;}
+   b.onclick=()=>{ if(id==='calc'||id==='clock'||id==='winclean'||id==='tunnel'){openMacApp(id);setTimeout(render,60);return;}
      const w=document.getElementById('win-'+id);
      if(w){ if(w.style.display==='none'||!w.classList.contains('focused'))focusWin(id); else minWin(id); }
      else openMacApp(id); setTimeout(render,60); };
@@ -172,7 +172,7 @@ function launchpad(){ launcherReturnFocus=document.activeElement; const extra=[[
  const all=[...APPS,...extra]; const grid=$('#macLaunchGrid',o);
  const render=q=>{grid.innerHTML=all.filter(a=>a[1].toLowerCase().includes(q)).map(a=>'<button class="mac-launch-app" data-id="'+a[0]+'"><span class="ico '+a[3]+'"><i class="fas '+a[2]+'"></i></span>'+a[1]+'</button>').join('');
   grid.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeOverlay();const id=b.dataset.id;
-   if(id==='calc'&&window.dxCalculator)dxCalculator(); else if(id==='wall'&&window.dxWallpaper)dxWallpaper();
+   if(id==='calc'&&window.dxCalculator)dxCalculator(); else if(id==='clock'&&window.dxClock)dxClock(); else if(id==='wall'&&window.dxWallpaper)dxWallpaper();
    else openMacApp(id);});};
  render(''); beautifyIcons(); const inp=$('#macLaunchSearch',o); inp.oninput=()=>render(inp.value.toLowerCase()); setTimeout(()=>inp.focus(),30); }
 function openSettingsCategory(cat){ openMacApp('profile');
@@ -423,13 +423,14 @@ const DX_SPRITE = '<svg width="0" height="0" style="position:absolute" aria-hidd
 '<symbol id="dx-i-tunnel" viewBox="0 0 48 48"><g stroke="#fff" fill="none" stroke-linecap="round"><path d="M4 42V26a20 20 0 0 1 40 0v16" stroke-width="4.5"/><path d="M12 42V28a12 12 0 0 1 24 0v14" stroke-width="4"/><path d="M19 42V31a5 5 0 0 1 10 0v11" stroke-width="3.6"/></g><circle cx="24" cy="38" r="2.6" fill="#fff"/></symbol>' +
 '<symbol id="dx-i-trash" viewBox="0 0 48 48"><path d="M12 14h24l-2 28H14z" fill="#fff"/><path d="M7 14h34M19 14V7h10v7" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>' +
 '<symbol id="dx-i-calc" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="4" fill="#fff"/><rect x="16" y="11" width="16" height="7" fill="#0D9488"/><g fill="#0D9488"><circle cx="17" cy="26" r="2.6"/><circle cx="24" cy="26" r="2.6"/><circle cx="31" cy="26" r="2.6"/><circle cx="17" cy="35" r="2.6"/><circle cx="24" cy="35" r="2.6"/><circle cx="31" cy="35" r="2.6"/></g></symbol>' +
+'<symbol id="dx-i-clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#fff"/><path d="M24 13v11l8 5" stroke="#0369A1" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
 '<symbol id="dx-i-launchpad" viewBox="0 0 48 48"><g fill="#fff"><rect x="6" y="6" width="15" height="15" rx="3"/><rect x="27" y="6" width="15" height="15" rx="3"/><rect x="6" y="27" width="15" height="15" rx="3"/><rect x="27" y="27" width="15" height="15" rx="3"/></g></symbol>' +
 '<symbol id="dx-i-github" viewBox="0 0 48 48"><g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"><path d="M15 12v24M15 24c0 7 6 8 12 8h4M33 12v12"/></g><g fill="#fff"><circle cx="15" cy="10" r="5"/><circle cx="15" cy="38" r="5"/><circle cx="33" cy="10" r="5"/><circle cx="33" cy="32" r="5"/></g></symbol>' +
 '<symbol id="dx-i-activity" viewBox="0 0 48 48"><path d="M8 15a18 18 0 1 1-2 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M5 7v10h10M24 14v11l8 5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
 '<symbol id="dx-i-requirements" viewBox="0 0 48 48"><path d="M24 5l17 9v20l-17 9-17-9V14z" fill="#fff"/><path d="M7 14l17 9 17-9M24 23v20" stroke="#7C2D12" stroke-width="3.5" fill="none"/></symbol>' +
 '</defs></svg>';
 function dxSprite(){ if(!document.getElementById('dxIconSprite')){const d=document.createElement('div');d.id='dxIconSprite';d.innerHTML=DX_SPRITE;document.body.appendChild(d);} }
-const GLYPH={}; ['files','console','vpc','processes','agent','profile','winclean','tunnel','trash','calc','launchpad','github','activity','requirements'].forEach(id=>GLYPH[id]='<svg aria-hidden="true"><use href="#dx-i-'+id+'"></use></svg>');
+const GLYPH={}; ['files','console','vpc','processes','agent','profile','winclean','tunnel','trash','calc','clock','launchpad','github','activity','requirements'].forEach(id=>GLYPH[id]='<svg aria-hidden="true"><use href="#dx-i-'+id+'"></use></svg>');
 function beautifyIcons(){ dxSprite();
  $$('#pcIcons .pc-icon').forEach(ic=>{const g=GLYPH[ic.dataset.app];const box=ic.querySelector('.pc-ico');
   if(g&&box&&!box.dataset.svg){box.dataset.svg='1';box.innerHTML=g;}});
