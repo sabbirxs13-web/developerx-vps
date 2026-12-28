@@ -2059,7 +2059,66 @@ def api_workspace_backup():
     resp = send_file(_tmp_path, mimetype='application/zip', as_attachment=True,
                      download_name='developerx-workspace-backup.zip')
     resp.headers['X-Backup-Files'] = str(count)
+    try:
+        with open(os.path.join(user_dir, '.dx_backup_meta.json'), 'w') as _f:
+            json.dump({'last_backup': int(time.time()), 'files': count, 'bytes': total}, _f)
+    except OSError: pass
     return resp
+
+@app.route('/api/backup-status')
+def api_backup_status():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    meta = {}
+    try:
+        with open(os.path.join(get_user_path(), '.dx_backup_meta.json')) as _f: meta = json.load(_f)
+    except Exception: pass
+    return jsonify({'status': 'success', 'last_backup': meta.get('last_backup'),
+        'files': meta.get('files'), 'bytes': meta.get('bytes'),
+        'github_auto': bool(os.environ.get('GITHUB_TOKEN','').strip() and os.environ.get('GITHUB_REPO','').strip()),
+        'firebase': bool(os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON','').strip() and os.environ.get('FIREBASE_STORAGE_BUCKET','').strip()),
+        'auto_interval_min': 5,
+        'note': 'Secret Render Environment-e bosao, chat-e dio na. GitHub: GITHUB_TOKEN+GITHUB_REPO, Firebase: FIREBASE_SERVICE_ACCOUNT_JSON+FIREBASE_STORAGE_BUCKET'})
+
+@app.route('/api/workspace-restore', methods=['POST'])
+def api_workspace_restore():
+    if 'username' not in session:
+        return jsonify({'status': 'error', 'msg': 'Login first'}), 401
+    f = request.files.get('file')
+    if not f or not f.filename.lower().endswith('.zip'):
+        return jsonify({'status': 'error', 'msg': 'Backup .zip file dao'}), 400
+    user_dir = os.path.realpath(get_user_path()); os.makedirs(user_dir, exist_ok=True)
+    tmp = tempfile.NamedTemporaryFile(prefix='dx-restore-', suffix='.zip', delete=False); tmp_path = tmp.name; tmp.close()
+    try:
+        f.save(tmp_path)
+        if os.path.getsize(tmp_path) > 200 * 1024 * 1024:
+            return jsonify({'status': 'error', 'msg': 'Zip 200MB-er beshi'}), 400
+        count = 0; total = 0; skipped = 0
+        with zipfile.ZipFile(tmp_path) as z:
+            for info in z.infolist():
+                name = info.filename.replace('\\', '/')
+                base = os.path.basename(name)
+                if info.is_dir() or name.startswith('/') or '..' in name.split('/') or base in ('.dx_security.json', '.dx_login_history.json', 'users.json'):
+                    skipped += 1; continue
+                dest = os.path.realpath(os.path.join(user_dir, name))
+                if not dest.startswith(user_dir + os.sep):
+                    skipped += 1; continue
+                if info.file_size > 50 * 1024 * 1024 or total + info.file_size > 200 * 1024 * 1024:
+                    skipped += 1; continue
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with z.open(info) as src, open(dest, 'wb') as out:
+                    while True:
+                        chunk = src.read(1024 * 256)
+                        if not chunk: break
+                        out.write(chunk)
+                count += 1; total += info.file_size
+        return jsonify({'status': 'success', 'restored': count, 'skipped': skipped, 'bytes': total,
+                        'msg': f'{count} file restore hoyeche'})
+    except zipfile.BadZipFile:
+        return jsonify({'status': 'error', 'msg': 'Zip file thik nai'}), 400
+    finally:
+        try: os.remove(tmp_path)
+        except OSError: pass
 
 @app.route('/stats')
 def stats():
