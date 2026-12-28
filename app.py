@@ -1534,6 +1534,12 @@ def auto_github_backup(username, filename, file_path):
     try:
         if not os.path.exists(file_path): return
 
+        # Low RAM guard: boro file puro base64 kore RAM-e neya jabe na
+        # (25MB upload-e ~33MB+ string spike). 5MB-er beshi hole backup skip.
+        if os.path.getsize(file_path) > 5 * 1024 * 1024:
+            print(f"⏭️ Backup skip (file >5MB, RAM guard): {filename}")
+            return
+
         with open(file_path, "rb") as f:
             content = base64.b64encode(f.read()).decode("utf-8")
         
