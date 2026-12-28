@@ -511,6 +511,10 @@
         body.dx-high-contrast{--dx-panel-alpha:1}
         body.dx-high-contrast .panel,body.dx-high-contrast #pcTaskbar{border-color:#e2e8f0!important}
         body.dx-high-contrast .text-gray-500,body.dx-high-contrast .text-gray-400,body.dx-high-contrast .text-gray-600{color:#e2e8f0!important}
+        body.dx-high-contrast #dxSwitcher .box,body.dx-high-contrast #dxFlyout,body.dx-high-contrast #dxSnapLayouts{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+        body.dx-high-contrast #dxSwitcher button,body.dx-high-contrast #dxSnapLayouts button{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+        body.dx-high-contrast #dxSwitcher button.sel{background:#fff!important;color:#000!important}
+        body.dx-high-contrast #dxFlyout div{color:#fff!important}
         body.dx-larger-text{font-size:17px}
         body.dx-larger-text .text-xs{font-size:.85rem!important}
         body.dx-larger-text .text-\[10px\],body.dx-larger-text .text-\[11px\]{font-size:.8rem!important}
@@ -1210,7 +1214,7 @@ function loadFiles(path, opts) {
     const tb = document.getElementById('fileTbody');
     if (!samePath && !opts.quiet) tb.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs animate-pulse">Loading files...</td></tr>';
     dxFilesBusy = true;
-    return fetch('/api/list?path=' + encodeURIComponent(curPath))
+    return dxFetchCold('/api/list?path=' + encodeURIComponent(curPath))
         .then(r => r.json())
         .then(d => {
             dxFilesBusy = false;
@@ -1372,6 +1376,9 @@ function actionPrompt(type) {
     });
 }
 const DX_MAX_UPLOAD_MB=100;
+/* Round7 cold retry: idempotent GET only, Render wake 502/503/504/network-e 2 bar backoff */
+async function dxFetchCold(url,opts){let last;for(let i=0;i<3;i++){try{const r=await fetch(url,opts);if(![502,503,504].includes(r.status)||i===2)return r;last=r;}catch(e){last=e;if(i===2)throw e;}await new Promise(r=>setTimeout(r,1200*(i+1)));}return last;}
+window.dxFetchCold=dxFetchCold;
 function uploadOne(file) {
     if(file.size>DX_MAX_UPLOAD_MB*1024*1024)return Promise.resolve({status:'error',msg:'File too large — max '+DX_MAX_UPLOAD_MB+'MB per upload'});
     return new Promise(resolve => {
@@ -1385,8 +1392,11 @@ function uploadOne(file) {
             document.getElementById('uploadProgressPct').textContent = pct + '%';
             document.getElementById('uploadProgressLabel').textContent = 'Uploading ' + file.name;
         };
-        xhr.onload = () => { try { resolve(JSON.parse(xhr.responseText)); } catch (e) { resolve({status:'error', msg:'upload failed'}); } };
-        xhr.onerror = () => resolve({status:'error', msg:'network error'});
+        xhr.onload = () => { let d; try { d=JSON.parse(xhr.responseText); } catch (e) { d=null; }
+            if(d&&d.msg)return resolve(d);
+            const clean={400:'Invalid upload request',401:'Login expired — abar login koro',403:'Storage full / permission nai',404:'Upload path paoa jayni',413:'File too large — max '+DX_MAX_UPLOAD_MB+'MB per upload',429:'Onek request — ektu pore try koro',502:'Server wake hocche — abar try koro',503:'Server busy/wake hocche — abar try koro',504:'Server timeout — abar try koro'}[xhr.status]||('Upload failed ('+xhr.status+')');
+            resolve({status:'error',msg:clean,http:xhr.status}); };
+        xhr.onerror = () => resolve({status:'error', msg:'Network error — connection check kore abar try koro',http:0});
         xhr.send(fd);
     });
 }
@@ -1396,7 +1406,7 @@ async function uploadFiles(files) {
     wrap.classList.remove('hidden');
     let ok = 0;
     for (const file of files) {
-        const d = await uploadOne(file);
+        let d = await uploadOne(file); if(d.status!=='success'&&[0,502,503,504].includes(d.http)){await new Promise(r=>setTimeout(r,2000));d=await uploadOne(file);}
         if (d.status === 'success') ok++;
         else Toast.fire({ icon: 'error', title: file.name + ': ' + stripHtml(d.msg || 'failed') });
     }
@@ -4057,7 +4067,7 @@ function dxLoadSystemInfo() {
   const load = () => {
     const v = document.getElementById('viewProfile');
     if (document.hidden || !document.getElementById('dxSystemInfo') || (v && v.classList.contains('hidden'))) return;
-    fetch('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
+    dxFetchCold('/api/system-info').then(r => r.json()).then(d => { dxSysInfoCache = d; render(d); })
       .catch(() => { el.textContent = 'System info load fail.'; });
   };
   load();
@@ -4066,7 +4076,7 @@ function dxLoadSystemInfo() {
 }
 function dxLoadSessionInfo() {
   const el = document.getElementById('dxSessionInfo'); if (!el) return;
-  fetch('/api/system-info').then(r => r.json()).then(d => {
+  dxFetchCold('/api/system-info').then(r => r.json()).then(d => {
     dxSysInfoCache = d;
     el.textContent = (d.user || '—') + ' · ' + location.host + ' · panel uptime ' + fmtDurJS((d.real || {}).panel_uptime_sec);
   }).catch(() => { el.textContent = location.host; });
@@ -4121,7 +4131,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let t = null;
     search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(dxRenderSettings, 160); });
   }
-  fetch('/api/settings').then(r => r.json()).then(d => {
+  dxFetchCold('/api/settings').then(r => r.json()).then(d => {
     if (d && d.settings) {
       const local = {...DXS};
       DXS = {...DXS_DEFAULTS, ...d.settings, ...local}; // ei browser-er choice priority
