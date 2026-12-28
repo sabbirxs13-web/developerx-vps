@@ -174,7 +174,7 @@
         .pc-start-menu button:hover { background: rgba(26,79,204,.25); }
         .pc-start-menu .pc-start-sep { height: 1px; background: #262c36; margin: 4px 6px; }
         @media (max-width: 767px) {
-            .pc-window { position: fixed; inset: 0; width: 100% !important; height: 100% !important; z-index: 60 !important; border-radius: 0; border: none; }
+            .pc-window { position: fixed; inset: 0; width: 100% !important; height: 100% !important; z-index: 1000; border-radius: 0; border: none; }
             .pc-win-resize, .pc-rz { display: none; }
             #pcDesktop { height: calc(100vh - 210px); }
             .pc-mode #pcDesktop { height: calc(100vh - 56px - 48px); }
@@ -567,8 +567,23 @@
         #dxSnapLayouts button{height:34px;border-radius:7px;border:1px solid #475569;background:linear-gradient(90deg,#38bdf8 50%,#1e293b 50%);cursor:pointer;color:#fff;font-size:10px}
         .dx-win-error{position:absolute;inset:42px 10px 10px;z-index:60;background:rgba(69,10,10,.94);color:#fecaca;border:1px solid #ef4444;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
         .dx-win-error button{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
+        /* Round6 shell z-order: windows 1000-7999 (JS renormalizes), shell always above snapped/max */
+        #runDock{z-index:8950!important}
+        #macMenuBar,body.pc-mode #pcTaskbar{z-index:9000!important}
+        .pc-start-menu,#macStartMenu,.mac-overlay{z-index:9200!important}
+        .mac-menu-pop{z-index:9300!important}
+        #dxFlyout,.mac-side-panel{z-index:9350!important}
+        #dxSnapGhost{z-index:9400!important}
+        #dxShowDesktopCorner{z-index:9450!important}
+        #fileCtxMenu,#dxCtxMenu{z-index:9500!important}
+        #dxSnapLayouts{z-index:9600!important}
+        #dxSwitcher{z-index:9700!important}
+        .swal2-container{z-index:9800!important}
+        #previewModal{z-index:9550!important}
+        .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
+        .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228b">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r6">
 </head>
 <body class="min-h-screen">
 
@@ -1297,7 +1312,7 @@ function renderFiles(entries) {
     });
     ['name','size','mtime'].forEach(k=>{ const el=document.getElementById('sort-'+k); if(el) el.textContent = fileSort.key===k ? (fileSort.dir>0?'▲':'▼') : ''; });
     let html = '';
-    if (curPath) html += '<tr class="file-row cursor-pointer border-b border-[#161b22]" onclick="goUp()"><td class="px-4 py-2.5 font-mono text-yellow-500" colspan="4"><i class="fas fa-level-up-alt mr-2"></i> ..</td></tr>';
+    if (curPath) html += '<tr draggable="true" class="file-row cursor-pointer border-b border-[#161b22]" data-up="1" onclick="goUp()"><td class="px-4 py-2.5 font-mono text-yellow-500" colspan="4"><i class="fas fa-level-up-alt mr-2"></i> ..</td></tr>';
     if (!sorted.length) { tb.innerHTML = html + '<tr><td colspan="4" class="px-4 py-10 text-center text-gray-500 text-xs">Empty folder — drag-drop kore file upload koro</td></tr>'; return; }
     const _cap = (typeof dxFileRenderLimit !== 'undefined' ? dxFileRenderLimit : 250);
     const _visible = sorted.slice(0, _cap);
@@ -1312,7 +1327,7 @@ function renderFiles(entries) {
         const thumb = (!f.is_dir && IMG_EXT.includes(f.ext))
             ? '<img class="file-thumb" loading="lazy" src="/preview/' + encodeURI(f.rel_path) + '" alt="" onclick="event.stopPropagation();previewFile(' + jsq(f.rel_path) + ')" onerror="this.remove()">'
             : fileIconHTML(f.ext, f.is_dir);
-        html += '<tr class="file-row cursor-pointer border-b border-[#161b22]' + (selectedFile && selectedFile.rel===f.rel_path ? ' selected' : '') + (multiSelected.has(f.rel_path) ? ' multi-selected' : '') + (dxNewRels.has(f.rel_path) ? ' dx-new-item' : '') + '" data-rel="' + escapeHtml(f.rel_path) + '" data-dir="' + (f.is_dir?1:0) + '" ondblclick="openFileEntry(' + jsq(f.rel_path) + ',' + !!f.is_dir + ')" onclick="rowClick(event,this,' + jsq(f.rel_path) + ',' + !!f.is_dir + ')">'
+        html += '<tr draggable="true" class="file-row cursor-pointer border-b border-[#161b22]' + (selectedFile && selectedFile.rel===f.rel_path ? ' selected' : '') + (multiSelected.has(f.rel_path) ? ' multi-selected' : '') + (dxNewRels.has(f.rel_path) ? ' dx-new-item' : '') + '" data-rel="' + escapeHtml(f.rel_path) + '" data-dir="' + (f.is_dir?1:0) + '" ondblclick="openFileEntry(' + jsq(f.rel_path) + ',' + !!f.is_dir + ')" onclick="rowClick(event,this,' + jsq(f.rel_path) + ',' + !!f.is_dir + ')">'
             + '<td class="px-4 py-2.5 font-mono text-sm">' + thumb + '<span class="' + (f.is_dir ? 'text-yellow-500' : 'text-gray-200') + '">' + escapeHtml((typeof DXS !== 'undefined' && !DXS.showExtensions && !f.is_dir && f.name.includes('.')) ? f.name.slice(0, f.name.lastIndexOf('.')) : f.name) + '</span>' + ((typeof DXS !== 'undefined' && !DXS.showExtensions) ? '' : badge) + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.size_h + '</td>'
             + '<td class="px-4 py-2.5 text-xs text-gray-500">' + f.mtime + '</td>'
@@ -1608,10 +1623,50 @@ function showFileMenu(x, y, rel, isDir) {
         }
     });
     const view = document.getElementById('viewFiles');
+    /* Round6 internal drag-drop: row -> folder / .. / empty area. Ctrl=copy, default move. */
+    let dxDragPaths = null;
+    const isInternal = ev => dxDragPaths || (ev.dataTransfer && [...ev.dataTransfer.types].includes('application/x-dx-files'));
+    const dropDest = ev => { const tr = ev.target.closest('tr[data-rel],tr[data-up]');
+        if (!tr) return curPath;
+        if (tr.dataset.up) { const p = curPath.split('/'); p.pop(); return p.join('/'); }
+        return tr.dataset.dir === '1' ? tr.dataset.rel : null; };
+    tb.addEventListener('dragstart', ev => {
+        const tr = ev.target.closest('tr[data-rel]'); if (!tr || ev.target.closest('button,a,input')) { ev.preventDefault(); return; }
+        const rel = tr.dataset.rel;
+        dxDragPaths = (multiSelected.has(rel) && multiSelected.size > 1) ? [...multiSelected] : [rel];
+        ev.dataTransfer.effectAllowed = 'copyMove';
+        try { ev.dataTransfer.setData('application/x-dx-files', JSON.stringify(dxDragPaths)); ev.dataTransfer.setData('text/plain', dxDragPaths.join('\n')); } catch(e) {}
+        selectRow(tr, rel, tr.dataset.dir === '1');
+    });
+    tb.addEventListener('dragend', () => { dxDragPaths = null; tb.querySelectorAll('.dx-drop-target').forEach(r => r.classList.remove('dx-drop-target')); });
     if (view) {
-        ['dragenter','dragover'].forEach(n => view.addEventListener(n, ev => { ev.preventDefault(); view.classList.add('drag-over'); }));
+        ['dragenter','dragover'].forEach(n => view.addEventListener(n, ev => {
+            ev.preventDefault();
+            if (isInternal(ev)) { const dest = dropDest(ev);
+                ev.dataTransfer.dropEffect = dest === null ? 'none' : ((ev.ctrlKey || ev.metaKey) ? 'copy' : 'move');
+                tb.querySelectorAll('.dx-drop-target').forEach(r => r.classList.remove('dx-drop-target'));
+                const tr = ev.target.closest('tr[data-rel],tr[data-up]');
+                if (tr && dest !== null && !(dxDragPaths || []).includes(dest)) tr.classList.add('dx-drop-target');
+            } else view.classList.add('drag-over');
+        }));
         ['dragleave','drop'].forEach(n => view.addEventListener(n, ev => { ev.preventDefault(); view.classList.remove('drag-over'); }));
         view.addEventListener('drop', ev => {
+            tb.querySelectorAll('.dx-drop-target').forEach(r => r.classList.remove('dx-drop-target'));
+            if (isInternal(ev)) {
+                let paths = dxDragPaths;
+                if (!paths) { try { paths = JSON.parse(ev.dataTransfer.getData('application/x-dx-files')); } catch(e) {} }
+                const dest = dropDest(ev); dxDragPaths = null;
+                if (!paths || !paths.length || dest === null) return;
+                if (paths.includes(dest)) { Toast.fire({icon:'warning',title:'Folder nijer vitore move hobe na'}); return; }
+                const mode = (ev.ctrlKey || ev.metaKey) ? 'copy' : 'cut';
+                fetch('/api/copy-move', {method:'POST', headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify({paths, dest, mode})}).then(r => r.json()).then(d => {
+                    Toast.fire({icon: d.status === 'success' ? 'success' : 'error', title: d.msg || 'Done'});
+                    if (d.status === 'success') { multiSelected.clear(); document.getElementById('multiCount').textContent=''; }
+                    loadFiles(curPath);
+                }).catch(() => Toast.fire({icon:'error',title:'Move/copy fail'}));
+                return;
+            }
             const files = [...(ev.dataTransfer ? ev.dataTransfer.files : [])];
             if (files.length) uploadFiles(files);
         });
@@ -1796,7 +1851,8 @@ function showNotifications() {
 }
 
 /* ═══════════ FULL PC DESKTOP (windows + taskbar) ═══════════ */
-let pcZ = 100;
+let pcZ = 1000;
+function dxNextWinZ(){ if(++pcZ>7999){ const wins=[...document.querySelectorAll('.pc-window,.run-window')].sort((a,b)=>(+a.style.zIndex||0)-(+b.style.zIndex||0)); wins.forEach((w,i)=>w.style.zIndex=1000+i); pcZ=1000+wins.length; } return pcZ; }
 let pcClockT = null;
 const PC_APPS = { vpc: ['Browser', 'fa-chrome'], console: ['Terminal', 'fa-terminal'], files: ['Files', 'fa-folder-open'], processes: ['Processes', 'fa-microchip'], agent: ['Agent', 'fa-robot'], profile: ['Settings', 'fa-gear'] };
 
@@ -1831,7 +1887,7 @@ function pcFocus(w) {
     document.querySelectorAll('.pc-window.focused').forEach(x => x.classList.remove('focused'));
     document.querySelectorAll('.pc-task-btn.active').forEach(x => x.classList.remove('active'));
     w.classList.add('focused');
-    w.style.zIndex = ++pcZ;
+    w.style.zIndex = dxNextWinZ();
     const b = document.getElementById('task-' + w.id.replace('win-', ''));
     if (b) b.classList.add('active');
 }
@@ -2838,7 +2894,7 @@ document.addEventListener('DOMContentLoaded', () => {
 let dxClipboard = { mode: 'copy', paths: [] };
 let dxClipHistory = [];
 const runWins = new Map(); // file -> {log:{el,timer,ports,baseline}, browser:{el,timer}}
-let runZ = 300;
+let runZ = 1000;
 function dxTopWin() { try { if (window.parent !== window && window.parent.__dxRunReady) return window.parent; } catch(e){} return null; }
 function dxDock() {
     let d = document.getElementById('runDock');
@@ -2847,7 +2903,7 @@ function dxDock() {
 }
 function dxFocusRun(el) {
     document.querySelectorAll('.run-window.focused').forEach(x => x.classList.remove('focused'));
-    el.classList.add('focused'); el.style.zIndex = ++runZ;
+    el.classList.add('focused'); el.style.zIndex = dxNextWinZ();
     document.querySelectorAll('#runDock button').forEach(b => b.classList.toggle('active', b.dataset.win === el.id));
 }
 function dxMakeWindow(file, kind) {
@@ -3064,7 +3120,7 @@ function openAutomationWindow(file) {
 }
 /* unified window z-order: Files click korle log-er upore, log click korle Files-er upore */
 const _dxPcFocus = pcFocus;
-pcFocus = function(w) { _dxPcFocus(w); if (w) w.style.zIndex = ++runZ; };
+pcFocus = function(w) { _dxPcFocus(w); if (w) w.style.zIndex = dxNextWinZ(); };
 window.__dxRunReady = true;
 window.__dxOpenLogs = openLogs; window.__dxOpenAutomation = openAutomationWindow;
 window.__dxCloseRunWindows = closeRunWindows; window.__dxCloseOne = dxCloseOne;
@@ -3464,10 +3520,11 @@ function dxSwitcherShow(step){
   const wins=dxAllWindows();if(!wins.length){Toast.fire({icon:'info',title:'Window nai'});return;}
   let box=document.getElementById('dxSwitcher');
   if(!box){const cur=wins.findIndex(w=>w.classList.contains('focused'));dxSwitcherIdx=cur<0?0:cur;
-    box=document.createElement('div');box.id='dxSwitcher';box.innerHTML='<div class="box"><div style="font-weight:800;margin-bottom:10px">Switch window <small style="color:#94a3b8">Ctrl+` / Ctrl+Tab · Enter select · Esc cancel</small></div><div class="items"></div><div style="text-align:center;margin-top:10px"><button id="dxCascadeBtn" style="min-width:0;padding:7px 12px">Cascade windows</button></div></div>';
+    box=document.createElement('div');box.id='dxSwitcher';box.tabIndex=-1;box.style.outline='none';box.innerHTML='<div class="box"><div style="font-weight:800;margin-bottom:10px">Switch window <small style="color:#94a3b8">Ctrl+` / Ctrl+Tab · Enter select · Esc cancel</small></div><div class="items"></div><div style="text-align:center;margin-top:10px"><button id="dxCascadeBtn" style="min-width:0;padding:7px 12px">Cascade windows</button></div></div>';
     document.body.appendChild(box);
     box.addEventListener('click',e=>{if(e.target===box)dxSwitcherHide(false);});
     box.querySelector('#dxCascadeBtn').onclick=()=>{dxSwitcherHide(false);dxCascadeWindows();};
+    setTimeout(()=>box.focus(),0);
   }
   dxSwitcherIdx=(dxSwitcherIdx+(step||1)+wins.length)%wins.length;
   const items=box.querySelector('.items');items.innerHTML='';
@@ -3553,9 +3610,31 @@ document.addEventListener('keydown', ev => {
     else if (ev.ctrlKey && ev.key.toLowerCase()==='x') { ev.preventDefault(); copyCutFiles('cut'); }
     else if (ev.ctrlKey && ev.key.toLowerCase()==='v') { ev.preventDefault(); pasteFiles(); }
     else if (ev.ctrlKey && ev.shiftKey && ev.key.toLowerCase()==='n') { ev.preventDefault(); actionPrompt('folder'); }
-    else if ((ev.key==='PageDown'||ev.key==='PageUp') && wrap) { ev.preventDefault(); wrap.scrollBy({top:(ev.key==='PageDown'?1:-1)*wrap.clientHeight*0.9,behavior:'smooth'}); }
-    else if (ev.key==='Home' && wrap) { ev.preventDefault(); wrap.scrollTop=0; }
-    else if (ev.key==='End' && wrap) { ev.preventDefault(); wrap.scrollTop=wrap.scrollHeight; }
+    else if (ev.key==='Backspace' && curPath) { ev.preventDefault(); goUp(); }
+    else if (ev.ctrlKey && ev.key.toLowerCase()==='n') { ev.preventDefault(); actionPrompt('file'); }
+    else if (['Home','End','PageDown','PageUp'].includes(ev.key) || (ev.shiftKey && (ev.key==='ArrowDown'||ev.key==='ArrowUp')) || (ev.ctrlKey && ev.key===' ') || (/^[a-z0-9]$/i.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey)) {
+        const rows=[...document.querySelectorAll('#fileTbody tr[data-rel]')].filter(r=>r.style.display!=='none');
+        if (!rows.length) return;
+        const cur=rows.findIndex(r=>selectedFile && r.dataset.rel===selectedFile.rel);
+        let next=null;
+        if (ev.key==='Home') next=rows[0];
+        else if (ev.key==='End') next=rows[rows.length-1];
+        else if (ev.key==='PageDown') next=rows[Math.min(rows.length-1,(cur<0?0:cur)+10)];
+        else if (ev.key==='PageUp') next=rows[Math.max(0,(cur<0?0:cur)-10)];
+        else if (ev.ctrlKey && ev.key===' ') { ev.preventDefault(); if (cur>=0) { const r=rows[cur];
+            if (multiSelected.has(r.dataset.rel)) { multiSelected.delete(r.dataset.rel); r.classList.remove('multi-selected'); }
+            else { multiSelected.add(r.dataset.rel); r.classList.add('multi-selected'); }
+            document.getElementById('multiCount').textContent=multiSelected.size?'('+multiSelected.size+')':''; } return; }
+        else if (ev.shiftKey) { next=rows[cur+(ev.key==='ArrowDown'?1:-1)]; if (next && cur>=0) {
+            multiSelected.add(rows[cur].dataset.rel); rows[cur].classList.add('multi-selected');
+            multiSelected.add(next.dataset.rel); next.classList.add('multi-selected');
+            document.getElementById('multiCount').textContent='('+multiSelected.size+')'; } }
+        else { const now=Date.now(); window._dxTypeBuf=(now-(window._dxTypeTs||0)<700?(window._dxTypeBuf||''):'')+ev.key.toLowerCase(); window._dxTypeTs=now;
+            const start=window._dxTypeBuf.length>1?Math.max(0,cur):cur+1;
+            for (let i=0;i<rows.length;i++){ const r=rows[(start+i)%rows.length];
+                if (r.dataset.rel.split('/').pop().toLowerCase().startsWith(window._dxTypeBuf)) { next=r; break; } } }
+        if (next) { ev.preventDefault(); selectRow(next,next.dataset.rel,next.dataset.dir==='1'); lastClickedRel=next.dataset.rel; next.scrollIntoView({block:'nearest'}); }
+    }
 });
 document.addEventListener('keyup',e=>{if((e.key==='Control'||e.key==='Alt')&&document.getElementById('dxSwitcher'))dxSwitcherHide(true);});
 /* Desktop right-click + taskbar right-click + icon drag (grid snap, session) */
@@ -3968,7 +4047,8 @@ function dxLoadSystemInfo() {
       (used==null?'—':used.toFixed(1)) + ' / ' + lim.toFixed(0) + ' MB' +
       (pct==null?'':' ('+pct+'%)') + '</span>' +
       '<div style="height:8px;background:rgba(148,163,184,.25);border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:'+(pct==null?0:Math.min(100,pct))+'%;background:'+color+'"></div></div>' +
-      'CPU: ' + (R.cpu_percent ?? '—') + '% · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) +
+      'Peak RAM (since start): ' + (R.ram_peak_bytes==null?'—':(R.ram_peak_bytes/1048576).toFixed(1)+' MB') +
+      '<br>CPU: ' + (R.cpu_percent ?? '—') + '% · Panel uptime: ' + fmtDurJS(R.panel_uptime_sec) +
       '<br>Python ' + escapeHtml(V.python || '—') + ' · Node ' + escapeHtml(V.node || '—') +
       '<br>ffmpeg: ' + escapeHtml(V.ffmpeg || '—') + '<br>yt-dlp: ' + escapeHtml(V.yt_dlp || '—') +
       '<br>' + escapeHtml(V.platform || '') + ' · Shell: ' + escapeHtml(V.shell || '—') + ' · User: ' + escapeHtml(d.user || '—');
@@ -4053,7 +4133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228c"></script>
+<script src="/static/macos.js?v=20261228r6"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){

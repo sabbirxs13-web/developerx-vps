@@ -659,7 +659,7 @@ def _split_cmd(cmd):
 _PANEL_START_TS = time.time()
 _stat_lock = threading.Lock()
 _stat_prev = {'cg_cpu_usec': None, 'cg_cpu_ts': 0.0, 'host_cpu': None, 'host_cpu_ts': 0.0,
-              'net': None, 'net_ts': 0.0, 'win_cpu': None, 'win_cpu_ts': 0.0}
+              'net': None, 'net_ts': 0.0, 'win_cpu': None, 'win_cpu_ts': 0.0, 'ram_peak': None}
 _proc_prev = {}   # pid -> (cpu_seconds, ts)
 
 
@@ -851,6 +851,22 @@ def _real_stats():
             out['ram_used_bytes'] = rss
             out['ram_limit_bytes'] = 512 * 1024 * 1024
             out['ram_source'] = 'panel process RSS / 512MB budget (cgroup limit nai)'
+        # Peak RAM: cgroup memory.peak (container) else process VmHWM; track max observed.
+        _peak = None
+        for _d in _cgroup_dirs():
+            _pk = _read_text(os.path.join(_d, 'memory.peak'))
+            if _pk and _pk.isdigit():
+                _peak = int(_pk); break
+        if _peak is None:
+            for _line in (_read_text('/proc/self/status') or '').splitlines():
+                if _line.startswith('VmHWM:'):
+                    try: _peak = int(_line.split()[1]) * 1024
+                    except Exception: pass
+        with _stat_lock:
+            _cur_peak = _stat_prev.get('ram_peak')
+            _cand = [x for x in (_peak, out.get('ram_used_bytes'), _cur_peak) if x]
+            _stat_prev['ram_peak'] = max(_cand) if _cand else None
+            out['ram_peak_bytes'] = _stat_prev['ram_peak']
         # --- CPU: cgroup usage_usec delta ---
         limit_cores = _cg_cpu_limit_cores()
         out['cpu_limit_cores'] = round(limit_cores, 3) if limit_cores else None

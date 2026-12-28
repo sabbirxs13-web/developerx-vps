@@ -323,7 +323,14 @@ function desktopIcons(){
  // Desktop wallpaper menu exact; native context menu everywhere else
  function desktopMenu(x,y){
   const low=localStorage.getItem('dxLowRam')!=='0';
+  const newInHome=type=>{openMacApp('files'); if(window.loadFiles){window.curPath='';loadFiles('');}
+   setTimeout(()=>window.actionPrompt&&actionPrompt(type),350);};
   const items=[
+   ['newfile','fa-file-circle-plus','New File',()=>newInHome('file')],
+   ['newfolder','fa-folder-plus','New Folder',()=>newInHome('folder')],
+   ['refresh','fa-rotate','Refresh',()=>{placeAll();beautifyIcons();if(window.loadFiles)loadFiles(window.curPath||'');
+     if(window.__macDockRender)window.__macDockRender();toast('Desktop refreshed');}],
+   ['sep'],
    ['files','fa-folder-open','Open Files',()=>openMacApp('files')],
    ['wall','fa-image','Change Wallpaper',()=>window.dxWallpaper&&dxWallpaper()],
    ['low','fa-leaf','Toggle Low RAM'+(low?' (ON)':' (OFF)'),()=>toggleLowRam()],
