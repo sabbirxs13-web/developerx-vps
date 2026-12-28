@@ -2796,7 +2796,7 @@ function initTerm() {
     window.addEventListener('load', () => { setTimeout(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} }, 300); });
     // ফন্ট load হওয়ার পর আবার fit — নাহলে scroll ঠিকমতো কাজ করে না
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const t = termTabs[activeTermIdx]; if (t) try { t.fit.fit(); } catch (e) {} });
-    setInterval(() => { if (document.hidden) return; termTabs.forEach((t, i) => { if (t.busy || i === activeTermIdx) pollTerm(t); }); }, 300);
+    let dxTermTick=0; setInterval(() => { if (document.hidden) return; dxTermTick++; termTabs.forEach((t, i) => { if (t.busy || (i === activeTermIdx && dxTermTick % 5 === 0)) pollTerm(t); }); }, 300);
 }
 
 /* ═══════════ STATS + CHARTS ═══════════ */
