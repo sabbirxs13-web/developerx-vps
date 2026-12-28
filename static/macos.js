@@ -245,8 +245,9 @@ function settingsNav(){ const v=$('#viewProfile'); if(!v||$('#macSettingsNav'))r
  nav.innerHTML=[['Account','fa-user'],['Wallpaper','fa-image'],['System','fa-microchip'],['Support','fa-life-ring']].map((x,i)=>'<button data-i="'+i+'"><i class="fas '+x[1]+'"></i> '+x[0]+'</button>').join('');
  wrap.insertBefore(nav,wrap.firstChild);
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{const panels=$$(':scope > .panel, :scope > .grid',wrap);const t=panels[+b.dataset.i]||panels[panels.length-1];if(t)t.scrollIntoView({behavior:'smooth',block:'start'});}); }
-function applyPrefs(){ document.body.classList.toggle('mac-low-ram',localStorage.getItem('dxLowRam')!=='0');
- document.body.classList.toggle('mac-reduce-motion',localStorage.getItem('dxReduceMotion')==='1'); }
+function applyPrefs(){ const low=localStorage.getItem('dxLowRam')!=='0', red=localStorage.getItem('dxReduceMotion')==='1';
+ document.body.classList.toggle('mac-low-ram',low); document.documentElement.classList.toggle('mac-low-ram',low); document.documentElement.classList.toggle('dx-low-ram',low);
+ document.body.classList.toggle('mac-reduce-motion',red); document.documentElement.classList.toggle('mac-reduce-motion',red); }
 function renameDesktop(){ const map={vpc:'Browser',console:'Terminal',files:'Files',processes:'Processes',agent:'Agent',profile:'Settings'};
  $$('.pc-icon').forEach(ic=>{const s=ic.querySelector('span');if(s&&map[ic.dataset.app])s.textContent=map[ic.dataset.app];});
  try{PC_APPS.files[0]='Files';PC_APPS.processes[0]='Processes';PC_APPS.profile[0]='Settings';}catch(e){} }

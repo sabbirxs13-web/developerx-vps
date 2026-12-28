@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
     <title>Developer X | VPS Panel</title>
+    <script>try{if(localStorage.getItem('dxLowRam')!=='0')document.documentElement.classList.add('dx-low-ram','mac-low-ram');if(localStorage.getItem('dxReduceMotion')==='1')document.documentElement.classList.add('mac-reduce-motion');}catch(e){}</script>
 
     <script src="/static/vendor/tailwind.js"></script>
     <script src="/static/vendor/chart.umd.min.js"></script>
@@ -497,7 +498,7 @@
         @keyframes dxNewItem{0%{background:rgba(34,211,238,.38)}55%{background:rgba(34,211,238,.16)}100%{background:transparent}}
         .file-row.dx-new-item{animation:dxNewItem 2.6s ease-out}
         .dx-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin:0 3px;vertical-align:middle;animation:pulse 1.6s infinite}
-        @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}}
+        @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
         /* ── Settings Center + Performance (low RAM) ── */
         :root{--dx-accent:#2563eb;--dx-blur:8px;--dx-panel-alpha:.92}
@@ -506,7 +507,7 @@
         .panel{backdrop-filter:blur(var(--dx-blur))}
         .btn-primary{background:linear-gradient(90deg,var(--dx-accent),#7c3aed)!important}
         .pc-task-btn.active{border-color:var(--dx-accent)!important}
-        body.dx-no-anim *,body.dx-reduce-motion *{animation-duration:.001s!important;transition-duration:.001s!important}
+        body.dx-no-anim *,body.dx-no-anim *::before,body.dx-no-anim *::after,body.dx-reduce-motion *,body.dx-reduce-motion *::before,body.dx-reduce-motion *::after{animation:none!important;transition:none!important}
         body.dx-low-ram .panel,body.dx-low-ram .pc-window,body.dx-low-ram .run-window{backdrop-filter:blur(var(--dx-blur))}
         body.dx-high-contrast{--dx-panel-alpha:1}
         body.dx-high-contrast .panel,body.dx-high-contrast #pcTaskbar{border-color:#e2e8f0!important}
@@ -587,7 +588,7 @@
         .file-row.dx-drop-target{outline:2px solid #38bdf8;outline-offset:-2px;background:rgba(56,189,248,.18)!important}
         .file-row[draggable="true"]{cursor:grab}
 </style>
-    <link rel="stylesheet" href="/static/macos.css?v=20261228r12">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r13">
 </head>
 <body class="min-h-screen">
 
@@ -1933,23 +1934,29 @@ let pcClockT = null;
 /* Timer consolidation: background poll/clock/filewatch/sysinfo ekta 1s scheduler-e.
    Fast interactive timer (terminal 300ms, VPC, log) alada thake, shudhu active hole. */
 const dxSchedTasks = new Map(); let dxSchedT = null;
+function dxSchedStart() {
+    if (dxSchedT || document.hidden) return;
+    dxSchedT = setInterval(() => {
+        if (document.hidden) { dxSchedStop(); return; }
+        const now = Date.now();
+        const due = [...dxSchedTasks.values()].filter(t => now >= t.next).sort((a, b) => a.next - b.next);
+        due.forEach((t, i) => {
+            if (i > 0) { t.next = now + i * 700; return; }
+            const jitter = ((t.phase + t.count * .137) % 1) * Math.min(3000, t.ms * .2);
+            t.count++; t.next = now + t.ms + jitter;
+            try { t.fn(); } catch(e) {}
+        });
+    }, 1000);
+}
+function dxSchedStop() { if (dxSchedT) { clearInterval(dxSchedT); dxSchedT = null; } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) dxSchedStop(); else dxSchedStart(); });
 function dxPhase(name) { let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 997; return h / 997; }
 function dxEvery(name, ms, fn) {
     ms = Math.max(1000, ms|0);
     const phase = dxPhase(name);
     // Deterministic phase/jitter: stats/process/file/notif ek second-e burst na.
     dxSchedTasks.set(name, { ms, fn, phase, count: 0, next: Date.now() + ms + phase * Math.min(4000, ms * .25) });
-    if (!dxSchedT) dxSchedT = setInterval(() => {
-        if (document.hidden) return; // hidden-e poll na; fire ele due gula stagger hobe
-        const now = Date.now();
-        const due = [...dxSchedTasks.values()].filter(t => now >= t.next).sort((a, b) => a.next - b.next);
-        due.forEach((t, i) => {
-            if (i > 0) { t.next = now + i * 700; return; } // ek tick-e ekta background poll
-            const jitter = ((t.phase + t.count * .137) % 1) * Math.min(3000, t.ms * .2);
-            t.count++; t.next = now + t.ms + jitter;
-            try { t.fn(); } catch(e) {}
-        });
-    }, 1000);
+    dxSchedStart();
     return name;
 }
 function dxEveryOff(name) { dxSchedTasks.delete(name); }
@@ -3904,7 +3911,7 @@ function dxApplySettings(changed) {
   b.classList.toggle('dx-taskbar-top', DXS.taskbarPos === 'top');
   b.classList.toggle('dx-taskbar-compact', DXS.taskbarSize === 'compact');
   b.classList.toggle('dx-taskbar-large', DXS.taskbarSize === 'large');
-  b.classList.toggle('dx-low-ram', !!DXS.lowRam); b.classList.toggle('mac-low-ram', !!DXS.lowRam); try { localStorage.setItem('dxLowRam', DXS.lowRam ? '1' : '0'); } catch(e) {}
+  b.classList.toggle('dx-low-ram', !!DXS.lowRam); b.classList.toggle('mac-low-ram', !!DXS.lowRam); document.documentElement.classList.toggle('dx-low-ram', !!DXS.lowRam); document.documentElement.classList.toggle('mac-low-ram', !!DXS.lowRam); try { localStorage.setItem('dxLowRam', DXS.lowRam ? '1' : '0'); } catch(e) {}
   root.style.setProperty('--dx-accent', DXS.accent || '#2563eb');
   root.style.setProperty('--dx-blur', (DXS.lowRam ? 4 : Math.min(+DXS.blur || 0, 14)) + 'px');
   root.style.setProperty('--dx-panel-alpha', String(Math.max(55, Math.min(100, +DXS.panelAlpha || 92)) / 100));
@@ -4263,7 +4270,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="/static/macos.js?v=20261228r12"></script>
+<script src="/static/macos.js?v=20261228r13"></script>
 <script>
 /* Lazy Tunnel: JS load shudhu first open-e (RAM/bandwidth bachano) */
 window.dxTunnel = function(){

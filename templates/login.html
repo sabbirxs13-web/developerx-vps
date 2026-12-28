@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Login | Developer X</title>
+    <script>try{if(localStorage.getItem('dxLowRam')!=='0')document.documentElement.classList.add('dx-low-ram','mac-low-ram');if(localStorage.getItem('dxReduceMotion')==='1')document.documentElement.classList.add('mac-reduce-motion');}catch(e){}</script>
     <script src="/static/vendor/tailwind.js"></script>
     <link rel="stylesheet" href="/static/vendor/font-awesome.min.css">
     <style>
@@ -208,7 +209,7 @@
         @media(max-width:480px){.glass-card{border-radius:18px!important}.logo-font{letter-spacing:2px!important}}
 
     </style>
-    <link rel="stylesheet" href="/static/macos.css">
+    <link rel="stylesheet" href="/static/macos.css?v=20261228r13">
 </head>
 <body class="mac-login flex items-center justify-center h-screen px-4">
     <canvas id="starCanvas"></canvas>
@@ -383,7 +384,8 @@
 
         const canvas = document.getElementById('starCanvas');
         const ctx = canvas.getContext('2d');
-        let stars = [];
+        const dxStarsOff = () => { try { return localStorage.getItem('dxLowRam') !== '0' || localStorage.getItem('dxReduceMotion') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches || getComputedStyle(canvas).display === 'none'; } catch(e) { return true; } };
+        let stars = [], dxStarRaf = 0;
         function initStars() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
@@ -401,9 +403,12 @@
                 if (star.x < 0) star.x = canvas.width; if (star.x > canvas.width) star.x = 0;
                 if (star.y < 0) star.y = canvas.height; if (star.y > canvas.height) star.y = 0;
             });
-            requestAnimationFrame(drawStars);
+            if (!document.hidden && !dxStarsOff()) dxStarRaf = requestAnimationFrame(drawStars); else dxStarRaf = 0;
         }
-        window.addEventListener('resize', initStars); initStars(); drawStars();
+        function dxStarsStart(){ if (!dxStarRaf && !document.hidden && !dxStarsOff()) { initStars(); dxStarRaf = requestAnimationFrame(drawStars); } }
+        window.addEventListener('resize', () => { if (dxStarRaf) initStars(); });
+        document.addEventListener('visibilitychange', dxStarsStart);
+        dxStarsStart();
 
         function toggleForms(target) {
             const login = document.getElementById('loginSection');

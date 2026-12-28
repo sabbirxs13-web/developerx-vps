@@ -203,3 +203,11 @@ body.mac-low-ram .pc-start-menu,body.dx-low-ram .pc-start-menu,body.mac-low-ram 
 body.mac-low-ram .pc-window,body.dx-low-ram .pc-window,body.mac-low-ram .run-window,body.dx-low-ram .run-window,
 body.mac-low-ram #runDock button,body.dx-low-ram #runDock button,body.mac-low-ram .swal2-popup,body.dx-low-ram .swal2-popup,
 body.mac-low-ram .glass-card,body.dx-low-ram .glass-card{backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
+
+/* Round13 CPU: early html class (settings load-er age) + no-anim/reduced-e infinite keyframes puropuri off.
+   duration .001s dile infinite animation ulta druto loop hoto. */
+html.dx-low-ram *,html.dx-low-ram *::before,html.dx-low-ram *::after,html.mac-low-ram *,html.mac-low-ram *::before,html.mac-low-ram *::after,
+html.mac-reduce-motion *,html.mac-reduce-motion *::before,html.mac-reduce-motion *::after,
+body.dx-no-anim *,body.dx-no-anim *::before,body.dx-no-anim *::after,body.dx-reduce-motion *,body.dx-reduce-motion *::before,body.dx-reduce-motion *::after,
+body.mac-reduce-motion *,body.mac-reduce-motion *::before,body.mac-reduce-motion *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
